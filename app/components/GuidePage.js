@@ -22,7 +22,6 @@ import {
   Shield,
   ShieldOff,
   Sun,
-  Timer,
   ArrowRight,
   Crosshair,
   Gamepad2,
@@ -114,7 +113,7 @@ const GUIDE_NAV = [
       {
         id: CONTROLLER_EMULATOR_VIEW,
         label: "Controller Emulator",
-        icon: Gamepad2,
+        image: "/images/guide-icons/xbox.png",
         children: [
           { id: "controller-emulator-setup", label: "Setup", icon: Rocket },
           { id: "controller-emulator-configuration", label: "Configuration", icon: Gamepad2 },
@@ -125,13 +124,13 @@ const GUIDE_NAV = [
       {
         id: PERMANENT_SPOOFER_VIEW,
         label: "Permanent Spoofer",
-        icon: Shield,
+        image: "/images/guide-icons/motherboard.png",
         children: [
           { id: PERMANENT_SPOOFER_SPOOFING_VIEW, label: "Spoofing", icon: Fingerprint },
           { id: PERMANENT_SPOOFER_CLEANUP_VIEW, label: "Clean-up", icon: Eraser },
         ],
       },
-      { id: "temporary-spoofer", label: "Temporary Spoofer [UEFI]", icon: Timer },
+      { id: "temporary-spoofer", label: "Temporary Spoofer", image: "/images/guide-icons/motherboard.png" },
     ],
   },
   {

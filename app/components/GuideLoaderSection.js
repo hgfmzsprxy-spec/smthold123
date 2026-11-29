@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Download, ExternalLink, Gamepad2, Monitor, Rocket, Shield, ShieldOff, Timer } from "lucide-react";
+import { ArrowRight, Download, ExternalLink, Monitor, Rocket, ShieldOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import styles from "./AdminPage.module.css";
 
@@ -11,9 +11,9 @@ const NEXT_PRODUCTS = [
   { id: "fortnite-private", label: "Fortnite Private", image: "/images/guide-icons/fortnite.png" },
   { id: "call-of-duty", label: "Call of Duty", image: "/images/guide-icons/call-of-duty.png" },
   { id: "apex-legends", label: "Apex Legends", image: "/images/guide-icons/apex-legends.png" },
-  { id: "controller-emulator", label: "Controller Emulator", icon: Gamepad2 },
-  { id: "permanent-spoofer", label: "Permanent Spoofer", icon: Shield },
-  { id: "temporary-spoofer", label: "Temporary Spoofer [UEFI]", icon: Timer },
+  { id: "controller-emulator", label: "Controller Emulator", image: "/images/guide-icons/xbox.png" },
+  { id: "permanent-spoofer", label: "Permanent Spoofer", image: "/images/guide-icons/motherboard.png" },
+  { id: "temporary-spoofer", label: "Temporary Spoofer [UEFI]", image: "/images/guide-icons/motherboard.png" },
 ];
 
 function GuideContinueFooter({ label, children, continueRef }) {

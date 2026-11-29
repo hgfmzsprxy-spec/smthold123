@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { requireAdmin } from "../../../../lib/admin-auth";
 import { assertPermission } from "../../../../lib/panel-permissions";
+import { appendProductEvents } from "../../../../lib/application-changelogs";
 import {
   buildFreezeLicensePatch,
   buildUnfreezeLicensePatch,
-  isApplicationFrozen,
   isFreezableLicense,
   isFrozenLicense,
 } from "../../../../lib/license-freeze";
@@ -100,7 +101,9 @@ export async function POST(request) {
       return NextResponse.json({ error: "Application not found." }, { status: 404 });
     }
 
-    const currentlyFrozen = isApplicationFrozen(app);
+    // Freeze is a license action only: the application is frozen when any of its licenses is frozen.
+    const licensesForFreeze = await fetchAllLicensesForApplication(admin, app);
+    const currentlyFrozen = licensesForFreeze.some((license) => isFrozenLicense(license));
     const shouldFreeze =
       requestedAction === "freeze" || (requestedAction === "toggle" && !currentlyFrozen);
 
@@ -125,17 +128,12 @@ export async function POST(request) {
       });
     }
 
-    const licenses = await fetchAllLicensesForApplication(admin, app);
+    const licenses = licensesForFreeze;
     const now = Date.now();
 
     let licensePatches = [];
-    let applicationPatch;
 
     if (shouldFreeze) {
-      applicationPatch = {
-        status: "Maintenance",
-        download_updated_at: new Date(now).toISOString(),
-      };
       licensePatches = licenses
         .filter((license) => isFreezableLicense(license))
         .map((license) => ({
@@ -143,10 +141,6 @@ export async function POST(request) {
           patch: buildFreezeLicensePatch(license, now),
         }));
     } else {
-      applicationPatch = {
-        status: restoreStatus,
-        download_updated_at: new Date(now).toISOString(),
-      };
       licensePatches = licenses
         .filter((license) => isFrozenLicense(license))
         .map((license) => ({
@@ -155,23 +149,28 @@ export async function POST(request) {
         }));
     }
 
-    const { data: updatedApp, error: updateAppError } = await admin
-      .from("applications")
-      .update(applicationPatch)
-      .eq("id", app.id)
-      .select("*")
-      .maybeSingle();
-
-    if (updateAppError) {
-      return NextResponse.json({ error: updateAppError.message || String(updateAppError) }, { status: 500 });
-    }
+    // The application row is not changed by freeze; only its licenses are.
+    const updatedApp = app;
 
     const updatedLicenses = await applyLicensePatches(admin, licensePatches);
+
+    // Recent changes: one "Licenses" entry per freeze / unfreeze. Best-effort: the change already happened.
+    if (licensePatches.length) {
+      try {
+        await appendProductEvents(
+          app.id,
+          [{ id: randomUUID(), kind: "licenses", license_action: shouldFreeze ? "freeze" : "unfreeze", changed_at: new Date(now).toISOString() }],
+          admin
+        );
+      } catch {
+        // History is non-critical here.
+      }
+    }
 
     return NextResponse.json({
       ok: true,
       action: shouldFreeze ? "freeze" : "unfreeze",
-      application: updatedApp || { ...app, ...applicationPatch },
+      application: updatedApp,
       licenses: updatedLicenses,
       licenseCount: updatedLicenses.length,
     });

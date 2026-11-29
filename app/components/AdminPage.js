@@ -804,7 +804,7 @@ function metricValue(value) {
 function getStatusTone(status) {
   const normalized = String(status || "").toLowerCase();
   if (normalized === "undetected" || normalized === "active" || normalized === "activated") return "red";
-  if (normalized === "maintenance" || normalized === "paused" || normalized === "freezed" || normalized === "frozen") {
+  if (normalized === "maintenance" || normalized === "updating" || normalized === "paused" || normalized === "freezed" || normalized === "frozen") {
     return "yellow";
   }
   if (normalized === "detected" || normalized === "banned" || normalized === "revoked") return "white";
@@ -812,8 +812,16 @@ function getStatusTone(status) {
   return "gray";
 }
 
+// Panel label for an application's status. The loader's shared "Undetected" state shows as "Updated" here.
 function formatApplicationStatus(status) {
-  return formatApplicationProductStatus(status);
+  const formatted = formatApplicationProductStatus(status);
+  return formatted === "Undetected" ? "Updated" : formatted;
+}
+
+// Application status dot: "Updated" (green), otherwise the shared tone for statuses.
+function getApplicationStatusTone(status) {
+  if (formatApplicationStatus(status) === "Updated") return "green";
+  return getStatusTone(status);
 }
 
 function formatLicenseStatus(status) {
@@ -1208,6 +1216,7 @@ const APP_STATUS_OPTIONS = [
   { value: "Active", label: "Active" },
   { value: "Paused", label: "Paused" },
   { value: "Maintenance", label: "Maintenance" },
+  { value: "Updating", label: "Updating" },
 ];
 
 function AdminSelect({ options = [], value, onChange, placeholder = "Select", emptyLabel = "No options", disabled = false }) {
@@ -1619,7 +1628,9 @@ export default function AdminPage() {
   const [changelogFormOpen, setChangelogFormOpen] = useState(false);
   const [changelogEditingId, setChangelogEditingId] = useState(null);
   const [changelogTitle, setChangelogTitle] = useState("");
+  const [changelogVersion, setChangelogVersion] = useState("");
   const [changelogDate, setChangelogDate] = useState("");
+  const [changelogOriginalDate, setChangelogOriginalDate] = useState("");
   const [changelogNotes, setChangelogNotes] = useState([]);
   const [changelogNoteDraft, setChangelogNoteDraft] = useState("");
   const [changelogSummaries, setChangelogSummaries] = useState({});
@@ -2600,8 +2611,37 @@ export default function AdminPage() {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify(payload),
     });
+    const previousVersion = String(app.version || "").trim();
+    const nextVersion = String(payload.version || "").trim();
+    const previousStatus = String(app.status || "").trim();
+    const nextStatus = payload.status !== undefined ? String(payload.status || "").trim() : "";
+    void recordApplicationProductChange(app.id, {
+      fromVersion: previousVersion,
+      toVersion: nextVersion,
+      fromStatus: previousStatus,
+      toStatus: nextStatus,
+    });
     void syncLicenseAppMetadata(app, payload);
     return updated;
+  }
+
+  // Best-effort: the application save has already succeeded, so a failed history write must not fail it.
+  async function recordApplicationProductChange(applicationId, change) {
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    try {
+      await fetch("/api/admin/version-events", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ applicationId, ...change }),
+      });
+    } catch {
+      // History is non-critical; the save itself already succeeded.
+    }
   }
 
   async function updateApplicationRecordWithProgress(app, payload, onProgress) {
@@ -4066,6 +4106,7 @@ export default function AdminPage() {
     setChangelogFormOpen(false);
     setChangelogEditingId(null);
     setChangelogTitle("");
+    setChangelogVersion("");
     setChangelogDate(toChangelogDateInputValue());
     setChangelogNotes([]);
     setChangelogNoteDraft("");
@@ -4161,6 +4202,7 @@ export default function AdminPage() {
     setChangelogFormOpen(true);
     setChangelogEditingId(null);
     setChangelogTitle("");
+    setChangelogVersion(String(changelogEditorApp?.version || ""));
     setChangelogDate(toChangelogDateInputValue());
     setChangelogNotes([]);
     setChangelogNoteDraft("");
@@ -4171,7 +4213,9 @@ export default function AdminPage() {
     setChangelogFormOpen(true);
     setChangelogEditingId(entry.id);
     setChangelogTitle(entry.title || "");
+    setChangelogVersion(entry.app_version || "");
     setChangelogDate(toChangelogDateInputValue(entry.released_at));
+    setChangelogOriginalDate(toChangelogDateInputValue(entry.released_at));
     setChangelogNotes(Array.isArray(entry.notes) ? [...entry.notes] : []);
     setChangelogNoteDraft("");
     setChangelogMessage({ text: "", type: "" });
@@ -4210,11 +4254,22 @@ export default function AdminPage() {
     setChangelogMessage({ text: "", type: "" });
 
     try {
+      // A new changelog posted today is stamped with the real current time. A date picked for a past day keeps
+      // the picked date. When editing, the stored time is kept unless the date was changed.
+      const todayValue = toChangelogDateInputValue();
+      let releasedAtForSave;
+      if (changelogEditingId) {
+        if (changelogDate !== changelogOriginalDate) releasedAtForSave = changelogDate;
+      } else {
+        releasedAtForSave = changelogDate === todayValue ? new Date().toISOString() : changelogDate;
+      }
+
       const payload = {
         applicationId: changelogEditorApp.id,
         title,
+        appVersion: changelogVersion.trim(),
         notes: changelogNotes,
-        released_at: changelogDate,
+        ...(releasedAtForSave !== undefined ? { released_at: releasedAtForSave } : {}),
       };
       const result = changelogEditingId
         ? await adminChangelogRequest("PATCH", { ...payload, id: changelogEditingId })
@@ -5849,14 +5904,21 @@ export default function AdminPage() {
     }
   }
 
+  function isAppFrozenInPanel(app) {
+    if (!app) return false;
+    return allLicenses.some(
+      (entry) => (entry.application_id === app.id || (app.app_id && entry.app_id === app.app_id)) && isFrozenLicense(entry)
+    );
+  }
+
   async function handleToggleAppFreeze(app) {
     if (!app) return;
 
-    const isFrozen = isApplicationFrozen(app);
     const appLicenses = allLicenses.filter(
       (entry) => entry.application_id === app.id || (app.app_id && entry.app_id === app.app_id)
     );
-    const previousStatus = app.status || "Active";
+    // The button only freezes / unfreezes licences; the application status is never changed here.
+    const isFrozen = appLicenses.some((entry) => isFrozenLicense(entry));
     const restoreStatus = preFreezeStatusRef.current.get(app.id) || "Active";
     const accessToken = getAdminAccessToken();
     if (!accessToken) {
@@ -5864,18 +5926,12 @@ export default function AdminPage() {
       return;
     }
 
-    // Optimistic UI for admin-owned licenses; server freezes ALL keys (incl. reseller).
+    // Optimistic UI for the licences only; the server freezes ALL keys (incl. reseller).
     if (isFrozen) {
-      const licensesToUnfreeze = appLicenses.filter((entry) => isFrozenLicense(entry));
-      const applicationPatch = { status: restoreStatus, download_updated_at: new Date().toISOString() };
-      patchApplicationLocal(app.id, applicationPatch);
-      licensesToUnfreeze.forEach((license) => {
+      appLicenses.filter((entry) => isFrozenLicense(entry)).forEach((license) => {
         patchLicenseLocal(license.id, buildUnfreezeLicensePatch(license));
       });
     } else {
-      preFreezeStatusRef.current.set(app.id, previousStatus);
-      const applicationPatch = { status: "Maintenance", download_updated_at: new Date().toISOString() };
-      patchApplicationLocal(app.id, applicationPatch);
       appLicenses.filter((entry) => isFreezableLicense(entry)).forEach((license) => {
         patchLicenseLocal(license.id, buildFreezeLicensePatch(license));
       });
@@ -5901,13 +5957,6 @@ export default function AdminPage() {
         preFreezeStatusRef.current.delete(app.id);
       }
 
-      if (result.application) {
-        patchApplicationLocal(app.id, {
-          status: result.application.status,
-          download_updated_at: result.application.download_updated_at,
-        });
-      }
-
       if (Array.isArray(result.licenses)) {
         result.licenses.forEach((license) => {
           if (!license?.id) return;
@@ -5928,12 +5977,6 @@ export default function AdminPage() {
         type: "success",
       });
     } catch (error) {
-      if (isFrozen) {
-        patchApplicationLocal(app.id, { status: previousStatus });
-      } else {
-        preFreezeStatusRef.current.delete(app.id);
-        patchApplicationLocal(app.id, { status: previousStatus });
-      }
       reportActionError(error);
       refreshDashboardSilently();
     }
@@ -8593,7 +8636,7 @@ export default function AdminPage() {
                       {applications.length ? (
                         applications.map((app) => {
                           const licenseCount = licenseCountByApp.get(app.id) || licenseCountByApp.get(app.app_id) || 0;
-                          const tone = getStatusTone(app.status);
+                          const tone = getApplicationStatusTone(app.status);
 
                           return (
                             <div
@@ -8627,7 +8670,7 @@ export default function AdminPage() {
                                 <span className={styles.status}>
                                   <span className={`${styles.indicationColor} ${styles[`tone${tone}`]}`} />
                                   {formatApplicationStatus(app.status)}
-                                  {isApplicationFrozen(app) && String(app.status || "").trim().toLowerCase() !== "maintenance"
+                                  {isAppFrozenInPanel(app) && String(app.status || "").trim().toLowerCase() !== "maintenance"
                                     ? " · Freezed"
                                     : ""}
                                 </span>
@@ -8735,7 +8778,7 @@ export default function AdminPage() {
                         <span className={styles.licenseAppCardMeta}>
                           {selectedApp
                             ? `v${selectedApp.version || "1.0.0"} · ${formatApplicationStatus(selectedApp.status)}${
-                                isApplicationFrozen(selectedApp) &&
+                                isAppFrozenInPanel(selectedApp) &&
                                 String(selectedApp.status || "").trim().toLowerCase() !== "maintenance"
                                   ? " · Freezed"
                                   : ""
@@ -8787,7 +8830,7 @@ export default function AdminPage() {
                           }}
                         >
                           <Snowflake size={16} />
-                          {selectedApp && isApplicationFrozen(selectedApp) ? "Unfreeze" : "Freeze"}
+                          {selectedApp && isAppFrozenInPanel(selectedApp) ? "Unfreeze" : "Freeze"}
                         </button>
                         <button
                           className={`${styles.primaryButton}${
@@ -9126,6 +9169,17 @@ export default function AdminPage() {
                                 />
                               </div>
                               <div className={styles.group}>
+                                <label htmlFor="changelog-version">Version</label>
+                                <input
+                                  id="changelog-version"
+                                  type="text"
+                                  placeholder="e.g. 2.5.1"
+                                  value={changelogVersion}
+                                  onChange={(event) => setChangelogVersion(event.target.value)}
+                                  disabled={changelogBusy}
+                                />
+                              </div>
+                              <div className={styles.group}>
                                 <label htmlFor="changelog-date">Date</label>
                                 <input
                                   id="changelog-date"
@@ -9270,7 +9324,7 @@ export default function AdminPage() {
 
                           {applications.length ? (
                             applications.map((app) => {
-                              const tone = getStatusTone(app.status);
+                              const tone = getApplicationStatusTone(app.status);
                               const summary = changelogSummaries[app.id];
                               const logsLoading = !summary;
 
@@ -9292,7 +9346,7 @@ export default function AdminPage() {
                                     <span className={styles.status}>
                                       <span className={`${styles.indicationColor} ${styles[`tone${tone}`]}`} />
                                       {formatApplicationStatus(app.status)}
-                                      {isApplicationFrozen(app) &&
+                                      {isAppFrozenInPanel(app) &&
                                       String(app.status || "").trim().toLowerCase() !== "maintenance"
                                         ? " · Freezed"
                                         : ""}

@@ -69,6 +69,7 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const applicationId = String(body?.applicationId || "").trim();
     const title = String(body?.title || "").trim();
+    const manualVersion = String(body?.appVersion || "").trim();
     const notes = parseNotes(body?.notes);
     const releasedAt = parseReleasedAt(body?.released_at || body?.releasedAt || body?.date);
 
@@ -93,6 +94,8 @@ export async function POST(request) {
       id: randomUUID(),
       title,
       notes,
+      // Version of the change: typed in the editor, or the real application version at this moment.
+      app_version: manualVersion || app.version || "",
       released_at: releasedAt,
       updated_at: now,
     });
@@ -118,7 +121,9 @@ export async function PATCH(request) {
     const entryId = String(body?.id || body?.entryId || "").trim();
     const title = String(body?.title || "").trim();
     const notes = parseNotes(body?.notes);
-    const hasReleasedAt = body?.released_at != null || body?.releasedAt != null || body?.date != null;
+    const hasManualVersion = body?.appVersion !== undefined;
+    const manualVersion = String(body?.appVersion || "").trim();
+    const hasReleasedAt =body?.released_at != null || body?.releasedAt != null || body?.date != null;
     const releasedAt = hasReleasedAt
       ? parseReleasedAt(body?.released_at || body?.releasedAt || body?.date)
       : null;
@@ -145,6 +150,7 @@ export async function PATCH(request) {
       ...store.entries[index],
       title,
       notes,
+      ...(hasManualVersion ? { app_version: manualVersion } : {}),
       ...(releasedAt ? { released_at: releasedAt } : {}),
       updated_at: now,
     });

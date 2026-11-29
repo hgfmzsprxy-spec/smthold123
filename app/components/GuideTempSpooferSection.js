@@ -8,7 +8,6 @@ import {
   Rocket,
   ShieldAlert,
   Sparkles,
-  Timer,
 } from "lucide-react";
 import { useRef } from "react";
 import GuideSupportFooter from "./GuideSupportFooter";
@@ -59,9 +58,7 @@ export default function GuideTempSpooferSection({
       <header className={styles.guideArticleIntro}>
         <span className={styles.guideArticleKicker}>Products Launch</span>
         <div className={styles.guideProductTitleRow}>
-          <span className={styles.guideTitleLucideIcon} aria-hidden="true">
-            <Timer size={22} />
-          </span>
+          <img className={styles.guideProductTitleIcon} src="/images/guide-icons/motherboard.png" alt="" width={36} height={36} />
           <h1 className={styles.guideArticleTitle}>Temporary Spoofer [UEFI]</h1>
         </div>
         <p className={styles.guideArticleLead}>

@@ -12,7 +12,15 @@ import {
   Ban,
   CalendarDays,
   Camera,
+  Activity,
+  AppWindow,
+  Bold,
+  CircuitBoard,
+  Keyboard,
+  Settings,
+  Wifi,
   Check,
+  Link2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -45,10 +53,14 @@ import {
   Monitor,
   Send,
   ShieldCheck,
+  Underline,
   ShieldX,
   ShoppingCart,
   Snowflake,
   Sparkles,
+  ExternalLink,
+  Megaphone,
+  Pencil,
   Plus,
   Play,
   Pause,
@@ -2466,7 +2478,6 @@ function BestSellersSection() {
     </section>
   );
 }
-
 function WhyChooseUsSection() {
   return (
     <section className="section why-choose-section" data-reveal-group data-reveal-base="70">
@@ -4160,6 +4171,7 @@ function SimpleHeader({
   title,
   subtitle,
   linkText,
+  linkTarget = "[data-scroll-target]",
   className = "",
   brandLogo,
   brandAutoLogo = true,
@@ -4188,7 +4200,7 @@ function SimpleHeader({
             <button
               type="button"
               className="down-link"
-              onClick={() => document.querySelector("[data-scroll-target]")?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => document.querySelector(linkTarget)?.scrollIntoView({ behavior: "smooth", block: "start" })}
             >
               {linkText} <CircleArrowDown size={22} />
             </button>
@@ -4754,7 +4766,60 @@ function LoaderCard({ item, displayMeta, subscriptionBadge = null, brandSlug = "
   );
 }
 
+// Game filters for the /loader product grid. "slugs" lists the products each filter shows; "iconSlug" picks its icon.
+const LOADER_GAME_FILTERS = [
+  { key: "all", label: "All products", iconSlug: null, slugs: null },
+  { key: "fortnite", label: "Fortnite", iconSlug: "fortnite-private", slugs: ["fortnite-private"] },
+  { key: "call-of-duty", label: "Call of Duty", iconSlug: "call-of-duty", slugs: ["call-of-duty"] },
+  { key: "apex-legends", label: "Apex Legends", iconSlug: "apex-legends", slugs: ["apex-legends"] },
+  { key: "rob-run", label: "Rob Run", iconSlug: "rob-run", slugs: ["rob-run"] },
+  { key: "spoofers", label: "HWID Spoofers", iconSlug: "permanent-spoofer", slugs: ["permanent-spoofer", "temporary-spoofer"] },
+  { key: "aim-assist", label: "Aim Assist", iconSlug: "kbm-aim-assist", slugs: ["kbm-aim-assist"] },
+];
+
+function matchesGameFilter(filters, activeKey, slug) {
+  const filter = filters.find((entry) => entry.key === activeKey) || filters[0];
+  return !filter.slugs || filter.slugs.includes(slug);
+}
+
+// Game badges: a small left-aligned row of buttons; the active one is highlighted.
+function GameFilterBadges({ filters, active, onChange }) {
+  return (
+    <div className="loader-game-filters" role="group" aria-label="Filter products by game">
+      {filters.map((entry) => {
+        const icon = entry.iconSlug ? RECENT_CHANGES_PRODUCT_ICONS[entry.iconSlug] : null;
+        const isActive = entry.key === active;
+        return (
+          <button
+            key={entry.key}
+            type="button"
+            className={`loader-game-filter${isActive ? " is-active" : ""}`}
+            aria-pressed={isActive}
+            onClick={() => onChange(entry.key)}
+          >
+            {icon?.image ? <img src={icon.image} alt="" aria-hidden="true" /> : null}
+            <span>{entry.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = null, onNavigate, onReady }) {
+  const [gameFilter, setGameFilter] = useState("all");
+
+  // Register this device on the network as soon as the loader page opens, so it shows up in the device list.
+  useEffect(() => {
+    if (brandSlug) return;
+    const appId = getLoaderAppId("fortnite-private");
+    if (!appId) return;
+    fetch("/api/loader-devices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ appId, deviceId: getOrCreateLoaderDeviceId(), name: describeLoaderDevice() }),
+    }).catch(() => {});
+  }, [brandSlug]);
   const { user, ready: authReady } = useAuthUser();
   const [displayMetaBySlug, setDisplayMetaBySlug] = useState(() => getStaticLoaderDisplayMetaMap(loaderProducts));
   const displayMetaRef = useRef(displayMetaBySlug);
@@ -4886,6 +4951,9 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
     <section className={`section loader-section fade-up${brandSlug ? " loader-section--branded" : ""}`} data-scroll-target>
       {brandSlug ? null : <LoaderDottedBackdrop wide />}
       <div className="container">
+        {brandSlug ? null : <LoaderRecentChanges />}
+        {brandSlug ? null : <LoaderAnnouncements />}
+        {brandSlug ? null : <LoaderCurrentStatus />}
         {brandSlug ? null : (
           <div className="loader-intro">
             <button
@@ -4904,8 +4972,9 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
             </button>
           </div>
         )}
+        {brandSlug ? null : <GameFilterBadges filters={LOADER_GAME_FILTERS} active={gameFilter} onChange={setGameFilter} />}
         <div className="loader-grid">
-          {loaderProducts.map((item) => {
+          {loaderProducts.filter((item) => matchesGameFilter(LOADER_GAME_FILTERS, gameFilter, item.slug)).map((item) => {
             const locked = brandSlug && Array.isArray(brandProductSlugs)
               ? !brandProductSlugs.includes(item.slug)
               : false;
@@ -5017,6 +5086,93 @@ function LoaderLaunchToast({ item, onClose }) {
   );
 }
 
+const LOADER_DEVICE_ID_KEY = "loader-device-id";
+
+// A random id per browser, kept in this browser's storage.
+function getOrCreateLoaderDeviceId() {
+  try {
+    const saved = window.localStorage.getItem(LOADER_DEVICE_ID_KEY);
+    if (saved) return saved;
+    const created = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`).replace(/[^a-zA-Z0-9-]/g, "");
+    window.localStorage.setItem(LOADER_DEVICE_ID_KEY, created);
+    return created;
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
+// Readable device name, e.g. "Windows · Chrome".
+function describeLoaderDevice() {
+  const ua = window.navigator.userAgent || "";
+  const os = /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Linux/.test(ua) ? "Linux" : "Device";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  return `${os} · ${browser}`;
+}
+
+// Shows the devices on this network for the product. The chosen one runs the launch.
+function LoaderDevicePicker({ open, appId, onClose, onChoose }) {
+  const [devices, setDevices] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    setDevices(null);
+    setError("");
+    fetch("/api/loader-devices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ appId, deviceId: getOrCreateLoaderDeviceId(), name: describeLoaderDevice() }),
+    })
+      .then((response) => response.json().catch(() => ({})))
+      .then((data) => {
+        if (cancelled) return;
+        if (data.error) setError(data.error);
+        else setDevices(Array.isArray(data.devices) ? data.devices : []);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not load your devices.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, appId]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKeyDown(event) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return createPortal(
+    <div className="loader-device-backdrop" onClick={onClose}>
+      <div className="loader-device-picker" role="dialog" aria-modal="true" aria-label="Choose device" onClick={(event) => event.stopPropagation()}>
+        <div className="loader-device-picker-title">Choose device</div>
+        <p className="loader-device-picker-copy">Devices on your network. Pick the one the game should start on.</p>
+        {error ? <div className="loader-device-picker-empty">{error}</div> : null}
+        {!error && devices === null ? <div className="loader-device-picker-empty">Looking for devices...</div> : null}
+        {!error && devices && devices.length === 0 ? <div className="loader-device-picker-empty">No devices found on this network.</div> : null}
+        {!error && devices && devices.length > 0 ? (
+          <div className="loader-device-list">
+            {devices.map((device) => (
+              <button key={device.id} type="button" className="loader-device-option" onClick={() => onChoose(device)}>
+                <span className="loader-device-name">{device.name}</span>
+                {device.isThisDevice ? <span className="loader-device-tag">This device</span> : null}
+                <span className="loader-device-seen">{formatRecentChangeDateTime(device.lastSeen)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 function LoaderDetailContent({
   slug,
   brandSlug = "",
@@ -5037,6 +5193,7 @@ function LoaderDetailContent({
   const appId = getLoaderAppId(slug);
   const { user, ready: authReady } = useAuthUser();
   const [redeemOpen, setRedeemOpen] = useState(false);
+  const [devicePickerOpen, setDevicePickerOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(null);
   const [visibleLogs, setVisibleLogs] = useState(3);
@@ -5486,7 +5643,7 @@ function LoaderDetailContent({
     [],
   );
 
-  const handleLaunchClick = useCallback(async () => {
+  const performLaunch = useCallback(async (device) => {
     if (launchBusy) return;
     if (isLaunchBanned) {
       setLaunchToast({ ok: false, message: "Your license has been banned. Launch is unavailable." });
@@ -5496,6 +5653,30 @@ function LoaderDetailContent({
       setLaunchToast({ ok: false, message: "This service is currently frozen. Launch is unavailable." });
       return;
     }
+    if (device && !device.isThisDevice) {
+      // Another device on this network: queue the launch for it.
+      if (!hasRedeemedKey) {
+        setRedeemOpen(true);
+        return;
+      }
+      setLaunchBusy(true);
+      try {
+        const response = await fetch("/api/loader-launch-queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appId, targetDeviceId: device.id, licenseKey: redeemState.licenseKey }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Launch request failed.");
+        setLaunchToast({ ok: true, title: "Launch sent", copy: `The game will start on ${data.deviceName || device.name}.`, note: "" });
+      } catch (error) {
+        setLaunchToast({ ok: false, title: "Launch not sent", copy: error?.message || "Try again.", note: "" });
+      } finally {
+        setLaunchBusy(false);
+      }
+      return;
+    }
+
     if (!hasRedeemedKey) {
       setRedeemOpen(true);
       return;
@@ -5528,7 +5709,29 @@ function LoaderDetailContent({
     } else {
       setLaunchAnim("idle");
     }
-  }, [hasRedeemedKey, isLaunchBanned, isLaunchFrozen, launchBusy, redeemState?.licenseKey, refreshSubscription]);
+  }, [appId, hasRedeemedKey, isLaunchBanned, isLaunchFrozen, launchBusy, redeemState?.licenseKey, refreshSubscription]);
+
+  // Launch button: first choose the device; the launch itself runs on the chosen device.
+  const handleLaunchClick = useCallback(() => {
+    if (launchBusy) return;
+    if (isLaunchBanned) {
+      setLaunchToast({ ok: false, message: "Your license has been banned. Launch is unavailable." });
+      return;
+    }
+    if (isLaunchFrozen) {
+      setLaunchToast({ ok: false, message: "This service is currently frozen. Launch is unavailable." });
+      return;
+    }
+    setDevicePickerOpen(true);
+  }, [isLaunchBanned, isLaunchFrozen, launchBusy]);
+
+  const launchOnChosenDevice = useCallback(
+    (device) => {
+      setDevicePickerOpen(false);
+      void performLaunch(device);
+    },
+    [performLaunch]
+  );
 
   // Make feature groups similar to product page
   const loaderFeatureSections =
@@ -5638,9 +5841,10 @@ function LoaderDetailContent({
               <AlertTriangle size={18} strokeWidth={2.4} />
             </span>
             <p>
-              <strong>Scheduled downtime incoming.</strong> Permanent Spoofer will temporarily go
-              <strong> DOWN </strong> while we deploy a major update rolling out an advanced
-              performance layer. Stay tuned — the new build lands shortly.
+              <strong>Maintenance:</strong> Permanent Spoofer is currently being updated.{" "}
+              <Link href="/loader#announcement-28c4c8ff-a02e-46eb-aaa9-32979314b8f2" className="loader-detail-announce-link">
+                Read the announcement
+              </Link>
             </p>
           </div>
         ) : null}
@@ -6175,6 +6379,13 @@ function LoaderDetailContent({
           onClose={() => setPreviewIndex(null)}
         />
       ) : null}
+
+      <LoaderDevicePicker
+        open={devicePickerOpen}
+        appId={appId}
+        onClose={() => setDevicePickerOpen(false)}
+        onChoose={launchOnChosenDevice}
+      />
 
       <LoaderRedeemModal
         open={redeemOpen}
@@ -6929,7 +7140,7 @@ export function LoaderPreview({ brand }) {
       <SimpleHeader
         title={selectedSlug ? `${getLoaderProduct(selectedSlug)?.name || "Product"} Loader` : "Remote Loader"}
         subtitle={selectedSlug ? "Dedicated product loader page with remote setup and launch flow." : "Choose product, redeem the license and start dominating lobbies!"}
-        linkText={selectedSlug ? "Launch" : "select product"}
+        linkText={selectedSlug ? "Launch" : "LAUNCH PRODUCT"}
         brandLogo={brandLogo}
         brandAutoLogo={autoLogo}
         brandLogoPlaceholder={!brandLogo}
@@ -6981,6 +7192,1408 @@ function LoaderBlockedPage() {
   );
 }
 
+// Collapse state of one of the loader cards, remembered per visitor in the browser.
+function useCollapsedCard(storageKey, defaultCollapsed = false) {
+  // Read the saved state up front, so a card that was closed does not animate shut on page load.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      return saved === null ? defaultCollapsed : saved === "1";
+    } catch {
+      return defaultCollapsed;
+    }
+  });
+
+  const toggle = useCallback(() => {
+    setCollapsed((current) => {
+      const next = !current;
+      try {
+        window.localStorage.setItem(storageKey, next ? "1" : "0");
+      } catch {
+        // Storage can be blocked; the toggle still works for this visit.
+      }
+      return next;
+    });
+  }, [storageKey]);
+
+  return [collapsed, toggle, setCollapsed];
+}
+
+// Animates the card body open and closed by measuring its real height (px), then easing it to or from 0.
+function CollapsibleBody({ collapsed, children }) {
+  const wrapRef = useRef(null);
+  const contentRef = useRef(null);
+  const [height, setHeight] = useState(collapsed ? 0 : undefined); // undefined = auto
+  const firstRun = useRef(true);
+
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return undefined;
+    if (firstRun.current) {
+      firstRun.current = false;
+      setHeight(collapsed ? 0 : undefined);
+      return undefined;
+    }
+
+    const full = content.scrollHeight;
+    if (collapsed) {
+      setHeight(full);
+      const frame = requestAnimationFrame(() => setHeight(0));
+      return () => cancelAnimationFrame(frame);
+    }
+    setHeight(0);
+    // Force the browser to apply the 0px start before the target height, so the open transition always runs.
+    const frame = requestAnimationFrame(() => {
+      wrapRef.current?.getBoundingClientRect();
+      setHeight(full);
+    });
+    // Once open, let the height follow the content again, so expanding a thread is not clipped.
+    const settle = setTimeout(() => setHeight(undefined), 480);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
+    };
+  }, [collapsed]);
+
+  function handleTransitionEnd(event) {
+    // Once an open animation finishes, let the height follow the content again.
+    if (!collapsed && event.target === wrapRef.current && event.propertyName === "height") {
+      setHeight(undefined);
+    }
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="loader-collapsible"
+      style={height === undefined ? undefined : { height, overflow: "hidden" }}
+      onTransitionEnd={handleTransitionEnd}
+    >
+      <div ref={contentRef} className="loader-collapsible-inner">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Title bar that opens and closes its card. The chevron sits on the left.
+function CardTitleToggle({ collapsed, onToggle, children }) {
+  return (
+    <div
+      className="loader-recent-changes-title loader-card-title-toggle"
+      role="button"
+      tabIndex={0}
+      aria-expanded={!collapsed}
+      onClick={onToggle}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onToggle();
+        }
+      }}
+    >
+      {children}
+      <ChevronDown size={12} strokeWidth={2.4} aria-hidden="true" className="loader-card-chevron" />
+    </div>
+  );
+}
+
+// Same icons as the /guide product list. KBM Aim Assist uses the Xbox icon.
+const RECENT_CHANGES_PRODUCT_ICONS = {
+  "fortnite-private": { image: "/images/guide-icons/fortnite.png" },
+  "call-of-duty": { image: "/images/guide-icons/call-of-duty.png" },
+  "apex-legends": { image: "/images/guide-icons/apex-legends.png" },
+  "rob-run": { image: "/images/guide-icons/rob-run.png" },
+  "kbm-aim-assist": { image: "/images/guide-icons/xbox.png" },
+  "permanent-spoofer": { image: "/images/guide-icons/motherboard.png" },
+  "temporary-spoofer": { image: "/images/guide-icons/motherboard.png" },
+};
+
+// Admin panel session token (same storage key the panel uses). Empty when nobody is logged in to the panel.
+function getStoredAdminToken() {
+  try {
+    return JSON.parse(localStorage.getItem("admin_auth_state_v2") || "{}")?.accessToken || "";
+  } catch {
+    return "";
+  }
+}
+
+function formatRecentChangeDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB");
+}
+
+// e.g. "14:35 (28/11/2026)"
+function formatRecentChangeDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${time} (${date.toLocaleDateString("en-GB")})`;
+}
+
+// Green = Updated / Active, yellow = Maintenance / Updating / Paused, grey = anything else.
+function RecentChangeStatusDot({ status }) {
+  const normalized = String(status || "").trim().toLowerCase();
+  let tone = "neutral";
+  if (normalized === "updated" || normalized === "active") tone = "ok";
+  else if (normalized === "maintenance" || normalized === "updating" || normalized === "paused") tone = "warn";
+  return <span className={`loader-recent-changes-status-dot loader-recent-changes-status-dot--${tone}`} aria-hidden="true" />;
+}
+
+// Version cell: "from → to" with a drawn arrow instead of the text glyph.
+function RecentChangeVersionLabel({ text }) {
+  const parts = String(text || "").split(" → ");
+  if (parts.length !== 2) return text;
+  return (
+    <span className="loader-recent-changes-version-label">
+      <span>{parts[0]}</span>
+      <svg className="loader-recent-changes-version-arrow" width="9" height="8" viewBox="0 0 9 8" aria-hidden="true">
+        <path d="M0.6 4h7.6M5.6 1.2l2.8 2.8-2.8 2.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span>{parts[1]}</span>
+    </span>
+  );
+}
+
+function RecentChangeStatusPair({ from, to }) {
+  return (
+    <span className="loader-recent-changes-status">
+      <span className="loader-recent-changes-status-item">
+        {from ? <RecentChangeStatusDot status={from} /> : null}
+        {from || "—"}
+      </span>
+      <svg className="loader-recent-changes-status-arrow" width="9" height="8" viewBox="0 0 9 8" aria-hidden="true">
+        <path d="M0.6 4h7.6M5.6 1.2l2.8 2.8-2.8 2.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="loader-recent-changes-status-item">
+        <RecentChangeStatusDot status={to} />
+        {to}
+      </span>
+    </span>
+  );
+}
+
+function LoaderRecentChanges() {
+  const [rows, setRows] = useState(null);
+  const [expandedKeys, setExpandedKeys] = useState(() => new Set());
+  const [canManage, setCanManage] = useState(false);
+  const [deletingKey, setDeletingKey] = useState("");
+  const [collapsed, toggleCollapsed] = useCollapsedCard("loader-card-collapsed:recent-changes");
+
+  function toggleExpanded(key) {
+    setExpandedKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  const loadRecentChanges = useCallback(() => {
+    const token = getStoredAdminToken();
+    return fetch("/api/loader-recent-changes", {
+      cache: "no-store",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((response) => (response.ok ? response.json() : { rows: [], canManage: false }))
+      .then((data) => {
+        setRows(Array.isArray(data?.rows) ? data.rows : []);
+        setCanManage(Boolean(data?.canManage));
+      })
+      .catch(() => setRows([]));
+  }, []);
+
+  useEffect(() => {
+    loadRecentChanges();
+  }, [loadRecentChanges]);
+
+  async function deleteRecentChangesItems({ applicationId, items, key, message }) {
+    if (!window.confirm(message)) return;
+    const token = getStoredAdminToken();
+    if (!token) return;
+
+    setDeletingKey(key);
+    try {
+      const response = await fetch("/api/admin/recent-changes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ applicationId, items }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        window.alert(data.error || "Delete failed.");
+        return;
+      }
+      await loadRecentChanges();
+    } finally {
+      setDeletingKey("");
+    }
+  }
+
+  // Whole log: every record behind it.
+  function deleteRecentChangesLog(row) {
+    return deleteRecentChangesItems({
+      applicationId: row.applicationId,
+      items: row.items,
+      key: row.key,
+      message: "Delete this log permanently? Its changelog entries are removed from the loader page too.",
+    });
+  }
+
+  // Single thread entry: only that record.
+  function deleteRecentChangesEntry(row, child, childKey) {
+    return deleteRecentChangesItems({
+      applicationId: row.applicationId,
+      items: [{ kind: child.type, id: child.id }],
+      key: childKey,
+      message: "Delete this entry permanently?",
+    });
+  }
+
+  // Loading: same card shell with shimmering placeholder rows (like the loader product cards).
+  if (!rows) {
+    return (
+      <div className="loader-recent-changes loader-recent-changes--loading" aria-busy="true" aria-label="Loading recent product changes">
+        <div className="loader-recent-changes-title">
+          <ListChecks size={14} strokeWidth={2.2} aria-hidden="true" />
+          <SkeletonBlock className="loader-recent-changes-skeleton-title" />
+        </div>
+        <div className="loader-recent-changes-scroll">
+          <table>
+            <tbody>
+              {Array.from({ length: 5 }).map((_, rowIndex) => (
+                <tr key={`recent-skeleton-${rowIndex}`}>
+                  {Array.from({ length: 6 }).map((__, cellIndex) => (
+                    <td key={`recent-skeleton-${rowIndex}-${cellIndex}`}>
+                      <SkeletonBlock
+                        className="loader-recent-changes-skeleton-line"
+                        style={{ width: `${45 + ((rowIndex * 13 + cellIndex * 17) % 45)}%` }}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`loader-recent-changes${collapsed ? " loader-card--collapsed" : ""}`}>
+      <CardTitleToggle collapsed={collapsed} onToggle={toggleCollapsed}>
+        <ListChecks size={14} strokeWidth={2.2} aria-hidden="true" />
+        <span>Recent product changes</span>
+      </CardTitleToggle>
+      <CollapsibleBody collapsed={collapsed}>
+      <div className="loader-recent-changes-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+              <th scope="col">Date</th>
+              <th scope="col">Version</th>
+              <th scope="col">Changelog</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr className="loader-recent-changes-empty">
+                <td colSpan={6}>No data</td>
+              </tr>
+            ) : rows.flatMap((row) => {
+              const hasChildren = Array.isArray(row.children) && row.children.length > 0;
+              const isExpanded = hasChildren && expandedKeys.has(row.key);
+              const icon = RECENT_CHANGES_PRODUCT_ICONS[row.productSlug];
+              const parentRow = (
+                <tr key={row.key}>
+                  <td title={row.productName}>
+                    <span className="loader-recent-changes-product">
+                      {hasChildren ? (
+                        <button
+                          type="button"
+                          className="loader-recent-changes-toggle"
+                          aria-expanded={isExpanded}
+                          aria-label={isExpanded ? "Collapse changelog" : "Expand changelog"}
+                          onClick={() => toggleExpanded(row.key)}
+                        >
+                          {isExpanded ? <ChevronDown size={12} strokeWidth={2.4} /> : <ChevronRight size={12} strokeWidth={2.4} />}
+                        </button>
+                      ) : null}
+                      {icon ? (
+                        icon.Icon ? (
+                          <icon.Icon size={14} strokeWidth={2.2} className="loader-recent-changes-icon" aria-hidden="true" />
+                        ) : (
+                          <img src={icon.image} alt="" aria-hidden="true" className="loader-recent-changes-icon" />
+                        )
+                      ) : null}
+                      <span>{row.productName}</span>
+                    </span>
+                  </td>
+                  <td className="loader-recent-changes-status-cell">
+                    {row.status ? (
+                      <span className="loader-recent-changes-status-item">
+                        <RecentChangeStatusDot status={row.status} />
+                        {row.status}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td>{row.action}</td>
+                  <td className="loader-recent-changes-date">{formatRecentChangeDateTime(row.sortAt)}</td>
+                  <td className="loader-recent-changes-version">
+                    <RecentChangeVersionLabel text={row.version || "—"} />
+                  </td>
+                  <td className="loader-recent-changes-changelog">
+                    <div className="loader-recent-changes-child-row">
+                    <span className="loader-recent-changes-child-text">
+                    {hasChildren ? (
+                      (() => {
+                        const changelogCount = row.children.filter((child) => child.type === "changelog").length;
+                        if (!changelogCount) return "none";
+                        return `${changelogCount} ${changelogCount === 1 ? "changelog" : "changelogs"}`;
+                      })()
+                    ) : row.changelogTitle ? (
+                      <span title={`${row.changelogTitle}${row.changelogSummary ? ` — ${row.changelogSummary}` : ""}`}>
+                        <strong>{row.changelogTitle}</strong>
+                        {row.changelogSummary ? <span className="loader-recent-changes-summary"> — {row.changelogSummary}</span> : null}
+                      </span>
+                    ) : (
+                      "none"
+                    )}
+                    </span>
+                    {canManage ? (
+                      <button
+                        type="button"
+                        className="loader-recent-changes-delete"
+                        aria-label="Delete log"
+                        title="Delete log permanently"
+                        disabled={deletingKey === row.key}
+                        onClick={() => deleteRecentChangesLog(row)}
+                      >
+                        <Trash2 size={12} strokeWidth={2.2} />
+                      </button>
+                    ) : null}
+                    </div>
+                  </td>
+                </tr>
+              );
+
+              if (!isExpanded) return [parentRow];
+
+              const childRows = row.children.map((child, childIndex) => (
+                <tr key={`${row.key}-child-${childIndex}`} className={`loader-recent-changes-child${childIndex === row.children.length - 1 ? " is-last" : ""}`}>
+                  <td colSpan={6}>
+                    <div className="loader-recent-changes-child-row">
+                    <span className="loader-recent-changes-child-text">
+                    {child.type === "status" ? (
+                      <>
+                        <strong>Status:</strong> <RecentChangeStatusPair from={child.fromStatus} to={child.toStatus} />
+                      </>
+                    ) : child.type === "licenses" ? (
+                      <>
+                        <strong>Licenses:</strong> {child.text}
+                      </>
+                    ) : child.type === "version" ? (
+                      <>
+                        <strong>Version:</strong> {child.fromVersion ? `${child.fromVersion} → ${child.toVersion}` : child.toVersion}
+                      </>
+                    ) : (
+                      <>
+                        <strong>{child.title}</strong>
+                        {child.summary ? <span className="loader-recent-changes-summary"> — {child.summary}</span> : null}
+                      </>
+                    )}
+                    {child.releasedAt ? (
+                      <span className="loader-recent-changes-date"> {formatRecentChangeDateTime(child.releasedAt)}</span>
+                    ) : null}
+                    </span>
+                    {canManage && child.id ? (
+                      <button
+                        type="button"
+                        className="loader-recent-changes-delete"
+                        aria-label="Delete entry"
+                        title="Delete entry permanently"
+                        disabled={deletingKey === `${row.key}-child-${childIndex}`}
+                        onClick={() => deleteRecentChangesEntry(row, child, `${row.key}-child-${childIndex}`)}
+                      >
+                        <Trash2 size={12} strokeWidth={2.2} />
+                      </button>
+                    ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ));
+              return [parentRow, ...childRows];
+            })}
+          </tbody>
+        </table>
+      </div>
+      </CollapsibleBody>
+    </div>
+  );
+}
+
+// Current status and version of every loader product, shown under the recent changes card.
+function LoaderCurrentStatus() {
+  const [rows, setRows] = useState(null);
+  const [collapsed, toggleCollapsed] = useCollapsedCard("loader-card-collapsed:current-status", true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/loader-current-status", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : { rows: [] }))
+      .then((data) => {
+        if (!cancelled) setRows(Array.isArray(data?.rows) ? data.rows : []);
+      })
+      .catch(() => {
+        if (!cancelled) setRows([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!rows) {
+    return (
+      <div className="loader-recent-changes loader-current-status loader-recent-changes--loading" aria-busy="true" aria-label="Loading current status">
+        <div className="loader-recent-changes-title">
+          <ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true" />
+          <SkeletonBlock className="loader-recent-changes-skeleton-title" />
+        </div>
+        <div className="loader-recent-changes-scroll">
+          <table>
+            <tbody>
+              {Array.from({ length: 5 }).map((_, rowIndex) => (
+                <tr key={`current-skeleton-${rowIndex}`}>
+                  {Array.from({ length: 3 }).map((__, cellIndex) => (
+                    <td key={`current-skeleton-${rowIndex}-${cellIndex}`}>
+                      <SkeletonBlock
+                        className="loader-recent-changes-skeleton-line"
+                        style={{ width: `${45 + ((rowIndex * 13 + cellIndex * 17) % 45)}%` }}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`loader-recent-changes loader-current-status${collapsed ? " loader-card--collapsed" : ""}`}>
+      <CardTitleToggle collapsed={collapsed} onToggle={toggleCollapsed}>
+        <ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true" />
+        <span>Current status</span>
+      </CardTitleToggle>
+      <CollapsibleBody collapsed={collapsed}>
+      <div className="loader-recent-changes-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Status</th>
+              <th scope="col">Version</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr className="loader-recent-changes-empty">
+                <td colSpan={3}>No data</td>
+              </tr>
+            ) : (
+              rows.map((row) => {
+                const icon = RECENT_CHANGES_PRODUCT_ICONS[row.productSlug];
+                return (
+                  <tr key={row.productSlug}>
+                    <td title={row.productName}>
+                      <span className="loader-recent-changes-product">
+                        {icon ? (
+                          icon.Icon ? (
+                            <icon.Icon size={14} strokeWidth={2.2} className="loader-recent-changes-icon" aria-hidden="true" />
+                          ) : (
+                            <img src={icon.image} alt="" aria-hidden="true" className="loader-recent-changes-icon" />
+                          )
+                        ) : null}
+                        <span>{row.productName}</span>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="loader-recent-changes-status-item">
+                        {row.status ? <RecentChangeStatusDot status={row.status} /> : null}
+                        {row.status || "—"}
+                      </span>
+                    </td>
+                    <td className="loader-recent-changes-version">{row.version || "—"}</td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+      </CollapsibleBody>
+    </div>
+  );
+}
+
+// Preset icons for custom announcement badges: the editor picks one, the text is typed by the admin.
+const ANNOUNCEMENT_BADGE_ICONS = [
+  { key: "pc", label: "PC", Icon: Monitor },
+  { key: "processor", label: "Processor", Icon: Cpu },
+  { key: "motherboard", label: "Motherboard", Icon: CircuitBoard },
+  { key: "status", label: "Status", Icon: Activity },
+  { key: "wifi", label: "Wi-Fi", Icon: Wifi },
+  { key: "windows", label: "Windows", Icon: AppWindow },
+  { key: "settings", label: "Settings", Icon: Settings },
+  { key: "keyboard", label: "Keyboard", Icon: Keyboard },
+  { key: "shield", label: "Security", Icon: ShieldCheck },
+  { key: "gamepad", label: "Controller", Icon: Gamepad2 },
+  { key: "storage", label: "Storage", Icon: HardDrive },
+  { key: "update", label: "Update", Icon: RefreshCw },
+  { key: "warning", label: "Warning", Icon: AlertTriangle },
+  { key: "star", label: "Star", Icon: Star },
+  { key: "info", label: "Info", Icon: Info },
+  { key: "zap", label: "Fast", Icon: Zap },
+  { key: "check", label: "Working", Icon: CircleCheck },
+];
+
+// Products offered in the announcement badge picker.
+const ANNOUNCEMENT_PRODUCTS = [
+  { slug: "fortnite-private", name: "Fortnite Private" },
+  { slug: "call-of-duty", name: "Call of Duty" },
+  { slug: "apex-legends", name: "Apex Legends" },
+  { slug: "rob-run", name: "Rob Run" },
+  { slug: "kbm-aim-assist", name: "KBM Aim Assist" },
+  { slug: "permanent-spoofer", name: "Permanent Spoofer" },
+  { slug: "temporary-spoofer", name: "Temporary Spoofer [UEFI]" },
+];
+
+// Announcement markup, matched in this order:
+//   [[link:Label|https://...]]  link badge
+//   [Label](https://...)         plain link
+//   [[product:slug]]             product badge
+//   **bold**, __underline__
+//   https://...                  bare link (shown as a link)
+// Rendered as React nodes, never as HTML. Links are limited to http and https.
+const ANNOUNCEMENT_TOKEN_PATTERN = new RegExp(
+  [
+    String.raw`\[\[link:([^\]|\n]{1,60})\|(https?:\/\/[^\s\]]+)\]\]`,
+    String.raw`\[([^\]\n]{1,120})\]\((https?:\/\/[^\s)]+)\)`,
+    String.raw`\[\[product:([a-z0-9-]+)\]\]`,
+    String.raw`\*\*([^*\n]+)\*\*`,
+    String.raw`__([^_\n]+)__`,
+    String.raw`(https?:\/\/[^\s<]*[^\s<.,;:!?)\]])`,
+    String.raw`\[\[badge:([a-z-]{1,20})\|([^\]\n|]{1,24})\]\]`,
+  ].join("|"),
+  "g"
+);
+
+function AnnouncementCustomBadge({ iconKey, text }) {
+  const preset = ANNOUNCEMENT_BADGE_ICONS.find((entry) => entry.key === iconKey);
+  if (!preset) return <span>{text}</span>;
+  const Icon = preset.Icon;
+  return (
+    <span className="loader-announcement-badge">
+      <Icon size={12} strokeWidth={2.2} aria-hidden="true" />
+      <span>{text}</span>
+    </span>
+  );
+}
+
+function AnnouncementLink({ href, badge = false, children }) {
+  return (
+    <a
+      className={badge ? "loader-announcement-link loader-announcement-link--badge" : "loader-announcement-link"}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {badge ? <ExternalLink size={11} strokeWidth={2.4} aria-hidden="true" /> : null}
+      <span>{children}</span>
+    </a>
+  );
+}
+
+// Product badge: opens the product's page (not the loader).
+function AnnouncementProductBadge({ slug, name }) {
+  const icon = RECENT_CHANGES_PRODUCT_ICONS[slug];
+  return (
+    <Link href={`/product/${slug}`} className="loader-announcement-badge">
+      {icon ? (
+        icon.Icon ? (
+          <icon.Icon size={12} strokeWidth={2.2} aria-hidden="true" />
+        ) : (
+          <img src={icon.image} alt="" aria-hidden="true" />
+        )
+      ) : null}
+      <span>{name}</span>
+    </Link>
+  );
+}
+
+function renderAnnouncementBody(text) {
+  const source = String(text || "");
+  const nodes = [];
+  const pattern = new RegExp(ANNOUNCEMENT_TOKEN_PATTERN.source, "g");
+  let last = 0;
+  let match;
+  let key = 0;
+
+  while ((match = pattern.exec(source)) !== null) {
+    if (match.index > last) nodes.push(<span key={key++}>{source.slice(last, match.index)}</span>);
+
+    const [whole, badgeLabel, badgeUrl, linkLabel, linkUrl, productSlug, boldText, underlineText, bareUrl, customKey, customText] = match;
+    if (badgeLabel !== undefined) {
+      nodes.push(<AnnouncementLink key={key++} href={badgeUrl} badge>{badgeLabel.trim()}</AnnouncementLink>);
+    } else if (linkLabel !== undefined) {
+      nodes.push(<AnnouncementLink key={key++} href={linkUrl}>{linkLabel}</AnnouncementLink>);
+    } else if (productSlug !== undefined) {
+      const product = ANNOUNCEMENT_PRODUCTS.find((entry) => entry.slug === productSlug);
+      if (product) nodes.push(<AnnouncementProductBadge key={key++} slug={product.slug} name={product.name} />);
+    } else if (boldText !== undefined) {
+      nodes.push(<strong key={key++}>{boldText}</strong>);
+    } else if (underlineText !== undefined) {
+      nodes.push(<u key={key++}>{underlineText}</u>);
+    } else if (customKey !== undefined) {
+      nodes.push(<AnnouncementCustomBadge key={key++} iconKey={customKey} text={customText} />);
+    } else if (bareUrl !== undefined) {
+      nodes.push(<AnnouncementLink key={key++} href={bareUrl}>{bareUrl}</AnnouncementLink>);
+    }
+
+    last = match.index + whole.length;
+  }
+
+  if (last < source.length) nodes.push(<span key={key++}>{source.slice(last)}</span>);
+  return nodes;
+}
+
+// Author byline: a link to the sender's Discord profile when we know it, plain text otherwise.
+function AnnouncementAuthorTag({ profileUrl, className, children }) {
+  if (profileUrl) {
+    return (
+      <a
+        className={`${className} loader-announcement-author--link`}
+        href={profileUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Open Discord profile"
+      >
+        {children}
+      </a>
+    );
+  }
+  return <span className={className}>{children}</span>;
+}
+
+// Site announcements. Anyone can read them; a logged-in admin gets add / edit / delete and the text tools.
+function LoaderAnnouncements() {
+  const [items, setItems] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(1);
+  const [collapsed, toggleCollapsed, setCollapsed] = useCollapsedCard("loader-card-collapsed:announcements");
+  const [copiedId, setCopiedId] = useState("");
+  const deepLinkHandled = useRef(false);
+  const [canManage, setCanManage] = useState(false);
+  const [editingId, setEditingId] = useState(null); // null = closed, "new" = new announcement, else an id
+  const [draft, setDraft] = useState("");
+  const [draftTitle, setDraftTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [badgeSlug, setBadgeSlug] = useState(ANNOUNCEMENT_PRODUCTS[0].slug);
+  const [customBadgeText, setCustomBadgeText] = useState("");
+  const [customBadgeIcon, setCustomBadgeIcon] = useState(ANNOUNCEMENT_BADGE_ICONS[0].key);
+  const textareaRef = useRef(null);
+  const attachFileRef = useRef(null);
+  const [attachVisibility, setAttachVisibility] = useState("hidden");
+  const [pendingShots, setPendingShots] = useState([]);
+  const [lightbox, setLightbox] = useState(null); // { images, index } while a screenshot is open
+  const [expandedShots, setExpandedShots] = useState(() => new Set());
+
+  // Opens the same image preview as the product pages, starting at the clicked screenshot.
+  function openShotLightbox(shots, index) {
+    const images = shots.map((shot) => ({ src: shot.url || shot.src, alt: shot.name || "Screenshot" }));
+    setLightbox({ images, index });
+  }
+
+  function toggleShots(announcementId) {
+    setExpandedShots((current) => {
+      const next = new Set(current);
+      if (next.has(announcementId)) next.delete(announcementId);
+      else next.add(announcementId);
+      return next;
+    });
+  }
+
+  // Screenshots waiting for "Post" / "Save". They are uploaded once the announcement exists.
+  const PENDING_SHOT_MAX_BYTES = 5 * 1024 * 1024;
+  const PENDING_SHOT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+  const SHOTS_PER_ANNOUNCEMENT = 6;
+
+  function resetPendingShots() {
+    setPendingShots((current) => {
+      current.forEach((shot) => URL.revokeObjectURL(shot.url));
+      return [];
+    });
+  }
+
+  function addPendingFiles(fileList) {
+    const files = Array.from(fileList || []).filter((file) => file && PENDING_SHOT_TYPES.includes(file.type));
+    if (!files.length) {
+      setMessage("Only PNG, JPEG, WEBP or GIF images can be added.");
+      return;
+    }
+
+    const existingCount = editingId && editingId !== "new"
+      ? (items || []).find((entry) => entry.id === editingId)?.attachments?.length || 0
+      : 0;
+    const room = SHOTS_PER_ANNOUNCEMENT - existingCount - pendingShots.length;
+    if (room <= 0) {
+      setMessage(`An announcement can have at most ${SHOTS_PER_ANNOUNCEMENT} screenshots.`);
+      return;
+    }
+
+    const accepted = [];
+    let problem = "";
+    for (const file of files.slice(0, room)) {
+      if (file.size > PENDING_SHOT_MAX_BYTES) {
+        problem = "Each screenshot must be 5 MB or smaller.";
+        continue;
+      }
+      accepted.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        url: URL.createObjectURL(file),
+        visibility: attachVisibility,
+      });
+    }
+    if (accepted.length) setPendingShots((current) => [...current, ...accepted]);
+    setMessage(problem);
+  }
+
+  // Ctrl+V anywhere in the editor: pasted images become screenshots.
+  function handlePasteShots(event) {
+    const images = Array.from(event.clipboardData?.items || [])
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (!images.length) return;
+    event.preventDefault();
+    addPendingFiles(images);
+  }
+
+  function removePendingShot(shotId) {
+    setPendingShots((current) => {
+      const shot = current.find((entry) => entry.id === shotId);
+      if (shot) URL.revokeObjectURL(shot.url);
+      return current.filter((entry) => entry.id !== shotId);
+    });
+  }
+
+  function togglePendingShotVisibility(shotId) {
+    setPendingShots((current) =>
+      current.map((entry) =>
+        entry.id === shotId ? { ...entry, visibility: entry.visibility === "visible" ? "hidden" : "visible" } : entry
+      )
+    );
+  }
+
+  // Uploads every pending screenshot to an announcement. Returns how many failed; failed ones stay pending.
+  async function uploadPendingShots(announcementId) {
+    const token = getStoredAdminToken();
+    let failed = 0;
+    for (const shot of pendingShots) {
+      const form = new FormData();
+      form.append("announcementId", announcementId);
+      form.append("visibility", shot.visibility);
+      form.append("file", shot.file, shot.file.name || "screenshot.png");
+
+      // No Content-Type header: the browser sets the multipart boundary itself.
+      const response = await fetch("/api/admin/announcements/attachments", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      });
+      if (response.ok) {
+        URL.revokeObjectURL(shot.url);
+        setPendingShots((current) => current.filter((entry) => entry.id !== shot.id));
+      } else {
+        failed += 1;
+      }
+    }
+    return failed;
+  }
+
+  async function toggleAttachmentVisibility(attachment) {
+    const token = getStoredAdminToken();
+    if (!token || !editingId || editingId === "new") return;
+
+    const response = await fetch("/api/admin/announcements/attachments", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        announcementId: editingId,
+        attachmentId: attachment.id,
+        visibility: attachment.visibility === "visible" ? "hidden" : "visible",
+      }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setMessage(data.error || "Could not change visibility.");
+      return;
+    }
+    await loadAnnouncements();
+  }
+
+  async function deleteAttachment(attachment) {
+    if (!window.confirm("Delete this screenshot permanently?")) return;
+    const token = getStoredAdminToken();
+    if (!token || !editingId || editingId === "new") return;
+
+    const response = await fetch("/api/admin/announcements/attachments", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ announcementId: editingId, attachmentId: attachment.id }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      setMessage(data.error || "Delete failed.");
+      return;
+    }
+    await loadAnnouncements();
+  }
+
+  const loadAnnouncements = useCallback(() => {
+    const token = getStoredAdminToken();
+    return fetch("/api/announcements", {
+      cache: "no-store",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((response) => (response.ok ? response.json() : { items: [], canManage: false }))
+      .then((data) => {
+        setItems(Array.isArray(data?.items) ? data.items : []);
+        setCanManage(Boolean(data?.canManage));
+      })
+      .catch(() => setItems([]));
+  }, []);
+
+  useEffect(() => {
+    loadAnnouncements();
+  }, [loadAnnouncements]);
+
+  // Deep link: /loader#announcement-<id> opens the card, shows the announcement and makes it blink.
+  useEffect(() => {
+    if (!items || deepLinkHandled.current) return undefined;
+    deepLinkHandled.current = true;
+    const hash = window.location.hash.replace("#", "");
+    if (!hash.startsWith("announcement-")) return undefined;
+    const id = hash.slice("announcement-".length);
+    const index = items.findIndex((entry) => entry.id === id);
+    if (index < 0) return undefined;
+
+    setVisibleCount((count) => Math.max(count, index + 1));
+    setCollapsed(false);
+    try {
+      window.localStorage.setItem("loader-card-collapsed:announcements", "0");
+    } catch {}
+
+    // Wait for the card to render the entry and finish opening, then scroll to it and blink.
+    const timer = setTimeout(() => {
+      const element = document.getElementById(`announcement-${id}`);
+      if (!element) return;
+      element.scrollIntoView({ behavior: "smooth", block: "center" });
+      element.classList.add("is-highlight");
+      setTimeout(() => element.classList.remove("is-highlight"), 4000);
+    }, 700);
+    // No cleanup: React's development double-run of effects would otherwise cancel the highlight timer.
+    return undefined;
+  }, [items, setCollapsed]);
+
+  function copyAnnouncementLink(id) {
+    const url = `${window.location.origin}/loader#announcement-${id}`;
+    try {
+      navigator.clipboard?.writeText(url);
+    } catch {}
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((current) => (current === id ? "" : current)), 1500);
+  }
+
+  function openNew() {
+    resetPendingShots();
+    setEditingId("new");
+    setDraftTitle("");
+    setDraft("");
+    setMessage("");
+  }
+
+  function openEdit(item) {
+    resetPendingShots();
+    setEditingId(item.id);
+    setDraftTitle(item.title || "");
+    setDraft(item.body);
+    setMessage("");
+  }
+
+  function closeEditor() {
+    resetPendingShots();
+    setEditingId(null);
+    setDraftTitle("");
+    setDraft("");
+    setMessage("");
+  }
+
+  // Wraps the selected text in a marker (** for bold, __ for underline).
+  function wrapSelection(marker) {
+    const element = textareaRef.current;
+    if (!element) return;
+    const start = element.selectionStart;
+    const end = element.selectionEnd;
+    const selected = draft.slice(start, end) || "text";
+    setDraft(`${draft.slice(0, start)}${marker}${selected}${marker}${draft.slice(end)}`);
+    requestAnimationFrame(() => {
+      element.focus();
+      element.setSelectionRange(start + marker.length, start + marker.length + selected.length);
+    });
+  }
+
+  // Inserts a product badge token at the cursor.
+  function insertBadge() {
+    const token = `[[product:${badgeSlug}]]`;
+    const element = textareaRef.current;
+    if (!element) {
+      setDraft((current) => `${current}${token}`);
+      return;
+    }
+    const start = element.selectionStart;
+    const end = element.selectionEnd;
+    setDraft(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+    requestAnimationFrame(() => {
+      element.focus();
+      element.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  // Inserts a custom badge: [[badge:icon|text]] at the cursor.
+  function insertCustomBadge() {
+    const text = customBadgeText.replace(/[\[\]|\n]/g, "").trim().slice(0, 24);
+    if (!text) {
+      setMessage("Type the badge text first.");
+      return;
+    }
+    const token = `[[badge:${customBadgeIcon}|${text}]]`;
+    const element = textareaRef.current;
+    const start = element ? element.selectionStart : draft.length;
+    const end = element ? element.selectionEnd : draft.length;
+    setDraft(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+    setCustomBadgeText("");
+    requestAnimationFrame(() => {
+      element?.focus();
+      element?.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  // Inserts a link: [text](https://...) or, as a badge, [[link:text|https://...]].
+  function insertLink(asBadge) {
+    const url = (window.prompt("Link address (starts with https://)", "https://") || "").trim();
+    if (!url) return;
+    if (!/^https?:\/\/[^\s\[\]()|]+$/.test(url)) {
+      setMessage("Link must start with https:// and contain no spaces.");
+      return;
+    }
+
+    const element = textareaRef.current;
+    const start = element ? element.selectionStart : draft.length;
+    const end = element ? element.selectionEnd : draft.length;
+    const selected = draft.slice(start, end).replace(/[\[\]|\n]/g, "").trim();
+    const label = (window.prompt("Link text", selected || url) || "").replace(/[\[\]|\n]/g, "").trim() || url;
+    const token = asBadge ? `[[link:${label.slice(0, 60)}|${url}]]` : `[${label.slice(0, 120)}](${url})`;
+
+    setDraft(`${draft.slice(0, start)}${token}${draft.slice(end)}`);
+    requestAnimationFrame(() => {
+      element?.focus();
+      element?.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  async function saveAnnouncement() {
+    const token = getStoredAdminToken();
+    if (!token) return;
+    const body = draft.trim();
+    if (!body) {
+      setMessage("Write something first.");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+    try {
+      const isNew = editingId === "new";
+      const response = await fetch("/api/admin/announcements", {
+        method: isNew ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(isNew ? { title: draftTitle, body } : { id: editingId, title: draftTitle, body }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setMessage(data.error || "Save failed.");
+        return;
+      }
+
+      // From here on the announcement exists: switch to edit mode so a retry does not post it twice.
+      const announcementId = isNew ? data.item.id : editingId;
+      setEditingId(announcementId);
+
+      const failed = pendingShots.length ? await uploadPendingShots(announcementId) : 0;
+      await loadAnnouncements();
+      if (failed) {
+        setMessage(`Saved, but ${failed} screenshot${failed === 1 ? "" : "s"} failed to upload. Press Save to retry.`);
+        return;
+      }
+      closeEditor();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteAnnouncement(item) {
+    if (!window.confirm("Delete this announcement permanently?")) return;
+    const token = getStoredAdminToken();
+    if (!token) return;
+
+    const response = await fetch("/api/admin/announcements", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ id: item.id }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      window.alert(data.error || "Delete failed.");
+      return;
+    }
+    await loadAnnouncements();
+  }
+
+  if (!items) {
+    return (
+      <div className="loader-recent-changes loader-announcements loader-recent-changes--loading" aria-busy="true" aria-label="Loading announcements">
+        <div className="loader-recent-changes-title">
+          <Megaphone size={14} strokeWidth={2.2} aria-hidden="true" />
+          <SkeletonBlock className="loader-recent-changes-skeleton-title" />
+        </div>
+        <div className="loader-announcements-list">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={`announcement-skeleton-${index}`} className="loader-announcement">
+              <SkeletonBlock className="loader-recent-changes-skeleton-line" style={{ width: "35%" }} />
+              <SkeletonBlock className="loader-recent-changes-skeleton-line" style={{ width: `${70 - index * 12}%` }} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`loader-recent-changes loader-announcements${collapsed ? " loader-card--collapsed" : ""}`}>
+      <CardTitleToggle collapsed={collapsed} onToggle={toggleCollapsed}>
+        <Megaphone size={14} strokeWidth={2.2} aria-hidden="true" />
+        <span>Announcements</span>
+        {canManage && editingId === null ? (
+          <button
+            type="button"
+            className="loader-announcements-add"
+            onClick={(event) => {
+              // The button sits inside the title toggle: do not also collapse the card.
+              event.stopPropagation();
+              openNew();
+            }}
+          >
+            <Plus size={11} strokeWidth={2.6} aria-hidden="true" />
+            New
+          </button>
+        ) : null}
+      </CardTitleToggle>
+      <CollapsibleBody collapsed={collapsed}>
+
+      {canManage && editingId !== null ? (
+        <div className="loader-announcements-editor" onPaste={handlePasteShots}>
+          <div className="loader-announcements-toolbar">
+            <button type="button" title="Bold" aria-label="Bold" onClick={() => wrapSelection("**")}>
+              <Bold size={13} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            <button type="button" title="Underline" aria-label="Underline" onClick={() => wrapSelection("__")}>
+              <Underline size={13} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+            <button type="button" title="Insert link" onClick={() => insertLink(false)}>
+              Link
+            </button>
+            <button type="button" title="Insert link badge" onClick={() => insertLink(true)}>
+              Link badge
+            </button>
+            <select value={badgeSlug} onChange={(event) => setBadgeSlug(event.target.value)} aria-label="Product badge">
+              {ANNOUNCEMENT_PRODUCTS.map((product) => (
+                <option key={product.slug} value={product.slug}>
+                  {product.name}
+                </option>
+              ))}
+            </select>
+            <button type="button" title="Insert product badge" onClick={insertBadge}>
+              Badge
+            </button>
+          </div>
+          <div className="loader-announcements-badge-maker">
+            <input
+              type="text"
+              value={customBadgeText}
+              onChange={(event) => setCustomBadgeText(event.target.value)}
+              maxLength={24}
+              placeholder="Badge text"
+              aria-label="Custom badge text"
+            />
+            <select value={customBadgeIcon} onChange={(event) => setCustomBadgeIcon(event.target.value)} aria-label="Badge icon">
+              {ANNOUNCEMENT_BADGE_ICONS.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={insertCustomBadge}>
+              Add badge
+            </button>
+          </div>
+          <input
+            type="text"
+            value={draftTitle}
+            onChange={(event) => setDraftTitle(event.target.value)}
+            maxLength={120}
+            placeholder="Title (optional)"
+            aria-label="Announcement title"
+            className="loader-announcements-title-input"
+          />
+          <textarea
+            ref={textareaRef}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            maxLength={1000}
+            rows={4}
+            placeholder="Write an announcement for users..."
+          />
+          {draft.trim() ? <div className="loader-announcement-body loader-announcements-preview">{renderAnnouncementBody(draft)}</div> : null}
+          {(() => {
+            const editingItem = editingId && editingId !== "new" ? items.find((entry) => entry.id === editingId) : null;
+            const attachments = Array.isArray(editingItem?.attachments) ? editingItem.attachments : [];
+            const total = attachments.length + pendingShots.length;
+            return (
+              <div className="loader-announcements-attach">
+                <div className="loader-announcements-attach-head">Screenshots ({total}/{SHOTS_PER_ANNOUNCEMENT})</div>
+                <div className="loader-announcements-attach-upload">
+                  <input
+                    ref={attachFileRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    multiple
+                    disabled={busy}
+                    aria-label="Screenshot file"
+                    onChange={(event) => {
+                      addPendingFiles(event.target.files);
+                      event.target.value = "";
+                    }}
+                  />
+                  <select
+                    value={attachVisibility}
+                    onChange={(event) => {
+                      // Applies to every screenshot waiting for Post / Save, and to the ones added later.
+                      const next = event.target.value;
+                      setAttachVisibility(next);
+                      setPendingShots((current) => current.map((shot) => ({ ...shot, visibility: next })));
+                    }}
+                    disabled={busy}
+                    aria-label="Screenshot visibility"
+                  >
+                    <option value="hidden">Hidden (View attachments)</option>
+                    <option value="visible">Visible</option>
+                  </select>
+                  <span className="loader-announcements-attach-hint">or paste a screenshot with Ctrl+V</span>
+                </div>
+
+                {pendingShots.length ? (
+                  <div className="loader-announcements-pending">
+                    {pendingShots.map((shot, shotIndex) => (
+<div key={shot.id} className="loader-announcements-pending-item">
+<button type="button" className="loader-announcements-pending-open" aria-label="Preview screenshot" onClick={() => openShotLightbox(pendingShots, shotIndex)}><img src={shot.url} alt="" /><span className="loader-preview-zoom" aria-hidden="true"><Search size={22} strokeWidth={2.2} /></span></button>
+                        <button
+                          type="button"
+                          className={`loader-announcements-pending-vis${shot.visibility === "visible" ? " is-visible" : ""}`}
+                          onClick={() => togglePendingShotVisibility(shot.id)}
+                          title="Switch between hidden and visible"
+                        >
+                          {shot.visibility === "visible" ? "Visible" : "Hidden"}
+                        </button>
+                        <button
+                          type="button"
+                          className="loader-announcements-pending-remove"
+                          aria-label="Remove screenshot"
+                          onClick={() => removePendingShot(shot.id)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {attachments.map((attachment) => (
+                  <div key={attachment.id} className="loader-announcements-attach-row">
+                    <span className="loader-announcements-attach-name">{attachment.name}</span>
+                    <span className="loader-announcement-attach-state">
+                      {attachment.visibility === "visible" ? "Visible" : "Hidden"}
+                    </span>
+                    <button type="button" onClick={() => toggleAttachmentVisibility(attachment)}>
+                      {attachment.visibility === "visible" ? "Hide" : "Show"}
+                    </button>
+                    <button type="button" aria-label="Delete screenshot" onClick={() => deleteAttachment(attachment)}>
+                      <Trash2 size={12} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+          <div className="loader-announcements-actions">
+            {message ? <span className="loader-announcements-message">{message}</span> : null}
+            <button type="button" onClick={closeEditor} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" onClick={saveAnnouncement} disabled={busy}>
+              {editingId === "new" ? "Post" : "Save"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="loader-announcements-list">
+        {items.length === 0 ? (
+          <div className="loader-announcements-empty">No data</div>
+        ) : (
+          items.slice(0, visibleCount).map((item) => (
+            <div key={item.id} id={`announcement-${item.id}`} className="loader-announcement">
+              <div className="loader-announcement-meta">
+                <span className="loader-announcement-byline">
+                  {item.author ? (
+                    <AnnouncementAuthorTag
+                      className="loader-announcement-author"
+                      profileUrl={item.author.profileUrl}
+                    >
+                      {item.author.avatarUrl ? (
+                        <img src={item.author.avatarUrl} alt="" width={18} height={18} />
+                      ) : (
+                        <span className="loader-announcement-avatar-fallback" aria-hidden="true">
+                          {String(item.author.username || "?").charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <strong>{item.author.username}</strong>
+                      <span className="loader-announcement-byline-sep">·</span>
+                    </AnnouncementAuthorTag>
+                  ) : null}
+                  {formatRecentChangeDateTime(item.created_at)}
+                  {item.updated_at && item.updated_at !== item.created_at
+                    ? ` · edited ${formatRecentChangeDateTime(item.updated_at)}`
+                    : ""}
+                </span>
+                <button
+                  type="button"
+                  className="loader-announcement-copy"
+                  title="Copy link to this announcement"
+                  aria-label="Copy link to this announcement"
+                  onClick={() => copyAnnouncementLink(item.id)}
+                >
+                  {copiedId === item.id ? (
+                    <Check size={12} strokeWidth={2.4} aria-hidden="true" />
+                  ) : (
+                    <Link2 size={12} strokeWidth={2.2} aria-hidden="true" />
+                  )}
+                </button>
+                {canManage ? (
+                  <span className="loader-announcement-admin">
+                    <button type="button" title="Edit" aria-label="Edit announcement" onClick={() => openEdit(item)}>
+                      <Pencil size={12} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                    <button type="button" title="Delete" aria-label="Delete announcement" onClick={() => deleteAnnouncement(item)}>
+                      <Trash2 size={12} strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  </span>
+                ) : null}
+              </div>
+              {item.title ? <div className="loader-announcement-title">{item.title}</div> : null}
+              <div className="loader-announcement-body">{renderAnnouncementBody(item.body)}</div>
+              {(() => {
+                const attachments = Array.isArray(item.attachments) ? item.attachments.filter((entry) => entry.url) : [];
+                const visibleShots = attachments.filter((entry) => entry.visibility === "visible");
+                const hiddenShots = attachments.filter((entry) => entry.visibility !== "visible");
+                const shotsOpen = expandedShots.has(item.id);
+                return (
+                  <>
+                    {visibleShots.length ? (
+                      <div className="loader-announcement-shots">
+                        {visibleShots.map((shot, shotIndex) => (
+<button key={shot.id} type="button" className="loader-announcement-shot" title={shot.name} onClick={() => openShotLightbox(visibleShots, shotIndex)}>
+                            <img src={shot.url} alt={shot.name} loading="lazy" /><span className="loader-preview-zoom" aria-hidden="true"><Search size={22} strokeWidth={2.2} /></span></button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {hiddenShots.length ? (
+                      <div className="loader-announcement-hidden">
+                        <button
+                          type="button"
+                          className="loader-announcement-hidden-toggle"
+                          aria-expanded={shotsOpen}
+                          onClick={() => toggleShots(item.id)}
+                        >
+                          {shotsOpen ? "Hide attachments" : `View attachments (${hiddenShots.length})`}
+                        </button>
+                        {shotsOpen ? (
+                          <div className="loader-announcement-shots">
+                            {hiddenShots.map((shot, shotIndex) => (
+<button key={shot.id} type="button" className="loader-announcement-shot" title={shot.name} onClick={() => openShotLightbox(hiddenShots, shotIndex)}>
+                                <img src={shot.url} alt={shot.name} loading="lazy" /><span className="loader-preview-zoom" aria-hidden="true"><Search size={22} strokeWidth={2.2} /></span></button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </>
+                );
+              })()}
+            </div>
+          ))
+        )}
+      </div>
+      {items.length > visibleCount ? (
+        <div className="loader-announcements-more">
+          <button type="button" onClick={() => setVisibleCount((count) => Math.min(items.length, count + 3))}>
+            Load More
+          </button>
+        </div>
+      ) : null}
+      </CollapsibleBody>
+      {lightbox ? (
+        <ProductImageLightbox
+          images={lightbox.images}
+          index={lightbox.index}
+          onIndexChange={(index) => setLightbox((current) => (current ? { ...current, index } : current))}
+          onClose={() => setLightbox(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function LoaderPage({ brandSlug }) {
   const { brand, loading: brandLoading } = useLoaderBrand(brandSlug);
   const [productsReady, setProductsReady] = useState(false);
@@ -7002,7 +8615,7 @@ export function LoaderPage({ brandSlug }) {
   return (
     <PageChrome active="loader" brand={brand}>
       {showSplash ? <LoaderSplash brand={brand} ready={splashReady} /> : null}
-      <SimpleHeader title="Remote Loader" subtitle="Choose product, redeem the license and start dominating lobbies!" linkText="select product" backdrop={!hasSlug} brandLogo={brand?.logo || ""} brandAutoLogo={brand?.autoLogoSize !== false} />
+      <SimpleHeader title="Remote Loader" subtitle="Choose product, redeem the license and start dominating lobbies!" linkText="LAUNCH PRODUCT" linkTarget=".loader-grid" backdrop={!hasSlug} brandLogo={brand?.logo || ""} brandAutoLogo={brand?.autoLogoSize !== false} />
       {hasSlug ? <BrandedToolbar brand={brand} /> : null}
       <LoaderContent brandSlug={brandSlug} brandName={brand?.brandName || ""} brandProductSlugs={brand?.productSlugs || null} onReady={onReady} />
     </PageChrome>

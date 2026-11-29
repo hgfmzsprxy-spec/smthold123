@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Rocket,
   Settings2,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -159,9 +158,7 @@ function SpoofingGuide({ activeStep, setActiveStep, scrollRootRef, onLineProgres
       <header className={styles.guideArticleIntro}>
         <span className={styles.guideArticleKicker}>Products Launch · Permanent Spoofer</span>
         <div className={styles.guideProductTitleRow}>
-          <span className={styles.guideTitleLucideIcon} aria-hidden="true">
-            <Shield size={22} />
-          </span>
+          <img className={styles.guideProductTitleIcon} src="/images/guide-icons/motherboard.png" alt="" width={36} height={36} />
           <h1 className={styles.guideArticleTitle}>Spoofing</h1>
         </div>
         <p className={styles.guideArticleLead}>

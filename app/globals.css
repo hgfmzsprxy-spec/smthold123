@@ -3559,7 +3559,7 @@ a.hero-stat-item--link:hover {
   padding: 14px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.035);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3729,6 +3729,344 @@ a.hero-stat-item--link:hover {
   gap: 8px;
   flex-shrink: 0;
   color: #919dda;
+}
+
+.loader-recent-changes {
+  width: 100%;
+  margin-bottom: 28px;
+  border: 1px solid rgba(145, 157, 218, 0.22);
+  border-radius: 4px 4px 0 0; /* top corners as the "How Does it works?" bar (.loader-note); bottom corners square */
+  background: rgba(25, 25, 25, 0.4); /* see-through: the dotted background shows behind the card */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  overflow: hidden;
+}
+
+.loader-recent-changes .skeleton-block {
+  border-radius: 0;
+}
+
+.loader-recent-changes-skeleton-title {
+  display: block;
+  width: 180px;
+  height: 12px;
+}
+
+.loader-recent-changes-skeleton-line {
+  display: block;
+  height: 10px;
+}
+
+.loader-recent-changes-title {
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: "Unbounded", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-bottom: 1px solid rgba(145, 157, 218, 0.22);
+  box-shadow: inset 3px 0 0 var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.loader-recent-changes-title svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.loader-recent-changes-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.loader-recent-changes table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.loader-recent-changes th,
+.loader-recent-changes td {
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loader-recent-changes tbody tr:nth-child(odd) td {
+  background: rgba(255, 255, 255, 0.01);
+}
+
+.loader-recent-changes tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.loader-recent-changes-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.loader-recent-changes-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.loader-recent-changes thead th {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(145, 157, 218, 0.1);
+}
+
+.loader-recent-changes tbody td {
+  color: var(--text);
+}
+
+.loader-recent-changes tr.loader-recent-changes-empty td {
+  padding: 14px 16px;
+  text-align: center;
+  color: var(--muted-2);
+  white-space: normal;
+  max-width: none;
+}
+
+.loader-recent-changes-version {
+  font-variant-numeric: tabular-nums;
+}
+
+.loader-recent-changes-version-label {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Sits on the text baseline: the arrow's middle lands at the middle of the version digits, 8px gap as statuses. */
+.loader-recent-changes-version-arrow {
+  display: inline-block;
+  vertical-align: baseline;
+  margin: 0 8px;
+  color: var(--muted-2);
+}
+
+/* Status and Action columns: tighter side padding so they take less width. */
+.loader-recent-changes th:nth-child(2),
+.loader-recent-changes td:nth-child(2),
+.loader-recent-changes th:nth-child(3),
+.loader-recent-changes td:nth-child(3),
+.loader-recent-changes th:nth-child(4),
+.loader-recent-changes td:nth-child(4) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.loader-recent-changes thead th:nth-child(4) {
+  width: 12%;
+}
+
+/* Product and Version column widths. Widths live on the header cells. */
+.loader-recent-changes thead th:nth-child(1) {
+  width: 16%;
+}
+
+.loader-recent-changes thead th:nth-child(5) {
+  width: 16%;
+}
+
+.loader-recent-changes thead th:nth-child(2) {
+  width: 13%;
+}
+
+.loader-recent-changes thead th:nth-child(3) {
+  width: 9%;
+}
+
+.loader-recent-changes-summary {
+  color: var(--muted);
+}
+
+.loader-recent-changes-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.loader-recent-changes-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted-2);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+/* Recent changes and Current status sit directly on top of each other as one block: no gap, no doubled border. */
+.loader-recent-changes:not(.loader-current-status) {
+  margin-bottom: 0;
+}
+
+.loader-recent-changes.loader-current-status {
+  border-top: none;
+}
+
+/* Current status card has three columns: let them size to content instead of the recent-changes widths. */
+.loader-recent-changes.loader-current-status thead th {
+  width: auto;
+}
+
+.loader-current-status .loader-recent-changes-version {
+  white-space: nowrap;
+}
+
+/* Same right inset for the last column and thread rows, so delete icons line up one above another. */
+.loader-recent-changes tbody td:last-child {
+  padding-right: 16px;
+}
+
+/* Thread entry row: text on the left, delete icon on the far right, on one line. */
+.loader-recent-changes-child-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loader-recent-changes-child-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.loader-recent-changes-child-row .loader-recent-changes-delete {
+  margin-left: auto;
+}
+
+.loader-recent-changes-delete:hover,
+.loader-recent-changes-delete:focus-visible {
+  color: #ff5c5c;
+  outline: none;
+}
+
+.loader-recent-changes-delete:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.loader-recent-changes-toggle:hover,
+.loader-recent-changes-toggle:focus-visible {
+  color: #919dda;
+  background: none;
+  outline: none;
+}
+
+.loader-recent-changes tr.loader-recent-changes-child td {
+  position: relative;
+  background: transparent;
+  color: #cfcfcf;
+  padding: 4px 16px 4px 46px;
+  /* Let the thread text run across the whole row instead of being cut at the first column. */
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+/* Tree connector: one continuous spine runs through all thread entries, each entry gets a branch, and the
+   last entry ends the spine at its branch. */
+.loader-recent-changes tr.loader-recent-changes-child td::before {
+  content: "";
+  position: absolute;
+  left: 30.5px;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid #4a5a8a;
+}
+
+.loader-recent-changes tr.loader-recent-changes-child.is-last td::before {
+  bottom: 50%;
+}
+
+.loader-recent-changes tr.loader-recent-changes-child td::after {
+  content: "";
+  position: absolute;
+  left: 30.5px;
+  top: 50%;
+  width: 10px;
+  border-top: 1px solid #4a5a8a;
+}
+
+.loader-recent-changes-date {
+  color: var(--muted-2);
+}
+
+/* Gap between a thread entry's text and its time/date. */
+.loader-recent-changes tr.loader-recent-changes-child .loader-recent-changes-date {
+  margin-left: 14px;
+}
+
+.loader-recent-changes-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loader-recent-changes-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.loader-recent-changes-status-arrow {
+  flex-shrink: 0;
+  color: var(--muted-2);
+}
+
+.loader-recent-changes-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.loader-recent-changes-status-dot--ok {
+  background: #3ddc84;
+  box-shadow: 0 0 6px rgba(61, 220, 132, 0.6);
+}
+
+.loader-recent-changes-status-dot--warn {
+  background: #f5c542;
+  box-shadow: 0 0 6px rgba(245, 197, 66, 0.6);
+}
+
+.loader-recent-changes-status-dot--bad {
+  background: #ff5c5c;
+  box-shadow: 0 0 6px rgba(255, 92, 92, 0.6);
+}
+
+.loader-recent-changes-status-dot--neutral {
+  background: #9a9a9a;
 }
 
 .loader-grid {
@@ -7146,7 +7484,7 @@ video.loader-preview-image {
 .product-cart-button {
   min-width: 155px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.035);
   color: #fff;
 }
 
@@ -7753,7 +8091,7 @@ video.loader-preview-image {
 .requirement-card,
 .product-feature-card {
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
@@ -7854,7 +8192,7 @@ video.loader-preview-image {
   margin-top: 16px;
   padding: 22px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(255, 255, 255, 0.035);
   border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
@@ -11358,9 +11696,12 @@ html.menu-open {
 
 .loader-detail-announce {
   display: flex;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 14px 18px;
   margin: 0 0 18px;
   border-radius: 4px;
   border: 1px solid rgba(250, 204, 21, 0.45);
@@ -11385,7 +11726,9 @@ html.menu-open {
 }
 
 .loader-detail-announce p {
+  flex: 1 1 auto;
   margin: 0;
+  text-align: left;
   color: #fef3c7;
   font-size: 13px;
   line-height: 1.55;
@@ -11410,3 +11753,976 @@ html.menu-open {
   }
 }
 
+
+/* ---- Announcements card (under Current status) ---- */
+/* Same block as the cards above: no gap, no doubled border. */
+.loader-recent-changes.loader-current-status {
+  margin-bottom: 28px;
+}
+
+.loader-recent-changes.loader-announcements {
+  border-top: none;
+  margin-bottom: 0;
+}
+
+.loader-announcements .loader-recent-changes-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* NEW button sits on the title bar's right edge, outside the normal layout, so a bigger button never makes the
+   title bar (or the card) taller than the cards above. */
+.loader-announcements .loader-recent-changes-title {
+  position: relative;
+}
+
+.loader-announcements-add {
+  position: absolute;
+  right: 38px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid rgba(145, 157, 218, 0.45);
+  background: rgba(145, 157, 218, 0.14);
+  color: var(--primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.loader-announcements-add:hover {
+  background: rgba(145, 157, 218, 0.26);
+}
+
+.loader-announcements-add:hover {
+  background: rgba(145, 157, 218, 0.22);
+}
+
+.loader-announcements-editor {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.loader-announcements-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.loader-announcements-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.loader-announcements-toolbar button:hover {
+  border-color: rgba(145, 157, 218, 0.5);
+  color: var(--primary);
+}
+
+.loader-announcements-toolbar select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.loader-announcements-editor textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.loader-announcements-editor textarea:focus {
+  outline: none;
+  border-color: rgba(145, 157, 218, 0.6);
+}
+
+.loader-announcements-preview {
+  padding: 8px 10px;
+  border: 1px dashed rgba(145, 157, 218, 0.35);
+}
+
+.loader-announcements-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.loader-announcements-actions button {
+  padding: 5px 12px;
+  border: 1px solid rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loader-announcements-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.loader-announcements-message {
+  margin-right: auto;
+  color: #ff8a8a;
+  font-size: 11px;
+}
+
+.loader-announcement {
+  padding: 10px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.loader-announcements-list > .loader-announcement:first-child {
+  border-top: none;
+}
+
+.loader-announcement-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.loader-announcement-byline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.loader-announcement-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.loader-announcement-author img,
+.loader-announcement-avatar-fallback {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.loader-announcement-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(145, 157, 218, 0.3);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.loader-announcement-author strong {
+  font-weight: 600;
+}
+
+/* Discord profile link: hovering underlines the display name and rings the avatar. */
+.loader-announcement-author--link {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.loader-announcement-author--link strong {
+  transition: color 0.2s ease;
+}
+
+.loader-announcement-author--link:hover strong,
+.loader-announcement-author--link:focus-visible strong {
+  color: #9ec1ff;
+  text-decoration: underline;
+  text-decoration-color: #9ec1ff;
+  text-underline-offset: 3px;
+}
+
+.loader-announcement-author--link:focus-visible {
+  outline: none;
+}
+
+.loader-announcement-byline-sep {
+  color: var(--muted-2);
+}
+
+.loader-announcement-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.loader-announcement-admin button {
+  display: inline-flex;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--muted-2);
+  cursor: pointer;
+}
+
+.loader-announcement-admin button:hover {
+  color: var(--primary);
+}
+
+.loader-announcement-admin button[aria-label="Delete announcement"]:hover {
+  color: #ff5c5c;
+}
+
+.loader-announcement-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-family: "Unbounded", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.loader-announcements-title-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.loader-announcements-title-input:focus {
+  outline: none;
+  border-color: rgba(145, 157, 218, 0.6);
+}
+
+.loader-announcement-body {
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.loader-announcement-body strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.loader-announcement-body u {
+  text-decoration-color: var(--primary);
+  text-underline-offset: 3px;
+}
+
+.loader-announcement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 4px;
+  padding: 1px 7px;
+  border: 1px solid rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.14);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.loader-announcement-badge:hover,
+.loader-announcement-badge:focus-visible {
+  border-color: rgba(145, 157, 218, 0.8);
+  background: rgba(145, 157, 218, 0.24);
+  text-decoration: none;
+}
+
+.loader-announcement-badge img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+
+.loader-announcements-empty {
+  padding: 14px;
+  color: var(--muted-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---- Links inside announcements ---- */
+.loader-announcement-link {
+  color: #9ec1ff;
+  text-decoration: underline;
+  text-decoration-color: rgba(158, 193, 255, 0.55);
+  text-underline-offset: 3px;
+  word-break: break-all;
+}
+
+.loader-announcement-link:hover,
+.loader-announcement-link:focus-visible {
+  color: #c4dbff;
+  text-decoration-color: #c4dbff;
+  outline: none;
+}
+
+.loader-announcement-link--badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 4px;
+  padding: 1px 7px;
+  border: 1px solid rgba(158, 193, 255, 0.45);
+  background: rgba(158, 193, 255, 0.12);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+.loader-announcement-link--badge:hover,
+.loader-announcement-link--badge:focus-visible {
+  border-color: rgba(196, 219, 255, 0.8);
+  background: rgba(158, 193, 255, 0.2);
+  text-decoration: none;
+}
+
+/* ---- Announcement screenshots ---- */
+.loader-announcement-shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.loader-announcement-shot {
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+}
+
+.loader-announcement-shot img {
+  display: block;
+  max-width: 220px;
+  max-height: 140px;
+  object-fit: contain;
+}
+
+.loader-announcement-shot:hover {
+  border-color: rgba(158, 193, 255, 0.6);
+}
+
+.loader-announcement-hidden {
+  margin-top: 8px;
+}
+
+.loader-announcement-hidden-toggle {
+  padding: 3px 8px;
+  border: 1px dashed rgba(158, 193, 255, 0.45);
+  background: none;
+  color: #9ec1ff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loader-announcement-hidden-toggle:hover {
+  color: #c4dbff;
+  border-color: rgba(196, 219, 255, 0.8);
+}
+
+.loader-announcements-attach {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed rgba(145, 157, 218, 0.3);
+}
+
+.loader-announcements-attach-head {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.loader-announcements-attach-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.loader-announcements-attach-upload select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.loader-announcements-attach-upload button,
+.loader-announcements-attach-row button {
+  padding: 3px 9px;
+  border: 1px solid rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.loader-announcements-attach-upload button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.loader-announcements-attach-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.loader-announcements-attach-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loader-announcement-attach-state {
+  color: var(--muted-2);
+}
+
+.loader-announcements-attach-row button[aria-label="Delete screenshot"] {
+  display: inline-flex;
+  padding: 2px 5px;
+}
+
+.loader-announcements-attach-row button[aria-label="Delete screenshot"]:hover {
+  color: #ff5c5c;
+}
+
+.loader-announcements-attach-note {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+/* ---- Screenshot uploader: paste, thumbnails before posting ---- */
+.loader-announcements-attach-hint {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.loader-announcements-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.loader-announcements-pending-item {
+  position: relative;
+  width: 96px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+}
+
+.loader-announcements-pending-item img {
+  display: block;
+  width: 100%;
+  height: 64px;
+  object-fit: cover;
+}
+
+.loader-announcements-pending-vis {
+  display: block;
+  width: 100%;
+  padding: 3px 0;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted-2);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loader-announcements-pending-vis.is-visible {
+  color: #9ec1ff;
+}
+
+.loader-announcements-pending-remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.loader-announcements-pending-remove:hover {
+  background: #ff5c5c;
+}
+
+/* ---- Screenshot hover: same lens and fade as the loader product previews ---- */
+.loader-announcement-shot {
+  position: relative;
+}
+
+.loader-announcement-shot img {
+  transition: opacity 0.2s ease;
+}
+
+.loader-announcement-shot:hover img {
+  opacity: 0.8;
+}
+
+.loader-announcement-shot:hover .loader-preview-zoom,
+.loader-announcements-pending-item:hover .loader-preview-zoom {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Lens covers only the picture, not the controls under it. */
+.loader-announcements-pending-item .loader-preview-zoom {
+  bottom: 22px;
+}
+
+/* Screenshot buttons: reset button chrome, keep the frame; click opens the product-style preview. */
+button.loader-announcement-shot {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.loader-announcements-pending-open {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.loader-announcements-pending-open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.loader-announcements-pending-open .loader-preview-zoom {
+  bottom: 0;
+}
+
+/* ---- Collapsible loader cards (Recent product changes, Current status, Announcements) ---- */
+.loader-card-title-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+
+.loader-card-title-toggle:focus-visible {
+  outline: 1px solid rgba(158, 193, 255, 0.6);
+  outline-offset: -2px;
+}
+
+/* Chevron sits on the right edge of the title bar. */
+.loader-card-title-toggle > svg.loader-card-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--primary);
+}
+
+/* Open / close animation: the body's height is animated in px by CollapsibleBody (Site.js); here the
+   body also fades out and is hidden from keyboard and screen readers once the card is closed. */
+.loader-collapsible {
+  transition:
+    height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.35s ease,
+    visibility 0.45s;
+}
+
+.loader-card--collapsed > .loader-collapsible {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Chevron turns to point at the content when the card is closed. */
+.loader-card-chevron {
+  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.loader-card--collapsed .loader-card-chevron {
+  transform: rotate(-90deg);
+}
+
+
+.loader-card--collapsed {
+  border-bottom: none;
+}
+
+/* Loader background dots: pinned to the top of the section with fixed pixel offsets, so collapsing or opening
+   the cards (which changes the section height) does not move the dot pattern. */
+.loader-section .dotField::before {
+  top: -40px;
+  bottom: auto;
+  left: -8%;
+  right: -8%;
+  height: 1800px;
+  background-position: top center;
+}
+
+/* ---- Game filter badges above the homepage product grid ---- */
+.loader-game-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 0 22px;
+}
+
+.loader-game-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(145, 157, 218, 0.35);
+  border-radius: 4px;
+  background: rgba(145, 157, 218, 0.08);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.loader-game-filter img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.loader-game-filter:hover,
+.loader-game-filter:focus-visible {
+  border-color: rgba(145, 157, 218, 0.7);
+  background: rgba(145, 157, 218, 0.16);
+  outline: none;
+}
+
+.loader-game-filter.is-active {
+  border-color: var(--primary);
+  background: rgba(145, 157, 218, 0.3);
+  color: #ffffff;
+}
+
+/* Announcements keeps rounded corners on all sides, like the "How Does it works?" bar. */
+.loader-recent-changes.loader-announcements {
+  border-radius: 4px;
+}
+
+/* Collapsed card: its title bar fades to grey (text, icons, chevron and the accent edge). */
+.loader-card-title-toggle {
+  transition: color 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.loader-card-title-toggle svg {
+  transition: color 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.loader-card--collapsed .loader-card-title-toggle {
+  color: var(--muted-2);
+  box-shadow: inset 3px 0 0 var(--muted-2);
+}
+
+.loader-card--collapsed .loader-card-title-toggle svg {
+  color: var(--muted-2);
+}
+
+/* Title bar background: two layers that cross-fade, so the collapse is animated like the rest of the card.
+   The accent gradient fades out and a grey one fades in. */
+.loader-recent-changes-title::before,
+.loader-recent-changes-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: opacity 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+
+.loader-recent-changes-title::before {
+  background: linear-gradient(90deg, rgba(145, 157, 218, 0.24), rgba(145, 157, 218, 0.04));
+  opacity: 1;
+}
+
+.loader-recent-changes-title::after {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  opacity: 0;
+}
+
+.loader-card--collapsed .loader-recent-changes-title::before {
+  opacity: 0;
+}
+
+.loader-card--collapsed .loader-recent-changes-title::after {
+  opacity: 1;
+}
+
+/* Announcements: "Load More" fills the whole bottom strip of the card, in grey. */
+.loader-announcements-more {
+  display: flex;
+  padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.loader-announcements-more button {
+  flex: 1 1 auto;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.loader-announcements-more button:hover,
+.loader-announcements-more button:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  outline: none;
+}
+
+/* Announcement editor: row for a custom badge (text + icon + add). */
+.loader-announcements-badge-maker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.loader-announcements-badge-maker input {
+  flex: 1 1 140px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.loader-announcements-badge-maker select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.loader-announcements-badge-maker button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.12);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Announcement links: copy-link button and the blink used when a /loader#announcement-<id> link is opened. */
+.loader-announcement-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--muted-2);
+  cursor: pointer;
+}
+
+.loader-announcement-copy:hover,
+.loader-announcement-copy:focus-visible {
+  color: #9ec1ff;
+  outline: none;
+}
+
+@keyframes loader-announcement-blink {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+  50% {
+    background-color: rgba(158, 193, 255, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(158, 193, 255, 0.7);
+  }
+}
+
+.loader-announcement.is-highlight {
+  animation: loader-announcement-blink 0.8s ease-in-out 5;
+}
+
+/* Link inside the Permanent Spoofer update notice on the loader product page. */
+.loader-detail-announce-link {
+  color: #9ec1ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+
+/* ---- Loader: device picker shown before Launch ---- */
+.loader-device-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.loader-device-picker {
+  width: min(440px, 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid rgba(145, 157, 218, 0.3);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.loader-device-picker-title {
+  font-family: "Unbounded", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.loader-device-picker-copy {
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.loader-device-picker-empty {
+  padding: 14px 0;
+  color: var(--muted-2);
+  font-size: 13px;
+}
+
+.loader-device-list {
+  display: grid;
+  gap: 8px;
+}
+
+.loader-device-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(145, 157, 218, 0.3);
+  background: rgba(145, 157, 218, 0.08);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.loader-device-option:hover,
+.loader-device-option:focus-visible {
+  border-color: rgba(145, 157, 218, 0.7);
+  background: rgba(145, 157, 218, 0.18);
+  outline: none;
+}
+
+.loader-device-name {
+  font-weight: 600;
+}
+
+.loader-device-tag {
+  justify-self: end;
+  padding: 2px 6px;
+  border: 1px solid rgba(158, 193, 255, 0.5);
+  color: #9ec1ff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.loader-device-seen {
+  grid-column: 1 / -1;
+  color: var(--muted-2);
+  font-size: 11px;
+}

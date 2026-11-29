@@ -3,7 +3,6 @@
 import {
   AlertTriangle,
   Crosshair,
-  Gamepad2,
   Keyboard,
   ListChecks,
   Monitor,
@@ -56,9 +55,7 @@ function GuideHeader({ kicker, title, lead }) {
     <header className={styles.guideArticleIntro}>
       <span className={styles.guideArticleKicker}>{kicker}</span>
       <div className={styles.guideProductTitleRow}>
-        <span className={styles.guideTitleLucideIcon} aria-hidden="true">
-          <Gamepad2 size={22} />
-        </span>
+        <img className={styles.guideProductTitleIcon} src="/images/guide-icons/xbox.png" alt="" width={36} height={36} />
         <h1 className={styles.guideArticleTitle}>{title}</h1>
       </div>
       {lead ? <p className={styles.guideArticleLead}>{lead}</p> : null}
