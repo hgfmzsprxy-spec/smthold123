@@ -4809,21 +4809,6 @@ function GameFilterBadges({ filters, active, onChange }) {
 function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = null, onNavigate, onReady }) {
   const [gameFilter, setGameFilter] = useState("all");
 
-  // Register this device on the network as soon as the loader page opens, so it shows up in the device list.
-  useEffect(() => {
-    if (brandSlug) return;
-    const appId = getLoaderAppId("fortnite-private");
-    if (!appId) return;
-    getLoaderAccessToken()
-      .then((token) =>
-        fetch("/api/loader-devices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ appId, deviceId: getOrCreateLoaderDeviceId(), name: describeLoaderDevice() }),
-        })
-      )
-      .catch(() => {});
-  }, [brandSlug]);
   const { user, ready: authReady } = useAuthUser();
   const [displayMetaBySlug, setDisplayMetaBySlug] = useState(() => getStaticLoaderDisplayMetaMap(loaderProducts));
   const displayMetaRef = useRef(displayMetaBySlug);
@@ -5090,121 +5075,6 @@ function LoaderLaunchToast({ item, onClose }) {
   );
 }
 
-const LOADER_DEVICE_ID_KEY = "loader-device-id";
-
-// A random id per browser, kept in this browser's storage.
-function getOrCreateLoaderDeviceId() {
-  try {
-    const saved = window.localStorage.getItem(LOADER_DEVICE_ID_KEY);
-    if (saved) return saved;
-    const created = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`).replace(/[^a-zA-Z0-9-]/g, "");
-    window.localStorage.setItem(LOADER_DEVICE_ID_KEY, created);
-    return created;
-  } catch {
-    return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-  }
-}
-
-// Session token of the signed-in user, if any (sent so the server can list the account's devices).
-async function getLoaderAccessToken() {
-  try {
-    const { data } = await supabase.auth.getSession();
-    return data?.session?.access_token || "";
-  } catch {
-    return "";
-  }
-}
-
-// Readable device name, e.g. "Windows · Chrome".
-function describeLoaderDevice() {
-  const ua = window.navigator.userAgent || "";
-  const os = /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Linux/.test(ua) ? "Linux" : "Device";
-  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
-  return `${os} · ${browser}`;
-}
-
-// Shows the devices on this network for the product. The chosen one runs the launch.
-function LoaderDevicePicker({ open, appId, signedIn = false, onClose, onChoose }) {
-  const [devices, setDevices] = useState(null);
-  const [scanned, setScanned] = useState([]);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!open) return undefined;
-    let cancelled = false;
-    setDevices(null);
-    setError("");
-    getLoaderAccessToken()
-      .then((token) =>
-        fetch("/api/loader-devices", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ appId, deviceId: getOrCreateLoaderDeviceId(), name: describeLoaderDevice() }),
-        })
-      )
-      .then((response) => response.json().catch(() => ({})))
-      .then((data) => {
-        if (cancelled) return;
-        if (data.error) setError(data.error);
-        else {
-          setDevices(Array.isArray(data.devices) ? data.devices : []);
-          setScanned(Array.isArray(data.scanned) ? data.scanned : []);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load your devices.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, appId]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    function onKeyDown(event) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-  return createPortal(
-    <div className="loader-device-backdrop" onClick={onClose}>
-      <div className="loader-device-picker" role="dialog" aria-modal="true" aria-label="Choose device" onClick={(event) => event.stopPropagation()}>
-        <div className="loader-device-picker-title">Choose device</div>
-        <p className="loader-device-picker-copy">
-          {signedIn
-            ? "All devices linked to your account. Pick the one the game should start on."
-            : "Sign in to see all of your devices. Showing devices on this network."}
-        </p>
-        {error ? <div className="loader-device-picker-empty">{error}</div> : null}
-        {!error && devices === null ? <div className="loader-device-picker-empty">Looking for devices...</div> : null}
-        {!error && devices && devices.length === 0 && scanned.length === 0 ? <div className="loader-device-picker-empty">No devices found on this network.</div> : null}
-        {!error && devices && (devices.length > 0 || scanned.length > 0) ? (
-          <div className="loader-device-list">
-            {devices.map((device) => (
-              <button key={device.id} type="button" className="loader-device-option" onClick={() => onChoose(device)}>
-                <span className="loader-device-name">{device.name}</span>
-                {device.isThisDevice ? <span className="loader-device-tag">This device</span> : null}
-                <span className="loader-device-seen">{formatRecentChangeDateTime(device.lastSeen)}</span>
-              </button>
-            ))}
-            {scanned.map((device) => (
-              <button key={device.id} type="button" className="loader-device-option" onClick={() => onChoose(device)}>
-                <span className="loader-device-name">{device.name}</span>
-                <span className="loader-device-tag">No loader</span>
-                <span className="loader-device-seen">{device.ip}{device.mac ? ` · ${device.mac}` : ""}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </div>,
-    document.body
-  );
-}
-
 function LoaderDetailContent({
   slug,
   brandSlug = "",
@@ -5225,7 +5095,6 @@ function LoaderDetailContent({
   const appId = getLoaderAppId(slug);
   const { user, ready: authReady } = useAuthUser();
   const [redeemOpen, setRedeemOpen] = useState(false);
-  const [devicePickerOpen, setDevicePickerOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(null);
   const [visibleLogs, setVisibleLogs] = useState(3);
@@ -5675,7 +5544,7 @@ function LoaderDetailContent({
     [],
   );
 
-  const performLaunch = useCallback(async (device) => {
+  const performLaunch = useCallback(async () => {
     if (launchBusy) return;
     if (isLaunchBanned) {
       setLaunchToast({ ok: false, message: "Your license has been banned. Launch is unavailable." });
@@ -5683,33 +5552,6 @@ function LoaderDetailContent({
     }
     if (isLaunchFrozen) {
       setLaunchToast({ ok: false, message: "This service is currently frozen. Launch is unavailable." });
-      return;
-    }
-    if (device?.noLoader) {
-      setLaunchToast({ ok: false, title: "FAILED", copy: `${device.name} has no loader running, so the game cannot start there.`, note: "" });
-      return;
-    }
-    if (device && !device.isThisDevice) {
-      // Another device on this network: queue the launch for it.
-      if (!hasRedeemedKey) {
-        setRedeemOpen(true);
-        return;
-      }
-      setLaunchBusy(true);
-      try {
-        const response = await fetch("/api/loader-launch-queue", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ appId, targetDeviceId: device.id, licenseKey: redeemState.licenseKey }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "Launch request failed.");
-        setLaunchToast({ ok: true, title: "Launch sent", copy: `The game will start on ${data.deviceName || device.name}.`, note: "" });
-      } catch (error) {
-        setLaunchToast({ ok: false, title: "Launch not sent", copy: error?.message || "Try again.", note: "" });
-      } finally {
-        setLaunchBusy(false);
-      }
       return;
     }
 
@@ -5747,27 +5589,7 @@ function LoaderDetailContent({
     }
   }, [appId, hasRedeemedKey, isLaunchBanned, isLaunchFrozen, launchBusy, redeemState?.licenseKey, refreshSubscription]);
 
-  // Launch button: first choose the device; the launch itself runs on the chosen device.
-  const handleLaunchClick = useCallback(() => {
-    if (launchBusy) return;
-    if (isLaunchBanned) {
-      setLaunchToast({ ok: false, message: "Your license has been banned. Launch is unavailable." });
-      return;
-    }
-    if (isLaunchFrozen) {
-      setLaunchToast({ ok: false, message: "This service is currently frozen. Launch is unavailable." });
-      return;
-    }
-    setDevicePickerOpen(true);
-  }, [isLaunchBanned, isLaunchFrozen, launchBusy]);
-
-  const launchOnChosenDevice = useCallback(
-    (device) => {
-      setDevicePickerOpen(false);
-      void performLaunch(device);
-    },
-    [performLaunch]
-  );
+  const handleLaunchClick = useCallback(() => performLaunch(), [performLaunch]);
 
   // Make feature groups similar to product page
   const loaderFeatureSections =
@@ -6415,14 +6237,6 @@ function LoaderDetailContent({
           onClose={() => setPreviewIndex(null)}
         />
       ) : null}
-
-      <LoaderDevicePicker
-        open={devicePickerOpen}
-        appId={appId}
-        signedIn={Boolean(user)}
-        onClose={() => setDevicePickerOpen(false)}
-        onChoose={launchOnChosenDevice}
-      />
 
       <LoaderRedeemModal
         open={redeemOpen}
