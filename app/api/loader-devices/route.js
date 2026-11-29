@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { LOADER_APP_IDS } from "../../../lib/loader-redeem";
 import {
   listNetworkDevices,
+  accountKeyFromRequest,
   networkKeyFromRequest,
   readLoaderDevicesStore,
   touchDevice,
@@ -26,10 +27,25 @@ export async function POST(request) {
 
     const admin = getSupabaseAdmin();
     const networkKey = networkKeyFromRequest(request);
+    const accountKey = await accountKeyFromRequest(request);
     const store = await readLoaderDevicesStore(admin);
-    touchDevice(store, { appId, deviceId, name, networkKey });
+    touchDevice(store, { appId, deviceId, name, networkKey, accountKey });
     await writeLoaderDevicesStore(store, admin);
-    return NextResponse.json({ devices: listNetworkDevices(store, { appId, networkKey, deviceId }) });
+    // Devices found by the LAN scanner for this account. They have no loader (launch will fail on them).
+    const scan = accountKey ? store.scans?.[accountKey] : null;
+    const scanned = (scan?.devices || []).map((device) => ({
+      id: `scan-${device.mac || device.ip}`,
+      name: device.hostname || device.ip,
+      ip: device.ip,
+      mac: device.mac,
+      noLoader: true,
+      isThisDevice: false,
+    }));
+    return NextResponse.json({
+      devices: listNetworkDevices(store, { networkKey, accountKey, deviceId }),
+      scanned,
+      scannedAt: scan?.updatedAt || null,
+    });
   } catch (error) {
     return NextResponse.json({ error: error?.message || String(error) }, { status: 500 });
   }

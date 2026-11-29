@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { LOADER_APP_IDS } from "../../../lib/loader-redeem";
 import {
   listNetworkDevices,
+  accountKeyFromRequest,
   networkKeyFromRequest,
   readLoaderDevicesStore,
   writeLoaderDevicesStore,
@@ -27,8 +28,9 @@ export async function POST(request) {
 
     const admin = getSupabaseAdmin();
     const networkKey = networkKeyFromRequest(request);
+    const accountKey = await accountKeyFromRequest(request);
     const store = await readLoaderDevicesStore(admin);
-    const target = listNetworkDevices(store, { appId, networkKey, deviceId: "" }).find((device) => device.id === targetDeviceId);
+    const target = listNetworkDevices(store, { networkKey, accountKey, deviceId: "" }).find((device) => device.id === targetDeviceId);
     if (!target) return NextResponse.json({ error: "That device is not on your network anymore." }, { status: 404 });
 
     store.launches.push({ id: randomUUID(), appId, targetDeviceId, licenseKey, createdAt: new Date().toISOString() });
