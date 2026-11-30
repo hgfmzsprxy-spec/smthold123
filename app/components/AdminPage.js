@@ -98,7 +98,7 @@ import {
   buildFreezeLicensePatch,
   buildUnbanLicensePatch,
   buildUnfreezeLicensePatch,
-  formatLicenseExpiresLabel,
+  formatAdminLicenseExpiresLabel,
   isApplicationFrozen,
   isFreezableLicense,
   isFrozenLicense,
@@ -8929,7 +8929,7 @@ export default function AdminPage() {
                                       {formatLicenseStatus(license.status)}
                                     </span>
                                   </div>
-                                  <div className={styles.licenseExpiresCell}>{formatLicenseExpiresLabel(license)}</div>
+                                  <div className={styles.licenseExpiresCell}>{formatAdminLicenseExpiresLabel(license)}</div>
                                   <div className={styles.tableActionsCell}>
                                     <div className={styles.adminInlineActions}>
                                       <button
@@ -9803,7 +9803,7 @@ export default function AdminPage() {
                                       {formatLicenseStatus(license.status)}
                                     </span>
                                   </div>
-                                  <div className={styles.licenseExpiresCell}>{formatLicenseExpiresLabel(license)}</div>
+                                  <div className={styles.licenseExpiresCell}>{formatAdminLicenseExpiresLabel(license)}</div>
                                   <div className={styles.tableActionsCell}>
                                     <div className={styles.adminInlineActions}>
                                       <button
