@@ -5872,6 +5872,19 @@ function LoaderDetailContent({
               </div>
             </article>
 
+            {subscriptionMode === "active" || subscriptionMode === "frozen" ? (
+              <Link className="loader-howto-card" href={LOADER_INSTALLATION_GUIDE_HREF}>
+                <span className="loader-howto-card-icon" aria-hidden="true">
+                  <Camera size={18} strokeWidth={2.2} />
+                </span>
+                <span className="loader-howto-card-text">
+                  <strong>HOW TO LAUNCH?</strong>
+                  <small>Watch our 1 minute guide.</small>
+                </span>
+                <ArrowRight size={16} strokeWidth={2.4} />
+              </Link>
+            ) : null}
+
             {loaderFeaturesSection}
           </div>
 
@@ -6003,6 +6016,35 @@ function LoaderDetailContent({
                 )}
               </div>
             </div>
+            {subscriptionMode === "active" || subscriptionMode === "frozen" ? (
+              Number(licenseRecord?.discord_extension_ms || 0) > 0 ? (
+                <div className="loader-free-time-bar" role="note">
+                  <p className="loader-free-time-bar-extended">
+                    <Check size={16} className="loader-free-time-bar-check" aria-hidden="true" />
+                    <span>This license was successfully extended (+{Math.round(Number(licenseRecord.discord_extension_ms) / 3600000)}h)</span>
+                  </p>
+                </div>
+              ) : (
+                <div className="loader-free-time-bar" role="note">
+                  <div className="loader-free-time-bar-head">
+                    <span className="loader-free-time-bar-badge">FREE</span>
+                    <strong>Get free time for your license!</strong>
+                  </div>
+                  <p>
+                    <a
+                      className="loader-free-time-bar-link"
+                      href={DISCORD_INVITE_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Join our Discord
+                    </a>
+                    , leave an honest review with a screenshot and redeem your key to get free time.
+                    It is fully automatic, and each license can be extended once.
+                  </p>
+                </div>
+              )
+            ) : null}
             <div className="loader-side-card loader-actions-card">
               <div className="loader-actions-header">
                 <div className="loader-actions-header-inner">
