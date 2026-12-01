@@ -44,8 +44,8 @@ export default function Page() {
           color: "#ffffff",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "clamp(2rem, 5vw, 4rem)", fontWeight: 700 }}>phantom-cheats.com</h1>
-        <p style={{ margin: "32px 0 0", fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 500, opacity: 0.75 }}>Elevate your gameplay with cheats!</p>
+        <h1 style={{ margin: 0, fontSize: "clamp(2rem, 5vw, 4rem)", fontWeight: 700 }}>HOW DOES IT WORK?</h1>
+        <p style={{ margin: "32px 0 0", fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 500, opacity: 0.75 }}>WHY IT'S NEEDED?</p>
       </div>
     </main>
   );

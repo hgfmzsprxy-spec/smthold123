@@ -523,6 +523,8 @@ export default function GuidePage({ initialView }) {
   const startView = normalizeGuideView(initialView);
   const [theme, setTheme] = useState("dark");
   const [view, setView] = useState(startView);
+  // Loader installation can be shown as the guide video (default) or as the step-by-step instruction.
+  const [loaderGuideMode, setLoaderGuideMode] = useState("video");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedNav, setExpandedNav] = useState(() => getExpandedNavForView(startView));
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -893,6 +895,8 @@ export default function GuidePage({ initialView }) {
                   />
                 ) : showLoader ? (
                   <GuideLoaderSection
+                    mode={loaderGuideMode}
+                    onModeChange={setLoaderGuideMode}
                     activeStep={loaderStep}
                     setActiveStep={setLoaderStep}
                     scrollRootRef={contentRef}

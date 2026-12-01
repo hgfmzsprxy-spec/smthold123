@@ -1,7 +1,9 @@
 "use client";
 
-import { ArrowRight, Download, ExternalLink, Monitor, Rocket, ShieldOff } from "lucide-react";
+import { ArrowRight, Camera, Download, ExternalLink, Monitor, Rocket, ShieldOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { loaderGuideChapters } from "../../lib/loader-guide-chapters";
+import ProductShowcaseVideo from "./ProductShowcaseVideo";
 import styles from "./AdminPage.module.css";
 
 const LOADER_VIDEO_SRC = "/images/video/guide.mp4";
@@ -35,6 +37,8 @@ export default function GuideLoaderSection({
   onLineProgress,
   onNavigate,
   onSelectProduct,
+  mode = "video",
+  onModeChange,
 }) {
   const timelineRef = useRef(null);
   const continueRef = useRef(null);
@@ -56,7 +60,7 @@ export default function GuideLoaderSection({
     function buildSegments(progress) {
       const timeline = timelineRef.current;
       const indexes = getIndexes();
-      if (!timeline || indexes.length < 2) return;
+      if (!timeline || indexes.length < 1) return;
 
       const timelineRect = timeline.getBoundingClientRect();
       const lineWidth = 2;
@@ -103,7 +107,7 @@ export default function GuideLoaderSection({
 
     function updateStepper() {
       const indexes = getIndexes();
-      if (indexes.length < 2) return;
+      if (indexes.length < 1) return;
 
       const rootRect = root.getBoundingClientRect();
       const focusY = rootRect.top + rootRect.height * 0.36;
@@ -164,7 +168,7 @@ export default function GuideLoaderSection({
       window.removeEventListener("resize", updateStepper);
       resizeObserver?.disconnect();
     };
-  }, [scrollRootRef, setActiveStep, onLineProgress]);
+  }, [scrollRootRef, setActiveStep, onLineProgress, mode]);
 
   function scrollToStep(step) {
     const target = stepRefs.current[step - 1];
@@ -180,58 +184,34 @@ export default function GuideLoaderSection({
     return activeStep >= step || (step === 1 && lineProgress > 0);
   }
 
-  return (
-    <article className={styles.guideArticle}>
-      <header className={styles.guideArticleIntro}>
-        <span className={styles.guideArticleKicker}>Getting started</span>
-        <h1 className={styles.guideArticleTitle}>Loader Installation</h1>
-        <p className={styles.guideArticleLead}>
-          Finish requirements first, redeem your license on the loader page, then download and launch
-          the loader.
-        </p>
-      </header>
+  const nextProductsFooter = (
+          <GuideContinueFooter label="Proceed to next step" continueRef={continueRef}>
+            <div className={styles.guideProductPickGrid}>
+              {NEXT_PRODUCTS.map((product) => {
+                const Icon = product.icon;
+                return (
+                  <button
+                    key={product.id}
+                    type="button"
+                    className={styles.guideProductPickBtn}
+                    onClick={() => onSelectProduct?.(product.id)}
+                  >
+                    {product.image ? (
+                      <img src={product.image} alt="" width={22} height={22} />
+                    ) : Icon ? (
+                      <Icon size={18} />
+                    ) : null}
+                    <span>{product.label}</span>
+                    <ArrowRight size={15} className={styles.guideContinueArrow} />
+                  </button>
+                );
+              })}
+            </div>
+          </GuideContinueFooter>
+  );
 
-      <div className={styles.guideTimeline} ref={timelineRef}>
-        {trackSegments.map((seg, index) => (
-          <div
-            key={`track-${index}`}
-            className={styles.guideTimelineTrack}
-            aria-hidden="true"
-            style={{ top: seg.top, height: seg.height, left: seg.left }}
-          >
-            <div
-              className={styles.guideTimelineTrackFill}
-              style={{ height: `${Math.max(0, Math.round(seg.fillPx))}px` }}
-            />
-          </div>
-        ))}
-
-        {fadeTrack ? (
-          <div
-            className={`${styles.guideTimelineTrack} ${styles.guideTimelineTrackFade}`}
-            aria-hidden="true"
-            style={{ top: fadeTrack.top, height: fadeTrack.height, left: fadeTrack.left }}
-          />
-        ) : null}
-
-        <section
-          ref={(node) => {
-            stepRefs.current[0] = node;
-          }}
-          data-guide-step="1"
-          className={`${styles.guideStep}${stepActive(1) ? ` ${styles.guideStepActive}` : ""}`}
-        >
-          <button
-            type="button"
-            className={styles.guideStepIndex}
-            data-step-index
-            aria-label="Go to step 1"
-            onClick={() => scrollToStep(1)}
-          >
-            1
-          </button>
-          <div className={styles.guideStepBody}>
-            <div className={styles.guideStepCopy}>
+  const step1Copy = (
+    <>
               <h2 className={styles.guideStepTitle}>Complete requirements first</h2>
               <p className={styles.guideStepText}>
                 Do not open the loader until Antivirus and System requirements are done. Skipping
@@ -270,6 +250,118 @@ export default function GuideLoaderSection({
                 If you already finished both chapters, continue to step 2. If anything is still
                 pending, go back and complete it first.
               </p>
+    </>
+  );
+
+  return (
+    <article className={styles.guideArticle}>
+      <header className={styles.guideArticleIntro}>
+        <span className={styles.guideArticleKicker}>Getting started</span>
+        <h1 className={styles.guideArticleTitle}>Loader Installation</h1>
+        <p className={styles.guideArticleLead}>
+          Finish requirements first, redeem your license on the loader page, then download and launch
+          the loader.
+        </p>
+      </header>
+
+      <div
+        className={`loader-guide-mode-switch${mode === "instruction" ? " is-instruction" : ""}`}
+        role="tablist"
+        aria-label="Guide style"
+      >
+        <span className="loader-guide-mode-thumb" aria-hidden="true" />
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "video"}
+          className="loader-guide-mode-button"
+          onClick={() => onModeChange?.("video")}
+        >
+          Video
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === "instruction"}
+          className="loader-guide-mode-button"
+          onClick={() => onModeChange?.("instruction")}
+        >
+          Instruction
+        </button>
+      </div>
+
+      <div className={styles.guideTimeline} ref={timelineRef}>
+        {trackSegments.map((seg, index) => (
+          <div
+            key={`track-${index}`}
+            className={styles.guideTimelineTrack}
+            aria-hidden="true"
+            style={{ top: seg.top, height: seg.height, left: seg.left }}
+          >
+            <div
+              className={styles.guideTimelineTrackFill}
+              style={{ height: `${Math.max(0, Math.round(seg.fillPx))}px` }}
+            />
+          </div>
+        ))}
+
+        {fadeTrack ? (
+          <div
+            className={`${styles.guideTimelineTrack} ${styles.guideTimelineTrackFade}`}
+            aria-hidden="true"
+            style={{ top: fadeTrack.top, height: fadeTrack.height, left: fadeTrack.left }}
+          />
+        ) : null}
+
+        {mode === "video" ? (
+          <section
+            ref={(node) => {
+              stepRefs.current[0] = node;
+            }}
+            data-guide-step="1"
+            className={`${styles.guideStep}${stepActive(1) ? ` ${styles.guideStepActive}` : ""}`}
+          >
+            <span className={styles.guideStepIndex} data-step-index aria-hidden="true">
+              <Camera size={18} strokeWidth={2.2} />
+            </span>
+            <div className={styles.guideStepBody}>
+              <div className={styles.guideStepCopy}>
+                {step1Copy}
+              </div>
+              <div className={styles.guideStepMedia}>
+                <div className={styles.guideVideoFrame}>
+                  <ProductShowcaseVideo
+                    id="loader-guide-video"
+                    className="loader-guide-video-in-frame"
+                    src={LOADER_VIDEO_SRC}
+                    poster={LOADER_VIDEO_POSTER}
+                    chapters={loaderGuideChapters}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        ) : (
+        <>
+        <section
+          ref={(node) => {
+            stepRefs.current[0] = node;
+          }}
+          data-guide-step="1"
+          className={`${styles.guideStep}${stepActive(1) ? ` ${styles.guideStepActive}` : ""}`}
+        >
+          <button
+            type="button"
+            className={styles.guideStepIndex}
+            data-step-index
+            aria-label="Go to step 1"
+            onClick={() => scrollToStep(1)}
+          >
+            1
+          </button>
+          <div className={styles.guideStepBody}>
+            <div className={styles.guideStepCopy}>
+              {step1Copy}
             </div>
 
             <div className={styles.guideStepMedia}>
@@ -432,29 +524,9 @@ export default function GuideLoaderSection({
           </div>
         </section>
 
-        <GuideContinueFooter label="Proceed to next step" continueRef={continueRef}>
-          <div className={styles.guideProductPickGrid}>
-            {NEXT_PRODUCTS.map((product) => {
-              const Icon = product.icon;
-              return (
-                <button
-                  key={product.id}
-                  type="button"
-                  className={styles.guideProductPickBtn}
-                  onClick={() => onSelectProduct?.(product.id)}
-                >
-                  {product.image ? (
-                    <img src={product.image} alt="" width={22} height={22} />
-                  ) : Icon ? (
-                    <Icon size={18} />
-                  ) : null}
-                  <span>{product.label}</span>
-                  <ArrowRight size={15} className={styles.guideContinueArrow} />
-                </button>
-              );
-            })}
-          </div>
-        </GuideContinueFooter>
+        </>
+        )}
+        {nextProductsFooter}
       </div>
     </article>
   );

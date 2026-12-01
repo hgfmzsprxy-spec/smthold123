@@ -3734,17 +3734,17 @@
 .adminNavItemActive {
   color: #ffffff;
   font-weight: 500;
-  background: rgba(151, 131, 209, 0.16);
-  border-left: 2px solid #9783d1;
+  background: rgba(145, 157, 218, 0.16);
+  border-left: 2px solid #919dda;
 }
 
 .adminNavItemActive:hover {
   color: #ffffff;
-  background: rgba(151, 131, 209, 0.16);
+  background: rgba(145, 157, 218, 0.16);
 }
 
 .adminNavItemActive svg {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .adminNavItemLabel {
@@ -3777,13 +3777,13 @@
 }
 
 .guideNavParent.adminNavItemActive {
-  background: rgba(151, 131, 209, 0.16);
-  border-left-color: #9783d1;
+  background: rgba(145, 157, 218, 0.16);
+  border-left-color: #919dda;
   color: #ffffff;
 }
 
 .guideNavParent.adminNavItemActive .guideNavChevron {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideNavChevron {
@@ -3857,7 +3857,7 @@
 }
 
 .themeLight .guideNavParent.adminNavItemActive {
-  background: rgba(151, 131, 209, 0.12);
+  background: rgba(145, 157, 218, 0.12);
   color: #121417;
 }
 
@@ -3867,7 +3867,7 @@
 }
 
 .themeLight .guideNavParent.adminNavItemActive .guideNavChevron {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .themeLight .guideNavChildren {
@@ -4684,7 +4684,7 @@
 .sidebarUserAvatarFallback {
   display: grid;
   place-items: center;
-  background: rgba(151, 131, 209, 0.18);
+  background: rgba(145, 157, 218, 0.18);
   color: #a5b8e8;
 }
 
@@ -4764,8 +4764,8 @@
 }
 
 .themeLight .sidebarUserAvatarFallback {
-  background: rgba(151, 131, 209, 0.12);
-  color: #9783d1;
+  background: rgba(145, 157, 218, 0.12);
+  color: #919dda;
 }
 
 .adminSidebarCtaReview,
@@ -9143,12 +9143,12 @@
 
 .themeLight .adminNavItemActive,
 .themeLight .adminNavItemActive:hover {
-  background: rgba(151, 131, 209, 0.12);
+  background: rgba(145, 157, 218, 0.12);
   color: #121417;
 }
 
 .themeLight .adminNavItemActive svg {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .themeLight .adminNavUnreadDot {
@@ -12307,7 +12307,7 @@
   width: 2px;
   background: repeating-linear-gradient(
     to bottom,
-    rgba(151, 131, 209, 0.34) 0 5px,
+    rgba(145, 157, 218, 0.34) 0 5px,
     transparent 5px 9px
   );
   pointer-events: none;
@@ -12319,7 +12319,7 @@
   left: 0;
   top: 0;
   width: 2px;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
   transition: height 0.08s linear;
 }
 
@@ -12327,7 +12327,7 @@
 .guideTimelineTrackFade {
   background: repeating-linear-gradient(
     to bottom,
-    rgba(151, 131, 209, 0.42) 0 5px,
+    rgba(145, 157, 218, 0.42) 0 5px,
     transparent 5px 9px
   );
   -webkit-mask-image: linear-gradient(
@@ -12390,24 +12390,24 @@
 }
 
 .guideStepActive .guideStepIndex {
-  border: 1.5px solid #9783d1;
-  background: linear-gradient(160deg, rgba(151, 131, 209, 0.22), rgba(20, 20, 20, 0.95));
-  color: #9bb5e8;
-  box-shadow: 0 0 0 4px rgba(151, 131, 209, 0.12);
+  border: 1.5px solid #919dda;
+  background: linear-gradient(160deg, rgba(145, 157, 218, 0.22), rgba(20, 20, 20, 0.95));
+  color: #919dda;
+  box-shadow: 0 0 0 4px rgba(145, 157, 218, 0.12);
 }
 
 .guideStepDone .guideStepIndex {
-  border: 1.5px solid #9783d1;
-  background: linear-gradient(160deg, rgba(151, 131, 209, 0.22), rgba(20, 20, 20, 0.95));
-  color: #9bb5e8;
-  box-shadow: 0 0 0 4px rgba(151, 131, 209, 0.12);
+  border: 1.5px solid #919dda;
+  background: linear-gradient(160deg, rgba(145, 157, 218, 0.22), rgba(20, 20, 20, 0.95));
+  color: #919dda;
+  box-shadow: 0 0 0 4px rgba(145, 157, 218, 0.12);
 }
 
 .guideStepDone.guideStepActive .guideStepIndex {
-  border: 1.5px solid #9783d1;
-  background: linear-gradient(160deg, rgba(151, 131, 209, 0.22), rgba(20, 20, 20, 0.95));
-  color: #9bb5e8;
-  box-shadow: 0 0 0 4px rgba(151, 131, 209, 0.12);
+  border: 1.5px solid #919dda;
+  background: linear-gradient(160deg, rgba(145, 157, 218, 0.22), rgba(20, 20, 20, 0.95));
+  color: #919dda;
+  box-shadow: 0 0 0 4px rgba(145, 157, 218, 0.12);
 }
 
 .guideStepBody {
@@ -12474,7 +12474,7 @@
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: rgba(151, 131, 209, 0.18);
+  background: rgba(145, 157, 218, 0.18);
   color: #a8c4ed;
   font-size: 12px;
   font-weight: 700;
@@ -12522,8 +12522,8 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid rgba(151, 131, 209, 0.22);
-  background: rgba(151, 131, 209, 0.08);
+  border: 1px solid rgba(145, 157, 218, 0.22);
+  background: rgba(145, 157, 218, 0.08);
   color: rgba(255, 255, 255, 0.82);
   font-size: 13px;
   font-weight: 500;
@@ -12532,7 +12532,7 @@
 
 .guideToggleChip svg {
   flex-shrink: 0;
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideStepMedia {
@@ -12548,7 +12548,7 @@
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background:
-    radial-gradient(ellipse at 30% 0%, rgba(151, 131, 209, 0.18), transparent 55%),
+    radial-gradient(ellipse at 30% 0%, rgba(145, 157, 218, 0.18), transparent 55%),
     #0d0d0d;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   aspect-ratio: 16 / 9;
@@ -12614,8 +12614,8 @@
   margin: 10px 0 0;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid rgba(151, 131, 209, 0.22);
-  background: rgba(151, 131, 209, 0.06);
+  border: 1px solid rgba(145, 157, 218, 0.22);
+  background: rgba(145, 157, 218, 0.06);
   color: rgba(255, 255, 255, 0.58);
   font-size: 12.5px;
   line-height: 1.3;
@@ -12630,8 +12630,8 @@
 
 .themeLight .guideTipNote {
   color: rgba(15, 18, 22, 0.62);
-  border-color: rgba(151, 131, 209, 0.2);
-  background: rgba(151, 131, 209, 0.05);
+  border-color: rgba(145, 157, 218, 0.2);
+  background: rgba(145, 157, 218, 0.05);
 }
 
 .guideTipCards {
@@ -12657,7 +12657,7 @@
 .guideTipCard svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideTipCard strong {
@@ -12723,8 +12723,8 @@
   margin: 2px 0 0;
   padding: 14px 16px;
   border-radius: 10px;
-  border: 1px solid rgba(151, 131, 209, 0.22);
-  background: rgba(151, 131, 209, 0.06);
+  border: 1px solid rgba(145, 157, 218, 0.22);
+  background: rgba(145, 157, 218, 0.06);
   color: rgba(255, 255, 255, 0.58);
   font-size: 13.5px;
   line-height: 1.55;
@@ -12733,7 +12733,7 @@
 .guideNoteLabel {
   display: inline;
   margin-right: 6px;
-  color: #9783d1;
+  color: #919dda;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -12753,7 +12753,7 @@
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
   transition: transform 0.12s linear;
 }
 
@@ -12775,8 +12775,8 @@
 .themeLight .guideTipCard span,
 .themeLight .guideStepNote {
   color: rgba(15, 18, 22, 0.62);
-  border-color: rgba(151, 131, 209, 0.2);
-  background: rgba(151, 131, 209, 0.05);
+  border-color: rgba(145, 157, 218, 0.2);
+  background: rgba(145, 157, 218, 0.05);
 }
 
 .themeLight .guideWarningBanner {
@@ -12791,7 +12791,7 @@
 }
 
 .themeLight .guideNoteLabel {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .themeLight .guideStepIndex {
@@ -12809,10 +12809,10 @@
 .themeLight .guideStepActive .guideStepIndex,
 .themeLight .guideStepDone .guideStepIndex,
 .themeLight .guideStepDone.guideStepActive .guideStepIndex {
-  background: rgba(151, 131, 209, 0.1);
-  border-color: #9783d1;
-  color: #9783d1;
-  box-shadow: 0 0 0 4px rgba(151, 131, 209, 0.1);
+  background: rgba(145, 157, 218, 0.1);
+  border-color: #919dda;
+  color: #919dda;
+  box-shadow: 0 0 0 4px rgba(145, 157, 218, 0.1);
 }
 
 .themeLight .guideStepList li,
@@ -12822,8 +12822,8 @@
 }
 
 .themeLight .guideToggleChip {
-  background: rgba(151, 131, 209, 0.06);
-  border-color: rgba(151, 131, 209, 0.18);
+  background: rgba(145, 157, 218, 0.06);
+  border-color: rgba(145, 157, 218, 0.18);
   color: #121417;
 }
 
@@ -12849,7 +12849,7 @@
 .themeLight .guideTimelineTrack {
   background: repeating-linear-gradient(
     to bottom,
-    rgba(151, 131, 209, 0.28) 0 5px,
+    rgba(145, 157, 218, 0.28) 0 5px,
     transparent 5px 9px
   );
 }
@@ -12857,7 +12857,7 @@
 .themeLight .guideTimelineTrackFade {
   background: repeating-linear-gradient(
     to bottom,
-    rgba(151, 131, 209, 0.34) 0 5px,
+    rgba(145, 157, 218, 0.34) 0 5px,
     transparent 5px 9px
   );
 }
@@ -12882,7 +12882,7 @@
   width: min(480px, 80%);
   height: 120px;
   transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse at center, rgba(151, 131, 209, 0.28), transparent 70%);
+  background: radial-gradient(ellipse at center, rgba(145, 157, 218, 0.28), transparent 70%);
   filter: blur(8px);
   pointer-events: none;
   animation: guideReadyPulse 3.2s ease-in-out infinite;
@@ -12934,7 +12934,7 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
   animation: guideReadyShimmer 3.8s ease-in-out infinite;
-  filter: drop-shadow(0 0 18px rgba(151, 131, 209, 0.35));
+  filter: drop-shadow(0 0 18px rgba(145, 157, 218, 0.35));
 }
 
 .guideReadySub {
@@ -12983,7 +12983,7 @@
 }
 
 .themeLight .guideReadyEyebrow {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .themeLight .guideReadyTitle {
@@ -12995,14 +12995,14 @@
     105deg,
     #121417 0%,
     #121417 38%,
-    #9783d1 48%,
+    #919dda 48%,
     #121417 58%,
     #121417 100%
   );
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
-  filter: drop-shadow(0 0 12px rgba(151, 131, 209, 0.2));
+  filter: drop-shadow(0 0 12px rgba(145, 157, 218, 0.2));
 }
 
 .themeLight .guideReadySub {
@@ -13010,7 +13010,7 @@
 }
 
 .themeLight .guideReadyGlow {
-  background: radial-gradient(ellipse at center, rgba(151, 131, 209, 0.18), transparent 70%);
+  background: radial-gradient(ellipse at center, rgba(145, 157, 218, 0.18), transparent 70%);
 }
 
 .guideContinue {
@@ -13030,7 +13030,7 @@
   height: 1px;
   background: linear-gradient(
     90deg,
-    rgba(151, 131, 209, 0.45),
+    rgba(145, 157, 218, 0.45),
     rgba(255, 255, 255, 0.1) 40%,
     transparent 100%
   );
@@ -13100,7 +13100,7 @@
 
 .guideProductPickBtn svg {
   flex-shrink: 0;
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideProductPickBtn .guideContinueArrow {
@@ -13110,14 +13110,14 @@
 
 .guideProductPickBtn:hover {
   transform: translateY(-1px);
-  border-color: rgba(151, 131, 209, 0.4);
-  background: rgba(151, 131, 209, 0.1);
+  border-color: rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.1);
 }
 
 .themeLight .guideContinueRule {
   background: linear-gradient(
     90deg,
-    rgba(151, 131, 209, 0.4),
+    rgba(145, 157, 218, 0.4),
     rgba(15, 18, 22, 0.1) 40%,
     transparent 100%
   );
@@ -13139,8 +13139,8 @@
 }
 
 .themeLight .guideProductPickBtn:hover {
-  border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.06);
+  border-color: rgba(145, 157, 218, 0.35);
+  background: rgba(145, 157, 218, 0.06);
 }
 
 .guideStepBodySingle {
@@ -13161,8 +13161,8 @@
 }
 
 .guideTipCardButton:hover {
-  border-color: rgba(151, 131, 209, 0.4);
-  background: rgba(151, 131, 209, 0.1);
+  border-color: rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.1);
 }
 
 .guideTipCardButton .guideContinueArrow {
@@ -13223,8 +13223,8 @@
   margin-left: auto;
   padding: 7px 11px;
   border-radius: 8px;
-  border: 1px solid rgba(151, 131, 209, 0.5);
-  background: rgba(151, 131, 209, 0.2);
+  border: 1px solid rgba(145, 157, 218, 0.5);
+  background: rgba(145, 157, 218, 0.2);
   color: #fff;
   font: inherit;
   font-size: 12.5px;
@@ -13236,15 +13236,15 @@
 
 .guideErrorHelpBtn:hover,
 .guideErrorHelpBtnPrimary:hover {
-  border-color: rgba(151, 131, 209, 0.7);
-  background: rgba(151, 131, 209, 0.32);
+  border-color: rgba(145, 157, 218, 0.7);
+  background: rgba(145, 157, 218, 0.32);
   color: #fff;
 }
 
 .guideErrorHelpBtnPrimary {
   color: #fff;
-  border-color: rgba(151, 131, 209, 0.5);
-  background: rgba(151, 131, 209, 0.2);
+  border-color: rgba(145, 157, 218, 0.5);
+  background: rgba(145, 157, 218, 0.2);
 }
 
 .guideErrorSearch {
@@ -13297,8 +13297,8 @@
 
 .guideErrorFilterActive {
   color: #fff;
-  border-color: rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.16);
+  border-color: rgba(145, 157, 218, 0.45);
+  background: rgba(145, 157, 218, 0.16);
 }
 
 .guideErrorCount {
@@ -13364,8 +13364,8 @@
   padding: 10px 12px 10px 14px;
   border: 0;
   border-radius: 0 8px 8px 0;
-  border-left: 2px solid #9783d1;
-  background: rgba(151, 131, 209, 0.16);
+  border-left: 2px solid #919dda;
+  background: rgba(145, 157, 218, 0.16);
 }
 
 .guideErrorBadges {
@@ -13530,16 +13530,16 @@
 
 .themeLight .guideErrorHelpBtn,
 .themeLight .guideErrorHelpBtnPrimary {
-  color: #9783d1;
-  border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.08);
+  color: #919dda;
+  border-color: rgba(145, 157, 218, 0.35);
+  background: rgba(145, 157, 218, 0.08);
 }
 
 .themeLight .guideErrorHelpBtn:hover,
 .themeLight .guideErrorHelpBtnPrimary:hover {
   color: #8a2531;
-  border-color: rgba(151, 131, 209, 0.5);
-  background: rgba(151, 131, 209, 0.14);
+  border-color: rgba(145, 157, 218, 0.5);
+  background: rgba(145, 157, 218, 0.14);
 }
 
 .themeLight .guideErrorSearch {
@@ -13563,9 +13563,9 @@
 }
 
 .themeLight .guideErrorFilterActive {
-  color: #9783d1;
-  border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.08);
+  color: #919dda;
+  border-color: rgba(145, 157, 218, 0.35);
+  background: rgba(145, 157, 218, 0.08);
 }
 
 .themeLight .guideErrorCount {
@@ -13664,7 +13664,7 @@
 
 .guideExpandCardSummary svg:first-child {
   flex-shrink: 0;
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideExpandCardTitle {
@@ -13788,8 +13788,8 @@
 
 .guideProductNavCardActive {
   color: #ffffff;
-  background: rgba(151, 131, 209, 0.16);
-  border-left: 2px solid #9783d1;
+  background: rgba(145, 157, 218, 0.16);
+  border-left: 2px solid #919dda;
 }
 
 .guideProductNavCardActive svg {
@@ -13863,7 +13863,7 @@
 }
 
 .themeLight .guideInlineLink {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .themeLight .guideKbd {
@@ -13888,12 +13888,12 @@
 .themeLight .guideProductNavCardActive,
 .themeLight .guideProductNavCardActive:hover {
   color: #121417;
-  background: rgba(151, 131, 209, 0.12);
-  border-left-color: #9783d1;
+  background: rgba(145, 157, 218, 0.12);
+  border-left-color: #919dda;
 }
 
 .themeLight .guideProductNavCardActive svg {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideProductMiniCard {
@@ -13913,13 +13913,13 @@
 }
 
 .themeLight .guideTipCardButton:hover {
-  border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.06);
+  border-color: rgba(145, 157, 218, 0.35);
+  background: rgba(145, 157, 218, 0.06);
 }
 
 .themeLight .guideStepList a,
 .themeLight .guideStepText a {
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideInlineCode {
@@ -13940,8 +13940,8 @@
   width: fit-content;
   padding: 11px 14px;
   border-radius: 10px;
-  border: 1px solid rgba(151, 131, 209, 0.35);
-  background: linear-gradient(160deg, rgba(151, 131, 209, 0.22), rgba(151, 131, 209, 0.08));
+  border: 1px solid rgba(145, 157, 218, 0.35);
+  background: linear-gradient(160deg, rgba(145, 157, 218, 0.22), rgba(145, 157, 218, 0.08));
   color: #a8c4ed;
   font-size: 13.5px;
   font-weight: 600;
@@ -13951,8 +13951,8 @@
 
 .guideDownloadLink:hover {
   transform: translateY(-1px);
-  border-color: rgba(151, 131, 209, 0.55);
-  background: linear-gradient(160deg, rgba(151, 131, 209, 0.3), rgba(151, 131, 209, 0.12));
+  border-color: rgba(145, 157, 218, 0.55);
+  background: linear-gradient(160deg, rgba(145, 157, 218, 0.3), rgba(145, 157, 218, 0.12));
 }
 
 .guideSubheading {
@@ -14056,7 +14056,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   background:
     radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.1), transparent 50%),
-    radial-gradient(ellipse at 100% 100%, rgba(151, 131, 209, 0.22), transparent 48%),
+    radial-gradient(ellipse at 100% 100%, rgba(145, 157, 218, 0.22), transparent 48%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
   overflow: hidden;
 }
@@ -14088,7 +14088,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #9783d1;
+  color: #919dda;
 }
 
 .guideBiosHeading {
@@ -14140,8 +14140,8 @@
 }
 
 .guideBiosLegendRequired i {
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
-  box-shadow: 0 0 0 3px rgba(151, 131, 209, 0.2);
+  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
+  box-shadow: 0 0 0 3px rgba(145, 157, 218, 0.2);
 }
 
 .guideBiosSearchBar {
@@ -14172,8 +14172,8 @@
   font-style: normal;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(151, 131, 209, 0.16);
-  border: 1px solid rgba(151, 131, 209, 0.28);
+  background: rgba(145, 157, 218, 0.16);
+  border: 1px solid rgba(145, 157, 218, 0.28);
   color: #a8c4ed;
 }
 
@@ -14214,15 +14214,15 @@
 }
 
 .guideBiosRowRequired {
-  border-color: rgba(151, 131, 209, 0.35);
+  border-color: rgba(145, 157, 218, 0.35);
   background:
-    linear-gradient(135deg, rgba(151, 131, 209, 0.14), transparent 42%),
+    linear-gradient(135deg, rgba(145, 157, 218, 0.14), transparent 42%),
     rgba(12, 12, 12, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(151, 131, 209, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(145, 157, 218, 0.1);
 }
 
 .guideBiosRowRequired:hover {
-  border-color: rgba(151, 131, 209, 0.5);
+  border-color: rgba(145, 157, 218, 0.5);
 }
 
 .guideBiosRowIcon {
@@ -14237,9 +14237,9 @@
 }
 
 .guideBiosRowRequired .guideBiosRowIcon {
-  border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.14);
-  color: #9bb5e8;
+  border-color: rgba(145, 157, 218, 0.35);
+  background: rgba(145, 157, 218, 0.14);
+  color: #919dda;
 }
 
 .guideBiosRowBody {
@@ -14324,9 +14324,9 @@
 }
 
 .guideBiosStateOff {
-  border-color: rgba(151, 131, 209, 0.4);
-  background: rgba(151, 131, 209, 0.14);
-  color: #9bb5e8;
+  border-color: rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.14);
+  color: #919dda;
 }
 
 .guideBiosBadgeOptional,
@@ -14348,9 +14348,9 @@
 }
 
 .guideBiosBadgeRequired {
-  border: 1px solid rgba(151, 131, 209, 0.4);
-  background: rgba(151, 131, 209, 0.14);
-  color: #9bb5e8;
+  border: 1px solid rgba(145, 157, 218, 0.4);
+  background: rgba(145, 157, 218, 0.14);
+  color: #919dda;
 }
 
 .guideCheckTool {
@@ -14363,7 +14363,7 @@
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background:
-    linear-gradient(135deg, rgba(151, 131, 209, 0.12), transparent 40%),
+    linear-gradient(135deg, rgba(145, 157, 218, 0.12), transparent 40%),
     rgba(255, 255, 255, 0.025);
 }
 
@@ -14402,9 +14402,9 @@
 }
 
 .themeLight .guideDownloadLink {
-  color: #9783d1;
-  border-color: rgba(151, 131, 209, 0.28);
-  background: rgba(151, 131, 209, 0.08);
+  color: #919dda;
+  border-color: rgba(145, 157, 218, 0.28);
+  background: rgba(145, 157, 218, 0.08);
 }
 
 .themeLight .guideSubheading,
@@ -14424,7 +14424,7 @@
   border-color: rgba(15, 18, 22, 0.1);
   background:
     radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.95), transparent 52%),
-    radial-gradient(ellipse at 100% 100%, rgba(151, 131, 209, 0.12), transparent 48%),
+    radial-gradient(ellipse at 100% 100%, rgba(145, 157, 218, 0.12), transparent 48%),
     linear-gradient(180deg, #fff, #f7f8fa);
 }
 
@@ -14450,22 +14450,22 @@
 
 .themeLight .guideBiosRowRequired {
   background:
-    linear-gradient(135deg, rgba(151, 131, 209, 0.1), transparent 42%),
+    linear-gradient(135deg, rgba(145, 157, 218, 0.1), transparent 42%),
     #fff;
-  border-color: rgba(151, 131, 209, 0.28);
+  border-color: rgba(145, 157, 218, 0.28);
 }
 
 .themeLight .guideBiosRowRequired .guideBiosRowIcon {
-  border-color: rgba(151, 131, 209, 0.28);
-  background: rgba(151, 131, 209, 0.08);
-  color: #9783d1;
+  border-color: rgba(145, 157, 218, 0.28);
+  background: rgba(145, 157, 218, 0.08);
+  color: #919dda;
 }
 
 .themeLight .guideBiosBadgeRequired,
 .themeLight .guideBiosStateOff {
-  border-color: rgba(151, 131, 209, 0.3);
-  background: rgba(151, 131, 209, 0.08);
-  color: #9783d1;
+  border-color: rgba(145, 157, 218, 0.3);
+  background: rgba(145, 157, 218, 0.08);
+  color: #919dda;
 }
 
 .themeLight .guideBiosRowIcon {
@@ -14485,7 +14485,7 @@
 .themeLight .guideCheckTool {
   border-color: rgba(15, 18, 22, 0.1);
   background:
-    linear-gradient(135deg, rgba(151, 131, 209, 0.08), transparent 40%),
+    linear-gradient(135deg, rgba(145, 157, 218, 0.08), transparent 40%),
     #fff;
 }
 

@@ -4379,6 +4379,17 @@ a.hero-stat-item--link:hover {
   background: #111;
 }
 
+/* Instruction-step video: fills the guideVideoFrame like the native step video does. */
+.loader-guide-video.loader-guide-video-in-frame {
+  height: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #000;
+}
+
 .loader-card {
   border-radius: 4px;
   background:
@@ -10361,6 +10372,59 @@ html.menu-open {
   font-size: 12px;
   color: var(--muted);
 }
+
+.loader-guide-mode-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  width: 210px;
+  margin: 0 0 14px;
+  padding: 3px;
+  border: 1px solid rgba(var(--primary-rgb), 0.35);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.loader-guide-mode-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 3px;
+  background: var(--primary-gradient);
+  box-shadow: 0 2px 10px rgba(var(--primary-rgb), 0.35);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.loader-guide-mode-switch.is-instruction .loader-guide-mode-thumb {
+  transform: translateX(100%);
+}
+
+.loader-guide-mode-button {
+  position: relative;
+  z-index: 1;
+  padding: 5px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.loader-guide-mode-button[aria-selected="true"] {
+  color: #fff;
+}
+
+.loader-guide-mode-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 
 .loader-subscription-live {
   display: grid;

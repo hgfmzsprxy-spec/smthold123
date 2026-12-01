@@ -130,6 +130,7 @@ import {
 } from "../../lib/loader-subscription";
 import { supabase } from "../../lib/supabase";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
+import { loaderGuideChapters } from "../../lib/loader-guide-chapters";
 import { LOGIN_GUEST_FAQ_ITEMS, LOGIN_LOGGED_IN_FAQ_ITEMS } from "../../lib/login-faq";
 import {
   CHECKOUT_EMAIL_KEY,
@@ -3105,12 +3106,6 @@ const kbmAimAssistShowcaseChapters = [
   { time: 77, label: "No Recoil" },
 ];
 
-const loaderGuideChapters = [
-  { time: 2, label: "Login" },
-  { time: 14, label: "Redeem License" },
-  { time: 35, label: "Download Loader" },
-  { time: 50, label: "Launch & Active" },
-];
 
 const productShowcaseBySlug = {
   "call-of-duty": {
