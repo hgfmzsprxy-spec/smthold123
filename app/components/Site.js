@@ -5135,6 +5135,11 @@ function LoaderDetailContent({
   const launchActionReady =
     loaderMetaReady && appFreezeReady && authReady && redeemBootstrapReady && subscriptionRefreshReady;
   const isSubscriptionFrozen = hasRedeemedKey && isLaunchFrozen;
+  // Free time bar and HOW TO LAUNCH card: active or frozen licenses, and any redeemed key that is not banned/expired.
+  const showRedeemedPerks =
+    subscriptionMode === "active" ||
+    subscriptionMode === "frozen" ||
+    (hasRedeemedKey && subscriptionMode === "pending");
   const displayVersion = loaderDisplayMeta?.version || product.version;
   const displayLastUpdate = loaderDisplayMeta?.lastUpdate || formatLoaderAppDate(product.updated);
   const displayStatus = loaderDisplayMeta?.status || "Undetected";
@@ -5872,7 +5877,7 @@ function LoaderDetailContent({
               </div>
             </article>
 
-            {subscriptionMode === "active" || subscriptionMode === "frozen" ? (
+            {showRedeemedPerks ? (
               <Link className="loader-howto-card" href={LOADER_INSTALLATION_GUIDE_HREF}>
                 <span className="loader-howto-card-icon" aria-hidden="true">
                   <Camera size={18} strokeWidth={2.2} />
@@ -6016,7 +6021,7 @@ function LoaderDetailContent({
                 )}
               </div>
             </div>
-            {subscriptionMode === "active" || subscriptionMode === "frozen" ? (
+            {showRedeemedPerks ? (
               Number(licenseRecord?.discord_extension_ms || 0) > 0 ? (
                 <div className="loader-free-time-bar" role="note">
                   <p className="loader-free-time-bar-extended">
