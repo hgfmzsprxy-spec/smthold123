@@ -20,22 +20,31 @@ export default function WebRadarClient() {
     setErrorMsg("");
     gotDataRef.current = false;
 
+    console.log("[WebRadar] connecting hash:", h);
+    console.log("[WebRadar] supabase url:", SUPABASE_URL);
+
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       realtime: { params: { eventsPerSecond: 100 } },
     });
 
     // validate hash exists in database
+    console.log("[WebRadar] querying radar_sessions for hash...");
     const { data: row, error } = await sb
       .from("radar_sessions")
       .select("hash")
       .eq("hash", h)
       .maybeSingle();
 
+    console.log("[WebRadar] query result:", { row, error });
+
     if (error || !row) {
       setStatus("error");
-      setErrorMsg("Invalid hash or host is offline");
+      setErrorMsg(error ? "DB error: " + error.message : "Invalid hash or host is offline");
+      console.error("[WebRadar] hash validation failed:", error);
       return;
     }
+
+    console.log("[WebRadar] hash valid, subscribing to realtime...");
 
     // subscribe to realtime changes on this hash
     const ch = sb.channel("radar-watch-" + h).on(
@@ -44,6 +53,7 @@ export default function WebRadarClient() {
       (payload) => {
         if (!gotDataRef.current) {
           gotDataRef.current = true;
+          console.log("[WebRadar] first data frame received!");
           setStatus("connected");
         }
         const frame = iframeRef.current;
@@ -52,12 +62,13 @@ export default function WebRadarClient() {
         }
       }
     ).subscribe((st) => {
+      console.log("[WebRadar] subscription status:", st);
       if (st === "SUBSCRIBED") {
         setStatus("connected");
       }
       if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
         setStatus("error");
-        setErrorMsg("Connection failed");
+        setErrorMsg("Connection failed: " + st);
       }
     });
     channelRef.current = ch;
