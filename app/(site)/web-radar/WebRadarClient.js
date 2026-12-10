@@ -6,13 +6,21 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export default function WebRadarClient() {
-  const [hash, setHash] = useState("");
+export default function WebRadarClient({ initialHash }) {
+  const [hash, setHash] = useState(initialHash ? initialHash.toUpperCase() : "");
   const [status, setStatus] = useState("idle"); // idle | connecting | connected | error
   const [errorMsg, setErrorMsg] = useState("");
   const iframeRef = useRef(null);
   const channelRef = useRef(null);
   const gotDataRef = useRef(false);
+  const autoConnected = useRef(false);
+
+  useEffect(() => {
+    if (initialHash && !autoConnected.current) {
+      autoConnected.current = true;
+      connect(initialHash.toUpperCase());
+    }
+  }, [initialHash]);
 
   async function connect(h) {
     if (!h || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
