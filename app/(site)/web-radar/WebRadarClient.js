@@ -14,7 +14,7 @@ export default function WebRadarClient() {
   const channelRef = useRef(null);
   const gotDataRef = useRef(false);
 
-  function connect(h) {
+  async function connect(h) {
     if (!h || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
     setStatus("connecting");
     setErrorMsg("");
@@ -23,28 +23,37 @@ export default function WebRadarClient() {
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       realtime: { params: { eventsPerSecond: 100 } },
     });
-    const ch = sb.channel("radar:" + h, {
-      config: { broadcast: { self: false } },
-    });
-    ch.on("broadcast", { event: "frame" }, ({ payload }) => {
-      if (!gotDataRef.current) {
-        gotDataRef.current = true;
-        setStatus("connected");
+
+    // validate hash exists in database
+    const { data: row, error } = await sb
+      .from("radar_sessions")
+      .select("hash")
+      .eq("hash", h)
+      .maybeSingle();
+
+    if (error || !row) {
+      setStatus("error");
+      setErrorMsg("Invalid hash or host is offline");
+      return;
+    }
+
+    // subscribe to realtime changes on this hash
+    const ch = sb.channel("radar-watch-" + h).on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "radar_sessions", filter: "hash=eq." + h },
+      (payload) => {
+        if (!gotDataRef.current) {
+          gotDataRef.current = true;
+          setStatus("connected");
+        }
+        const frame = iframeRef.current;
+        if (frame && frame.contentWindow && payload.new && payload.new.data) {
+          frame.contentWindow.postMessage({ type: "radar_frame", data: payload.new.data }, "*");
+        }
       }
-      const frame = iframeRef.current;
-      if (frame && frame.contentWindow) {
-        frame.contentWindow.postMessage({ type: "radar_frame", data: payload }, "*");
-      }
-    });
-    ch.subscribe((st) => {
+    ).subscribe((st) => {
       if (st === "SUBSCRIBED") {
-        setTimeout(() => {
-          if (!gotDataRef.current) {
-            setStatus("error");
-            setErrorMsg("Hash not found or host is offline");
-            ch.unsubscribe();
-          }
-        }, 8000);
+        setStatus("connected");
       }
       if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
         setStatus("error");
