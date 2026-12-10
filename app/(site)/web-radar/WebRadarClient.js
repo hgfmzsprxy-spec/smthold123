@@ -44,18 +44,39 @@ export default function WebRadarClient() {
       return;
     }
 
-    console.log("[WebRadar] hash valid, subscribing to realtime...");
+    console.log("[WebRadar] hash valid, starting poll + realtime...");
 
-    // subscribe to realtime changes on this hash
+    // poll database as primary data source (reliable)
+    let pollActive = true;
+    const pollInterval = setInterval(async () => {
+      if (!pollActive) return;
+      try {
+        const { data: r } = await sb
+          .from("radar_sessions")
+          .select("data")
+          .eq("hash", h)
+          .maybeSingle();
+        if (r && r.data) {
+          if (!gotDataRef.current) {
+            gotDataRef.current = true;
+            console.log("[WebRadar] first poll data received!");
+          }
+          const frame = iframeRef.current;
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: "radar_frame", data: r.data }, "*");
+          }
+        }
+      } catch (e) {
+        console.error("[WebRadar] poll error:", e);
+      }
+    }, 300);
+
+    // also try realtime subscription as bonus (lower latency if it works)
     const ch = sb.channel("radar-watch-" + h).on(
       "postgres_changes",
       { event: "UPDATE", schema: "public", table: "radar_sessions", filter: "hash=eq." + h },
       (payload) => {
-        if (!gotDataRef.current) {
-          gotDataRef.current = true;
-          console.log("[WebRadar] first data frame received!");
-          setStatus("connected");
-        }
+        console.log("[WebRadar] realtime update received");
         const frame = iframeRef.current;
         if (frame && frame.contentWindow && payload.new && payload.new.data) {
           frame.contentWindow.postMessage({ type: "radar_frame", data: payload.new.data }, "*");
@@ -63,15 +84,10 @@ export default function WebRadarClient() {
       }
     ).subscribe((st) => {
       console.log("[WebRadar] subscription status:", st);
-      if (st === "SUBSCRIBED") {
-        setStatus("connected");
-      }
-      if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
-        setStatus("error");
-        setErrorMsg("Connection failed: " + st);
-      }
     });
-    channelRef.current = ch;
+
+    setStatus("connected");
+    channelRef.current = { ch, pollInterval, stop: () => { pollActive = false; clearInterval(pollInterval); ch.unsubscribe(); } };
   }
 
   function handleSubmit(e) {
