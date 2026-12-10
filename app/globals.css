@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 @font-face {
   font-family: "Unbounded";
   src: url("/font/Unbounded-Variable.ttf") format("truetype");
@@ -4072,7 +4074,7 @@ a.hero-stat-item--link:hover {
 .loader-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
 }
 
 @keyframes skeleton-shimmer {
@@ -4306,9 +4308,9 @@ a.hero-stat-item--link:hover {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
-  min-height: 44px;
-  height: 44px;
-  border-radius: 10px;
+  min-height: 36px;
+  height: 36px;
+  border-radius: 2px;
 }
 
 .skeleton-subscription-icon {
@@ -4390,6 +4392,7 @@ a.hero-stat-item--link:hover {
   background: #000;
 }
 
+/* ======= Grave-Loader–style product cards ======= */
 .loader-card {
   border-radius: 4px;
   background:
@@ -12594,7 +12597,382 @@ button.loader-announcement-shot {
   background-position: top center;
 }
 
-/* ---- Game filter badges above the homepage product grid ---- */
+/* ---- Game filter badges — Grave Loader selector style ---- */
+/* ======= Grave-Loader menu panel (1:1 from C++ slate UI) ======= */
+/* Colors exact from style.cpp themes[0] */
+.gl-menu {
+  --gl-bg: rgba(12, 12, 12, 0.88);       /* pcol_bg */
+  --gl-bg2: rgba(22, 22, 22, 0.80);      /* pcol_bg2 */
+  --gl-bg3: rgba(255, 255, 255, 0.03);   /* pcol_bg3 */
+  --gl-bg4: rgba(255, 255, 255, 0.06);   /* pcol_bg4 */
+  --gl-border: rgba(255, 255, 255, 0.03);/* pcol_border */
+  --gl-sep: rgba(255, 255, 255, 0.03);   /* pcol_separator */
+  --gl-scheme: rgb(200, 200, 200);       /* pcol_scheme */
+  --gl-tab: rgba(255, 255, 255, 0.02);   /* pcol_tab */
+  --gl-text: rgb(232, 232, 232);         /* pcol_text */
+  --gl-text2: rgb(77, 77, 77);           /* pcol_text2 */
+  --gl-text3: rgb(111, 111, 111);        /* pcol_text3 */
+  position: relative;
+  display: flex;
+  border-radius: 6px;  /* style.WindowRounding = 6 */
+  overflow: hidden;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: var(--gl-bg);
+  /* slate.cpp:122 — AddRect with pcolor{0,0,0,0.80} border 4px wide */
+  outline: 2px solid rgba(0, 0, 0, 0.80);
+  min-height: 514px;  /* window size 820x514 — height preserved */
+  font-family: "Geist", "Inter", system-ui, sans-serif;
+  font-size: 14px;
+}
+/* slate.cpp:127 — gradient overlay: left=scheme 0%, right=scheme 8% (bottom corners) */
+.gl-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgba(200, 200, 200, 0.08) 0%, rgba(200, 200, 200, 0) 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---- Navbar: slate.cpp:131 — BeginChild("navbar", {188, 0}), padding {0, 24} ---- */
+.gl-navbar {
+  position: relative;
+  z-index: 1;
+  width: 188px;    /* exact from C++ */
+  min-width: 188px;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;  /* WindowPadding {0, 24} */
+  /* slate.cpp:134 — AddRectFilled pcol_bg2, rounding flags=80 (RoundCornersLeft) */
+  background: var(--gl-bg2);
+  border-radius: 6px 0 0 6px;
+}
+/* slate.cpp:135 — right edge 1px line pcol_bg3 */
+.gl-navbar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--gl-bg3);
+}
+
+/* slate.cpp:141-148 — logo "Bomjara." + "cc" in geist_semibolditalic size 20, centered */
+.gl-navbar-logo {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0;
+  padding: 0 14px;
+  margin-bottom: 8px;  /* spacing(8) */
+}
+.gl-navbar-logo-main {
+  font-size: 20px;  /* geist_semibolditalic size 20 */
+  font-weight: 600;
+  font-style: italic;
+  color: var(--gl-text);
+  letter-spacing: -0.02em;
+}
+.gl-navbar-logo-dim {
+  font-size: 20px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--gl-text2);
+  letter-spacing: -0.02em;
+}
+
+/* slate.cpp:150-151 — spacing(24) then separator(false, 14, 14) */
+.gl-navbar-sep {
+  height: 1px;
+  margin: 24px 14px 0;  /* spacing(24), then separator with 14px left/right inset */
+  background: var(--gl-sep);
+}
+
+/* tabs container — slate.cpp:152 drawtabs() */
+.gl-navbar-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;  /* spacing(8) between tabs */
+  padding: 8px 0 0;
+  flex: 1;
+  overflow-y: auto;
+}
+.gl-navbar-tabs::-webkit-scrollbar { width: 0; }
+
+/* ---- Tab widget: widgets.cpp:1017-1045 exact ---- */
+/* InvisibleButton size {188, 36} */
+.gl-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 188px;
+  height: 36px;
+  padding: 0 0 0 14px;
+  border: none;
+  background: transparent;
+  /* widgets.cpp:1042 — default: pcol_scheme alpha 0.7 */
+  color: rgba(200, 200, 200, 0.7);
+  font-family: "Geist", "Inter", system-ui, sans-serif;
+  font-size: 14px;  /* geist_medium default size */
+  font-weight: 500;
+  cursor: pointer;
+  /* lerp with DeltaTime*17 ≈ 60ms transition at 60fps */
+  transition: color 0.06s ease, padding-left 0.06s ease;
+  outline: none;
+  text-align: left;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+/* widgets.cpp:1040 — left accent: AddRectFilled 1px wide, pcol_scheme, animated */
+.gl-tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;  /* 1px from C++ bb.Min.x to bb.Min.x + 1.f */
+  background: var(--gl-scheme);
+  opacity: 0;
+  transition: opacity 0.06s ease;
+}
+/* widgets.cpp:1035-1039 — gradient fill: left=scheme 0%, right=scheme 10% when selected */
+.gl-tab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(200, 200, 200, 0) 0%, rgba(200, 200, 200, 0.10) 100%);
+  opacity: 0;
+  transition: opacity 0.06s ease;
+  pointer-events: none;
+}
+/* icon: 16x16, positioned at {14 + 10*hover, 10} from bb.Min */
+.gl-tab img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  opacity: 0.5;
+  transition: opacity 0.06s ease, transform 0.06s ease;
+  flex-shrink: 0;
+}
+/* widgets.cpp:1041 — hover: icon shifts +10px, text color pcol_scheme 0.4 */
+.gl-tab:hover {
+  color: rgba(200, 200, 200, 0.4);
+  padding-left: 24px;  /* 14 + 10 hover offset */
+}
+.gl-tab:hover img {
+  opacity: 0.3;
+}
+/* widgets.cpp:1035 — selected: bg pcol_tab, gradient, left accent visible */
+.gl-tab.is-active {
+  color: var(--gl-scheme);  /* pcol_scheme full */
+  background: var(--gl-tab);  /* pcol_tab = rgba(255,255,255,0.02) */
+}
+.gl-tab.is-active::before { opacity: 1; }
+.gl-tab.is-active::after { opacity: 1; }
+.gl-tab.is-active img { opacity: 1; }
+
+.gl-tab .gl-tab-count {
+  margin-left: auto;
+  padding-right: 14px;
+  font-size: 10px;
+  color: var(--gl-text2);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.06s ease;
+}
+.gl-tab.is-active .gl-tab-count,
+.gl-tab:hover .gl-tab-count { opacity: 1; }
+
+/* ---- Main: slate.cpp:156 — BeginChild("main", {0, 0}) ---- */
+.gl-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ---- Header: slate.cpp:159 — BeginChild("header", {0, 56}), padding {12,12} ---- */
+.gl-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  height: 56px;  /* exact from C++ */
+  min-height: 56px;
+  position: relative;
+  /* slate.cpp:162 — pcol_bg3 at 0.333 opacity, top-right rounding (flags=32) */
+  background: rgba(255, 255, 255, 0.01);
+  border-radius: 0 6px 0 0;
+}
+/* slate.cpp:163 — bottom edge pcol_bg3 */
+.gl-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--gl-bg3);
+}
+
+/* Search: slate.cpp:164 — textinput 284px wide, 32px height, 4px rounding, pcol_bg3 bg */
+.gl-search {
+  flex: 0 1 284px;  /* exact width from C++ */
+  max-width: 284px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 8px;  /* padding {8,8} from C++ textinput style */
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--gl-bg3);
+  border: none;
+  color: var(--gl-text);
+  font-family: "Geist", "Inter", system-ui, sans-serif;
+  font-size: 12px;  /* geist_medium size 12 from hint text */
+  transition: background 0.06s ease;
+}
+.gl-search:focus-within {
+  background: var(--gl-bg4);
+}
+.gl-search svg {
+  color: var(--gl-text2);
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.gl-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--gl-text);
+  font: inherit;
+  padding: 0;
+}
+.gl-search input::placeholder {
+  color: var(--gl-text2);
+}
+
+/* Settings button: slate.cpp:170 — 32x32, button_default style */
+.gl-header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gl-header-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;  /* button_default: 16px rounding from widgets.cpp:43 */
+  border: none;
+  background: var(--gl-bg3);
+  color: var(--gl-text2);
+  cursor: pointer;
+  transition: background 0.06s ease, color 0.06s ease;
+}
+.gl-header-btn:hover {
+  background: var(--gl-bg4);
+  color: var(--gl-text);
+}
+
+/* ---- Page: slate.cpp:188-189 — padding {14, 12}, ItemSpacing {8, 8} ---- */
+.gl-page {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px;
+  scroll-behavior: smooth;
+}
+/* Custom scrollbar matching smoothscroll visual */
+.gl-page::-webkit-scrollbar { width: 3px; }
+.gl-page::-webkit-scrollbar-track { background: transparent; }
+.gl-page::-webkit-scrollbar-thumb { background: var(--gl-bg4); border-radius: 2px; }
+.gl-page::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Grid adapts to panel width */
+.gl-page .loader-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;  /* ItemSpacing {8, 8} */
+}
+
+/* Product count header — styled like widget_child header */
+.gl-page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--gl-text2);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.gl-page-title svg {
+  color: var(--gl-text2);
+}
+.gl-page-title span {
+  color: var(--gl-text2);
+}
+
+/* ---- Responsive: collapse sidebar to horizontal tabs ---- */
+@media (max-width: 900px) {
+  .gl-menu {
+    flex-direction: column;
+    min-height: auto;
+  }
+  .gl-navbar {
+    width: 100%;
+    min-width: 100%;
+    border-radius: 6px 6px 0 0;
+    padding: 16px 0 0;
+  }
+  .gl-navbar::after {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 1px;
+  }
+  .gl-navbar-logo { display: none; }
+  .gl-navbar-sep { display: none; }
+  .gl-navbar-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 14px 12px;
+    gap: 2px;
+  }
+  .gl-tab {
+    width: auto;
+    white-space: nowrap;
+    padding: 6px 12px;
+    height: auto;
+    border-radius: 2px;
+    font-size: 11px;
+  }
+  .gl-tab::before, .gl-tab::after { display: none; }
+  .gl-tab:hover { padding-left: 12px; }
+  .gl-tab.is-active { background: var(--gl-bg4); }
+  .gl-page .loader-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .gl-page .loader-grid { grid-template-columns: 1fr; }
+  .gl-page { padding: 10px; }
+}
+
 .loader-game-filters {
   display: flex;
   flex-wrap: wrap;

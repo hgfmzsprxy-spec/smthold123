@@ -4777,7 +4777,6 @@ function matchesGameFilter(filters, activeKey, slug) {
   return !filter.slugs || filter.slugs.includes(slug);
 }
 
-// Game badges: a small left-aligned row of buttons; the active one is highlighted.
 function GameFilterBadges({ filters, active, onChange }) {
   return (
     <div className="loader-game-filters" role="group" aria-label="Filter products by game">
@@ -4794,6 +4793,32 @@ function GameFilterBadges({ filters, active, onChange }) {
           >
             {icon?.image ? <img src={icon.image} alt="" aria-hidden="true" /> : null}
             <span>{entry.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function GlNavbarTabs({ filters, active, onChange, productCounts }) {
+  return (
+    <div className="gl-navbar-tabs" role="tablist" aria-label="Filter products by game">
+      {filters.map((entry) => {
+        const icon = entry.iconSlug ? RECENT_CHANGES_PRODUCT_ICONS[entry.iconSlug] : null;
+        const isActive = entry.key === active;
+        const count = productCounts?.[entry.key];
+        return (
+          <button
+            key={entry.key}
+            type="button"
+            role="tab"
+            className={`gl-tab${isActive ? " is-active" : ""}`}
+            aria-selected={isActive}
+            onClick={() => onChange(entry.key)}
+          >
+            {icon?.image ? <img src={icon.image} alt="" aria-hidden="true" /> : null}
+            <span>{entry.label}</span>
+            {count != null ? <span className="gl-tab-count">{count}</span> : null}
           </button>
         );
       })}
@@ -4956,6 +4981,7 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
             </button>
           </div>
         )}
+
         {brandSlug ? null : <GameFilterBadges filters={LOADER_GAME_FILTERS} active={gameFilter} onChange={setGameFilter} />}
         <div className="loader-grid">
           {loaderProducts.filter((item) => matchesGameFilter(LOADER_GAME_FILTERS, gameFilter, item.slug)).map((item) => {
@@ -4985,6 +5011,7 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
             );
           })}
         </div>
+
         {brandSlug ? null : (
           <ProductShowcaseVideo
             id="instruction"
@@ -5693,16 +5720,13 @@ function LoaderDetailContent({
             Back to Remote Loader
           </button>
         ) : null}
-        {slug === "permanent-spoofer" ? (
+        {slug === "rob-run" ? (
           <div className="loader-detail-announce loader-detail-announce--warning" role="status">
             <span className="loader-detail-announce-icon" aria-hidden="true">
               <AlertTriangle size={18} strokeWidth={2.4} />
             </span>
             <p>
-              <strong>Maintenance:</strong> Permanent Spoofer is currently being updated.{" "}
-              <Link href="/loader#announcement-28c4c8ff-a02e-46eb-aaa9-32979314b8f2" className="loader-detail-announce-link">
-                Read the announcement
-              </Link>
+              Because of the recent anti-cheat updates, we are also planning updates regarding the km layer of the cheat, which will be added soon!
             </p>
           </div>
         ) : null}
