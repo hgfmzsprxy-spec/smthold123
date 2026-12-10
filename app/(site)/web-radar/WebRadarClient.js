@@ -67,7 +67,8 @@ export default function WebRadarClient({ initialHash }) {
         if (r && r.data) {
           if (!gotDataRef.current) {
             gotDataRef.current = true;
-            console.log("[WebRadar] first poll data received!");
+            console.log("[WebRadar] first poll data:", JSON.stringify(r.data).substring(0, 500));
+            console.log("[WebRadar] players count:", r.data.players ? r.data.players.length : "no players key");
           }
           const frame = iframeRef.current;
           if (frame && frame.contentWindow) {
