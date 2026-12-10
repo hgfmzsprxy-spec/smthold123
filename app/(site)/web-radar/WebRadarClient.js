@@ -8,12 +8,18 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export default function WebRadarClient() {
   const [hash, setHash] = useState("");
-  const [joined, setJoined] = useState(false);
+  const [status, setStatus] = useState("idle"); // idle | connecting | connected | error
+  const [errorMsg, setErrorMsg] = useState("");
   const iframeRef = useRef(null);
   const channelRef = useRef(null);
+  const gotDataRef = useRef(false);
 
   function connect(h) {
     if (!h || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+    setStatus("connecting");
+    setErrorMsg("");
+    gotDataRef.current = false;
+
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       realtime: { params: { eventsPerSecond: 100 } },
     });
@@ -21,14 +27,28 @@ export default function WebRadarClient() {
       config: { broadcast: { self: false } },
     });
     ch.on("broadcast", { event: "frame" }, ({ payload }) => {
+      if (!gotDataRef.current) {
+        gotDataRef.current = true;
+        setStatus("connected");
+      }
       const frame = iframeRef.current;
       if (frame && frame.contentWindow) {
         frame.contentWindow.postMessage({ type: "radar_frame", data: payload }, "*");
       }
     });
-    ch.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        setJoined(true);
+    ch.subscribe((st) => {
+      if (st === "SUBSCRIBED") {
+        setTimeout(() => {
+          if (!gotDataRef.current) {
+            setStatus("error");
+            setErrorMsg("Hash not found or host is offline");
+            ch.unsubscribe();
+          }
+        }, 8000);
+      }
+      if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") {
+        setStatus("error");
+        setErrorMsg("Connection failed");
       }
     });
     channelRef.current = ch;
@@ -36,12 +56,14 @@ export default function WebRadarClient() {
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (hash.trim()) connect(hash.trim().toUpperCase());
+    const h = hash.trim().toUpperCase();
+    if (h.length < 4) { setErrorMsg("Hash too short"); setStatus("error"); return; }
+    connect(h);
   }
 
   const radarHTML = buildRadarHTML();
 
-  if (!joined) {
+  if (status !== "connected") {
     return (
       <div style={{
         position: "fixed", inset: 0, background: "#0a0a0f",
@@ -67,19 +89,33 @@ export default function WebRadarClient() {
             placeholder="HASH CODE"
             maxLength={12}
             autoFocus
+            disabled={status === "connecting"}
             style={{
               background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
               borderRadius: 8, padding: "12px 20px", color: "#fff", fontSize: 18,
               fontFamily: "'Unbounded', monospace", textAlign: "center", letterSpacing: 4,
               outline: "none", width: 260, display: "block", marginBottom: 16,
+              opacity: status === "connecting" ? 0.5 : 1,
             }}
           />
-          <button type="submit" style={{
-            background: "#17c964", border: "none", borderRadius: 8, padding: "10px 32px",
-            color: "#000", fontSize: 13, fontWeight: 700, fontFamily: "'Unbounded', sans-serif",
-            cursor: "pointer", letterSpacing: 1,
+          {status === "connecting" ? (
+            <div style={{ color: "#17c964", fontSize: 12, marginBottom: 12 }}>
+              Connecting...
+            </div>
+          ) : null}
+          {status === "error" && errorMsg ? (
+            <div style={{ color: "#ef4444", fontSize: 11, marginBottom: 12 }}>
+              {errorMsg}
+            </div>
+          ) : null}
+          <button type="submit" disabled={status === "connecting"} style={{
+            background: status === "connecting" ? "#555" : "#17c964",
+            border: "none", borderRadius: 8, padding: "10px 32px",
+            color: status === "connecting" ? "#999" : "#000",
+            fontSize: 13, fontWeight: 700, fontFamily: "'Unbounded', sans-serif",
+            cursor: status === "connecting" ? "wait" : "pointer", letterSpacing: 1,
           }}>
-            CONNECT
+            {status === "connecting" ? "CONNECTING..." : "CONNECT"}
           </button>
         </form>
       </div>
