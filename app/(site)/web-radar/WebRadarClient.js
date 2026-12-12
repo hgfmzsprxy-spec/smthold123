@@ -171,34 +171,32 @@ export default function WebRadarClient({ initialHash }) {
       return;
     }
 
-    // liveness probe: a live host advances data.ts every frame.
-    // a frozen ts (crash/restart) or a deleted row means the session is dead.
-    const ts0 = (row.data && row.data.ts) ? row.data.ts : 0;
-    await new Promise((r) => setTimeout(r, 2200));
-    const { data: row2 } = await sb
-      .from("radar_sessions")
-      .select("data")
-      .eq("hash", h)
-      .maybeSingle();
-    const ts1 = (row2 && row2.data && row2.data.ts) ? row2.data.ts : 0;
-    if (!row2 || ts1 === 0 || ts1 === ts0) {
-      setStatus("error");
-      setErrorMsg(INACTIVE_MSG);
-      return;
-    }
-
-    // connected — poll with session-end detection
+    // connect optimistically: the row exists, so the session is real.
+    // liveness is judged by the freshest frame from EITHER poll or realtime,
+    // so a stale read on one channel never kills a session another is feeding.
     let pollActive = true;
-    let lastTs = ts1, lastChange = Date.now();
-    const STALE_MS = 7000;
+    let lastSeenTs = (row.data && row.data.ts) ? row.data.ts : 0;
+    let lastDataAt = Date.now();
+    let missingReads = 0;
+    const STALE_MS = 15000;
     function endSession(msg) {
       if (!pollActive) return;
       pollActive = false;
       clearInterval(pollInterval);
+      clearInterval(watchdog);
       try { ch.unsubscribe(); } catch (e) {}
       channelRef.current = null;
       setStatus("error");
       setErrorMsg(msg);
+    }
+    function pushFrame(data) {
+      if (!data) return;
+      if (data.ts && data.ts !== lastSeenTs) { lastSeenTs = data.ts; lastDataAt = Date.now(); }
+      gotDataRef.current = true;
+      const frame = iframeRef.current;
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({ type: "radar_frame", data: data }, "*");
+      }
     }
     const pollInterval = setInterval(async () => {
       if (!pollActive) return;
@@ -208,33 +206,28 @@ export default function WebRadarClient({ initialHash }) {
           .select("data")
           .eq("hash", h)
           .maybeSingle();
-        if (!r) { endSession("This session has ended — the host closed it."); return; }
-        if (r.data) {
-          const ts = r.data.ts || 0;
-          if (ts !== lastTs) { lastTs = ts; lastChange = Date.now(); }
-          else if (Date.now() - lastChange > STALE_MS) { endSession("This session has ended — the host went offline."); return; }
-          const frame = iframeRef.current;
-          if (frame && frame.contentWindow) {
-            frame.contentWindow.postMessage({ type: "radar_frame", data: r.data }, "*");
-          }
-        }
+        if (!r) { missingReads++; } else { missingReads = 0; if (r.data) pushFrame(r.data); }
       } catch (e) {}
     }, 100);
+    // watchdog: only ends after a sustained gap in fresh data (from any channel),
+    // or after the row is gone for a sustained run of reads (host closed it).
+    const watchdog = setInterval(() => {
+      if (!pollActive) return;
+      if (missingReads >= 40) { endSession(INACTIVE_MSG); return; }
+      if (Date.now() - lastDataAt > STALE_MS) { endSession(INACTIVE_MSG); return; }
+    }, 1000);
 
-    // realtime subscription as bonus (lower latency if it works)
+    // realtime subscription — lowest latency, and keeps liveness fresh
     const ch = sb.channel("radar-watch-" + h).on(
       "postgres_changes",
       { event: "UPDATE", schema: "public", table: "radar_sessions", filter: "hash=eq." + h },
       (payload) => {
-        const frame = iframeRef.current;
-        if (frame && frame.contentWindow && payload.new && payload.new.data) {
-          frame.contentWindow.postMessage({ type: "radar_frame", data: payload.new.data }, "*");
-        }
+        if (payload.new && payload.new.data) pushFrame(payload.new.data);
       }
     ).subscribe();
 
     setStatus("connected");
-    channelRef.current = { ch, pollInterval, stop: () => { pollActive = false; clearInterval(pollInterval); ch.unsubscribe(); } };
+    channelRef.current = { ch, pollInterval, stop: () => { pollActive = false; clearInterval(pollInterval); clearInterval(watchdog); ch.unsubscribe(); } };
   }
 
   function handleSubmit(e) {
@@ -835,11 +828,11 @@ window.addEventListener('message',function(ev){
   ss(true);
   fpsFrames++;var fnow=performance.now();if(fnow-fpsLast>=1000){var fe=document.getElementById('inf-fps');if(fe)fe.textContent=Math.round(fpsFrames*1000/(fnow-fpsLast))+' fps';fpsFrames=0;fpsLast=fnow}
   if(f.uw)document.getElementById('inf-uw').textContent=f.uw;if(f.pa){lastPA=f.pa;document.getElementById('inf-pa').textContent=f.pa}if(f.ps!==undefined){lastPS=f.ps;document.getElementById('inf-ps').textContent=f.ps}if(f.cw!==undefined){lastCW=f.cw}if(f.lp!==undefined){lastLP=f.lp}
-  if(f.pc!==undefined){lastPC=f.pc;document.getElementById('inf-pc').textContent=f.pc;if(!isBR&&f.pc>=62){isBR=true;mapImg.src='https://fortnite-api.com/images/map.png';mapImg.classList.remove('grid-map');document.getElementById('grid-overlay').style.display='none'}}
+  if(f.pc!==undefined){lastPC=f.pc;document.getElementById('inf-pc').textContent=f.pc;if(picked&&lobState!=='shown'){var wantBR=f.pc>=62;if(wantBR&&!isBR){isBR=true;mapImg.src='https://fortnite-api.com/images/map.png';mapImg.classList.remove('grid-map');var go1=document.getElementById('grid-overlay');if(go1)go1.style.display='none'}else if(!wantBR&&isBR){isBR=false;mapImg.src='';mapImg.classList.add('grid-map');var go2=document.getElementById('grid-overlay');if(go2)go2.style.display=''}}}
   if(f.rd!==undefined)document.getElementById('inf-rd').textContent=f.rd+'m';
   if(f.ts){var raw=Date.now()-f.ts;if(clkOff===null||raw<clkOff)clkOff=raw;var dl=raw-clkOff;if(dl<0)dl=0;if(dl>99999)dl=99999;var de=document.getElementById('inf-delay');if(de)de.textContent=dl+' ms'}
   if(f.su!==undefined){sessBase=f.su;sessWall=performance.now()}
-  if(f.players){lastPlayers=f.players;if(!picked){if(!isBR){isBR=true;mapImg.src='https://fortnite-api.com/images/map.png';mapImg.classList.remove('grid-map');mapImg.style.filter='grayscale(1) brightness(0.45)';darkMap=true;var dbk=document.getElementById('dark-btn');if(dbk)dbk.className='map-icon-btn on';var gpk=document.getElementById('grid-overlay');if(gpk)gpk.style.display='none';var crk=ctr.getBoundingClientRect();sc=Math.max(crk.width,crk.height)/MS*1.05;px=crk.width/2-MS/2*sc;py=crk.height/2-MS/2*sc;upd()}showPick(f.players);return}up(f.players)}
+  if(f.players){lastPlayers=f.players;if(!picked){if(!pickBuilt){var crk=ctr.getBoundingClientRect();if(f.pc>=62){isBR=true;mapImg.src='https://fortnite-api.com/images/map.png';mapImg.classList.remove('grid-map');mapImg.style.filter='grayscale(1) brightness(0.45)';darkMap=true;var dbk=document.getElementById('dark-btn');if(dbk)dbk.className='map-icon-btn on';var gpk=document.getElementById('grid-overlay');if(gpk)gpk.style.display='none'}else{isBR=false;mapImg.src='';mapImg.classList.add('grid-map');var gpk2=document.getElementById('grid-overlay');if(gpk2)gpk2.style.display=''}sc=Math.max(crk.width,crk.height)/MS*1.05;px=crk.width/2-MS/2*sc;py=crk.height/2-MS/2*sc;upd()}showPick(f.players);return}up(f.players)}
 });
 </script>
 </body>
