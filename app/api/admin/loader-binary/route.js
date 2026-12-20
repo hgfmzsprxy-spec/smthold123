@@ -131,12 +131,168 @@ export async function POST(request) {
 
     const contentType = String(request.headers.get("content-type") || "");
 
-    // Two accepted shapes. The browser's FormData path is the usual one, but
-    // some proxies (Cloudflare, dev-time rewrites) strip the boundary header
-    // or re-wrap the body in a way that trips `Request.formData()`. The raw
-    // binary path lets the client fall back by sending the bytes as the body
-    // with Content-Type: application/octet-stream and the filename in an
-    // X-Loader-Filename header.
+    // JSON control plane for the direct-to-Supabase upload path. The browser
+    // POSTs the file bytes straight to Supabase Storage using a signed upload
+    // URL, bypassing the Vercel / CDN body-size proxy limit (~4.5 MB on
+    // serverless, which 413'd larger Loader.exe builds). The two actions:
+    //   - signed-upload : server mints a signed URL + object key.
+    //   - finalize      : server writes the sibling .json manifest after the
+    //                     client has PUT the bytes to the signed URL.
+    // Both round-trips are tiny JSON payloads, so no proxy ever sees the
+    // full binary.
+    if (/application\/json/i.test(contentType)) {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== "object") {
+        return NextResponse.json({ error: "Expected JSON body with `action`." }, { status: 400 });
+      }
+      const action = String(body.action || "");
+
+      if (action === "signed-upload") {
+        const originalName = String(body.filename || "Loader.exe");
+        const declaredSize = Number(body.size || 0);
+        if (!declaredSize || declaredSize <= 0) {
+          return NextResponse.json({ error: "`size` is required." }, { status: 400 });
+        }
+        if (declaredSize > MAX_BYTES) {
+          return NextResponse.json(
+            { error: `File exceeds ${MAX_BYTES} bytes (got ${declaredSize}).` },
+            { status: 413 }
+          );
+        }
+
+        // Preliminary object key. The sha16 segment is a placeholder zero-run
+        // until the client reports the real sha256 in finalize; we rename at
+        // finalize time via copy + remove so the stored key still encodes the
+        // real hash. Timestamp alone keeps the list ordering sensible even
+        // while the upload is in flight.
+        const uploadedAt = new Date();
+        const stagingSha = String(body.sha256 || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+        const objectName = buildObjectName(originalName, stagingSha || "0".repeat(64), uploadedAt);
+
+        const admin = getSupabaseAdmin();
+        await ensureBucket(admin);
+
+        const signed = await admin.storage
+          .from(LOADER_BUCKET)
+          .createSignedUploadUrl(objectName);
+        if (signed.error || !signed.data?.signedUrl) {
+          return NextResponse.json(
+            { error: signed.error?.message || "Could not create signed upload URL." },
+            { status: 500 }
+          );
+        }
+
+        return NextResponse.json({
+          ok: true,
+          objectName,
+          path: signed.data.path || objectName,
+          token: signed.data.token,
+          uploadUrl: signed.data.signedUrl,
+          uploadedAt: uploadedAt.toISOString(),
+        });
+      }
+
+      if (action === "finalize") {
+        const objectName = String(body.objectName || "");
+        if (!objectName) {
+          return NextResponse.json({ error: "`objectName` is required." }, { status: 400 });
+        }
+        const originalName = String(body.filename || filenameFromObjectName(objectName));
+        const size = Number(body.size || 0);
+        const sha256 = String(body.sha256 || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+        const loaderVersion = body.loader_version ? String(body.loader_version) : null;
+        const uploadedAt = body.uploadedAt ? new Date(body.uploadedAt) : new Date();
+
+        if (!size || size <= 0) {
+          return NextResponse.json({ error: "`size` is required." }, { status: 400 });
+        }
+        if (size > MAX_BYTES) {
+          return NextResponse.json(
+            { error: `File exceeds ${MAX_BYTES} bytes (got ${size}).` },
+            { status: 413 }
+          );
+        }
+        if (!/^[0-9a-f]{64}$/.test(sha256)) {
+          return NextResponse.json({ error: "`sha256` must be 64 hex chars." }, { status: 400 });
+        }
+
+        const admin = getSupabaseAdmin();
+
+        // Verify the bytes really landed: Supabase accepts the PUT only when
+        // the signed URL matches, but a client that reports a wrong size or
+        // sha would still corrupt the manifest. Stat the object; if the
+        // reported size disagrees with the stored object, refuse.
+        const stat = await admin.storage.from(LOADER_BUCKET).list("", {
+          limit: 1,
+          search: objectName,
+        });
+        const entry = (stat.data || []).find((item) => item.name === objectName);
+        if (!entry) {
+          return NextResponse.json(
+            { error: "Upload not found in storage; signed PUT may have failed." },
+            { status: 400 }
+          );
+        }
+        const storedSize = entry.metadata?.size;
+        if (typeof storedSize === "number" && storedSize !== size) {
+          return NextResponse.json(
+            { error: `Storage size ${storedSize} does not match reported size ${size}.` },
+            { status: 400 }
+          );
+        }
+
+        // Rename to the sha-encoded key when the staging key used a zero sha.
+        let finalObjectName = objectName;
+        if (/_0{16}_/.test(objectName)) {
+          finalObjectName = buildObjectName(originalName, sha256, uploadedAt);
+          if (finalObjectName !== objectName) {
+            const copy = await admin.storage.from(LOADER_BUCKET).copy(objectName, finalObjectName);
+            if (copy.error) {
+              return NextResponse.json(
+                { error: `Rename failed: ${copy.error.message || copy.error}` },
+                { status: 500 }
+              );
+            }
+            await admin.storage.from(LOADER_BUCKET).remove([objectName]).catch(() => null);
+          }
+        }
+
+        const uploader = {
+          discord_user_id: auth.discord?.discordUserId || "",
+          discord_username: auth.discord?.discordUsername || auth.discord?.username || "",
+          auth_user_id: auth.user?.id || "",
+          actor: auth.actor || "admin",
+        };
+        const manifest = {
+          filename: originalName,
+          storage_path: finalObjectName,
+          size_bytes: size,
+          sha256,
+          loader_version: loaderVersion,
+          uploaded_at: uploadedAt.toISOString(),
+          uploader,
+        };
+        const manifestUpload = await writeManifest(admin, finalObjectName, manifest);
+        if (manifestUpload.error) {
+          return NextResponse.json({
+            ok: true,
+            ...manifest,
+            warning: `Binary stored, but metadata manifest failed: ${manifestUpload.error.message || manifestUpload.error}`,
+          });
+        }
+
+        return NextResponse.json({ ok: true, ...manifest });
+      }
+
+      return NextResponse.json({ error: `Unknown action "${action}".` }, { status: 400 });
+    }
+
+    // Legacy in-process paths, kept for dev / small files. The browser's
+    // FormData path is the usual one, but some proxies (Cloudflare, dev-time
+    // rewrites) strip the boundary header or re-wrap the body in a way that
+    // trips `Request.formData()`. The raw binary path lets the client fall
+    // back by sending the bytes as the body with Content-Type:
+    // application/octet-stream and the filename in an X-Loader-Filename header.
     let bytes;
     let originalName;
     if (/^multipart\/form-data/i.test(contentType)) {

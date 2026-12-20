@@ -2091,35 +2091,66 @@ export default function AdminPage() {
 
     const file = loaderUpload.file;
 
-    async function postOnce(body, headers) {
+    async function postJson(body) {
       const response = await fetch("/api/admin/loader-binary", {
         method: "POST",
-        // X-Loader-Size: the server rejects the upload if it received fewer bytes (body cut by a proxy limit).
-        headers: { Authorization: `Bearer ${accessToken}`, "X-Loader-Size": String(file.size), ...headers },
-        body,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
       });
       const result = await response.json().catch(() => ({}));
       return { ok: response.ok, status: response.status, result };
     }
 
     try {
-      // Preferred: multipart/form-data. Browser sets the boundary header.
-      const form = new FormData();
-      form.append("file", file, file.name);
-      let { ok, status, result } = await postOnce(form, {});
+      // Step 1: ask the server to mint a signed upload URL into the
+      // loader-binaries bucket. The signed URL is short-lived and scoped
+      // to the specific object key, so we can hand it to the browser
+      // without widening bucket permissions.
+      const signed = await postJson({
+        action: "signed-upload",
+        filename: file.name,
+        size: file.size,
+        sha256: loaderUpload.sha256 || "",
+      });
+      if (!signed.ok || !signed.result?.uploadUrl || !signed.result?.objectName) {
+        throw new Error(signed.result?.error || `Could not prepare upload (HTTP ${signed.status}).`);
+      }
+      const { uploadUrl, objectName, uploadedAt } = signed.result;
 
-      // Fallback: some setups (CDN rewrite, proxy that strips the boundary)
-      // break multipart parsing server-side. On a 400/415 from the multipart
-      // path we retry with raw binary + X-Loader-Filename.
-      if (!ok && (status === 400 || status === 415)) {
-        const buffer = await file.arrayBuffer();
-        ({ ok, status, result } = await postOnce(buffer, {
-          "Content-Type": "application/octet-stream",
-          "X-Loader-Filename": encodeURIComponent(file.name),
-        }));
+      // Step 2: PUT the file bytes directly to Supabase Storage. The browser
+      // talks to Supabase's hostname, not phantom-cheats.com, so the Vercel
+      // / CDN body-size cap (~4.5 MB on serverless, which 413'd the previous
+      // multipart path) never enters the request path.
+      const put = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/vnd.microsoft.portable-executable",
+          "x-upsert": "true",
+        },
+        body: file,
+      });
+      if (!put.ok) {
+        const text = await put.text().catch(() => "");
+        throw new Error(`Storage PUT failed (HTTP ${put.status}): ${text || put.statusText}`);
       }
 
-      if (!ok) throw new Error(result.error || `Upload failed (HTTP ${status}).`);
+      // Step 3: finalize — server stats the stored object, verifies size,
+      // renames the key so it encodes the real sha256, and writes the
+      // sibling .json manifest. Returns the full history entry.
+      const fin = await postJson({
+        action: "finalize",
+        objectName,
+        filename: file.name,
+        size: file.size,
+        sha256: loaderUpload.sha256,
+        loader_version: loaderUpload.version || null,
+        uploadedAt,
+      });
+      if (!fin.ok) throw new Error(fin.result?.error || `Finalize failed (HTTP ${fin.status}).`);
+      const result = fin.result;
 
       setLoaderUploadMsg(
         result.warning
