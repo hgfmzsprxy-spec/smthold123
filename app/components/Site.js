@@ -8076,6 +8076,14 @@ function LoaderHubHero() {
             <div className={`lx-notice is-${notice.type}`} role="status">
               {notice.type === "error" ? <AlertTriangle size={14} /> : <Check size={14} />}
               <span>{notice.text}</span>
+              <button
+                type="button"
+                className="lx-notice-close"
+                onClick={() => setNotice(null)}
+                aria-label="Dismiss"
+              >
+                <X size={14} />
+              </button>
             </div>
           ) : null}
         </div>
