@@ -7,6 +7,14 @@ import { getSupabaseAdmin } from "../../../lib/supabase-admin";
 export const dynamic = "force-dynamic";
 
 const RECENT_CHANGES_LIMIT = 10;
+// The desktop loader pages through the thread with ?limit= ("Load more"); the site card keeps the default.
+const RECENT_CHANGES_MAX_LIMIT = 200;
+
+function requestedLimit(request) {
+  const value = Number.parseInt(new URL(request.url).searchParams.get("limit") || "", 10);
+  if (!Number.isFinite(value) || value < 1) return RECENT_CHANGES_LIMIT;
+  return Math.min(value, RECENT_CHANGES_MAX_LIMIT);
+}
 const SUMMARY_WORD_LIMIT = 8;
 // Actions on the same product that happen within this window of a log's first action belong to that log.
 const LOG_GROUP_WINDOW_MS = 15 * 60 * 1000;
@@ -269,7 +277,8 @@ export async function GET(request) {
     rows.sort((a, b) => parseTime(b.sortAt) - parseTime(a.sortAt));
 
     const canManage = await canManageRecentChanges(request).catch(() => false);
-    return Response.json({ rows: rows.slice(0, RECENT_CHANGES_LIMIT), canManage });
+    const limit = requestedLimit(request);
+    return Response.json({ rows: rows.slice(0, limit), hasMore: rows.length > limit, canManage });
   } catch (error) {
     return Response.json({ error: error?.message || String(error), rows: [] }, { status: 500 });
   }

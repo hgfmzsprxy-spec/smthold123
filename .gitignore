@@ -1,4 +1,13 @@
 node_modules/
 .next/
+
+# Local env / secrets — never commit
+.env
 .env.local
 .env*.local
+env.txt
+/public/env.txt
+
+# Editor / build / debug scratch
+.vs/
+.dbg/

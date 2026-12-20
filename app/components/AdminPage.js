@@ -27,6 +27,7 @@ import {
   Pencil,
   RefreshCw,
   ScrollText,
+  AlertTriangle,
   Search,
   Settings,
   Snowflake,
@@ -34,6 +35,7 @@ import {
   Sun,
   Moon,
   Trash2,
+  Upload,
   X,
   Zap,
   Plus,
@@ -55,6 +57,8 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SkeletonBlock } from "./Skeleton";
+import { BannedUsersView, ThreatLogsView } from "./AdminThreatViews";
+import { ProtectionLogScreenshotThumb, formatScreenshotResolution } from "./ProtectionLogScreenshotThumb";
 import { CloudflareTurnstileWidget } from "./CloudflareTurnstileWidget";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
 import { LOGIN_GUEST_FAQ_ITEMS } from "../../lib/login-faq";
@@ -613,6 +617,8 @@ const ADMIN_PANEL_VIEWS = [
   "products",
   "security",
   "protection-logs",
+  "threat-logs",
+  "banned-users",
   "branding-loader",
   "branding-menu-ui",
   "team",
@@ -631,6 +637,8 @@ const ADMIN_VIEW_PERM = {
   products: "view.products",
   security: "view.security",
   "protection-logs": "view.protection_logs",
+  "threat-logs": "view.threat_logs",
+  "banned-users": "view.banned_users",
   "branding-loader": "view.loader",
   "branding-menu-ui": "view.menu",
   team: "view.team",
@@ -1150,46 +1158,6 @@ function protectionLogMatchesSearch(entry, query) {
   return haystack.some((value) => value.includes(normalized));
 }
 
-function ProtectionLogScreenshotThumb({ shot, label, size, onOpen }) {
-  const [loaded, setLoaded] = useState(false);
-  const hasUrl = Boolean(shot?.url);
-
-  useEffect(() => {
-    setLoaded(false);
-  }, [shot?.url, shot?.path]);
-
-  return (
-    <button
-      type="button"
-      className={styles.protectionLogScreenshot}
-      onClick={onOpen}
-      title={[label, size].filter(Boolean).join(" · ")}
-    >
-      <span className={styles.protectionLogScreenshotMedia}>
-        {hasUrl ? (
-          <img
-            src={shot.url}
-            alt={label}
-            loading="lazy"
-            className={loaded ? styles.protectionLogScreenshotImgReady : styles.protectionLogScreenshotImgPending}
-            onLoad={() => setLoaded(true)}
-            onError={() => setLoaded(true)}
-          />
-        ) : null}
-        {!hasUrl || !loaded ? (
-          <span className={styles.protectionLogScreenshotPlaceholder} aria-hidden={hasUrl ? true : undefined}>
-            <span className={styles.protectionLogScreenshotSpinner} aria-label="Loading screenshot" />
-          </span>
-        ) : null}
-      </span>
-      <span className={styles.protectionLogScreenshotMeta}>
-        <span>{label}</span>
-        {size ? <span className={styles.protectionLogScreenshotRes}>{size}</span> : null}
-      </span>
-    </button>
-  );
-}
-
 const DURATION_UNIT_OPTIONS = [
   { value: "minutes", label: "Minutes" },
   { value: "days", label: "Days" },
@@ -1523,6 +1491,21 @@ export default function AdminPage() {
   const [protectionLogIgnoredBusy, setProtectionLogIgnoredBusy] = useState(false);
   const protectionLogIgnoredSavedAtRef = useRef(0);
   const [deletingProtectionLogId, setDeletingProtectionLogId] = useState("");
+  const [threatLogs, setThreatLogs] = useState([]);
+  const [threatLogsBusy, setThreatLogsBusy] = useState(false);
+  const [threatLogsLoaded, setThreatLogsLoaded] = useState(false);
+  const [threatLogsMessage, setThreatLogsMessage] = useState({ text: "", type: "" });
+  const [deletingThreatLogId, setDeletingThreatLogId] = useState("");
+  const [threatBanBusyHwid, setThreatBanBusyHwid] = useState("");
+  const [bannedUsers, setBannedUsers] = useState([]);
+  const [bannedUsersBusy, setBannedUsersBusy] = useState(false);
+  const [bannedUsersLoaded, setBannedUsersLoaded] = useState(false);
+  const [bannedUsersMessage, setBannedUsersMessage] = useState({ text: "", type: "" });
+  const [bannedActionHwid, setBannedActionHwid] = useState("");
+  const [bannedInfoHwid, setBannedInfoHwid] = useState("");
+  const [manualBanHwid, setManualBanHwid] = useState("");
+  const [manualBanReason, setManualBanReason] = useState("");
+  const [manualBanBusy, setManualBanBusy] = useState(false);
   const [protectionLogColumns, setProtectionLogColumns] = useState(() => {
     if (typeof window === "undefined") return defaultProtectionLogColumns();
     try {
@@ -1568,7 +1551,24 @@ export default function AdminPage() {
   const [dashboardMessage, setDashboardMessage] = useState({ text: "", type: "" });
   const [metrics, setMetrics] = useState({ total: null, active: null, expired: null, banned: null });
   const [applications, setApplications] = useState([]);
-  const [allLicenses, setAllLicenses] = useState([]);
+  const [loaderUpload, setLoaderUpload] = useState({
+    file: null,
+    size: 0,
+    sha256: "",
+    version: "",
+    parsing: false,
+    parseError: "",
+  });
+  const [loaderUploading, setLoaderUploading] = useState(false);
+  const [loaderUploadMsg, setLoaderUploadMsg] = useState({ text: "", type: "" });
+  const [loaderHistory, setLoaderHistory] = useState([]);
+  const [loaderHistoryLoading, setLoaderHistoryLoading] = useState(false);
+  const loaderFileInputRef = useRef(null);
+  const [loaderDragActive, setLoaderDragActive] = useState(false);
+  const [loaderCopiedKey, setLoaderCopiedKey] = useState("");
+  const [loaderDownloading, setLoaderDownloading] = useState(false);
+  const loaderCurrent = loaderHistory[0] || null;
+  const [allLicenses,setAllLicenses] = useState([]);
   const [allLicensesIncludingResellers, setAllLicensesIncludingResellers] = useState([]);
   const [selectedAppId, setSelectedAppId] = useState("");
   const [selectedLicenses, setSelectedLicenses] = useState([]);
@@ -1921,6 +1921,229 @@ export default function AdminPage() {
     refreshLicenseFormatExample(licenseFormatForm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [licenseFormatForm.pattern, licenseFormatForm.specialChars, licenseFormatForm.digits]);
+
+  function formatLoaderBytes(value) {
+    const n = Number(value || 0);
+    if (!n) return "0 B";
+    const units = ["B", "KiB", "MiB", "GiB"];
+    let i = 0;
+    let v = n;
+    while (v >= 1024 && i < units.length - 1) {
+      v /= 1024;
+      i += 1;
+    }
+    return `${v.toFixed(v < 10 && i > 0 ? 2 : 0)} ${units[i]}`;
+  }
+
+  // Client-side scan for the marker emitted by MAIN-LOADER/src/core/version.cpp.
+  // Fast sliding search over Latin-1 decoding of the bytes — the marker is a
+  // single contiguous ASCII literal in a data section.
+  function scanLoaderVersionBytes(bytes) {
+    const needle = "MAIN_LOADER_VERSION=";
+    const end = "=END";
+    const text = new TextDecoder("latin1").decode(bytes);
+    const start = text.indexOf(needle);
+    if (start < 0) return "";
+    const tail = text.indexOf(end, start + needle.length);
+    if (tail < 0 || tail - start - needle.length > 32) return "";
+    return text.slice(start + needle.length, tail);
+  }
+
+  const LOADER_MAX_BYTES = 50 * 1024 * 1024;   // mirror of API cap
+
+  async function handleLoaderFileChange(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+      setLoaderUpload({ file: null, size: 0, sha256: "", version: "", parsing: false, parseError: "" });
+      return;
+    }
+    setLoaderUploadMsg({ text: "", type: "" });
+    if (file.size > LOADER_MAX_BYTES) {
+      setLoaderUpload({ file: null, size: 0, sha256: "", version: "", parsing: false, parseError: "" });
+      if (loaderFileInputRef.current) loaderFileInputRef.current.value = "";
+      setLoaderUploadMsg({
+        text: `File exceeds the 50 MiB upload limit (got ${formatLoaderBytes(file.size)}).`,
+        type: "error",
+      });
+      return;
+    }
+    setLoaderUpload({ file, size: file.size, sha256: "", version: "", parsing: true, parseError: "" });
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const version = scanLoaderVersionBytes(bytes);
+      const digest = await crypto.subtle.digest("SHA-256", buffer);
+      const sha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      setLoaderUpload({ file, size: file.size, sha256, version, parsing: false, parseError: "" });
+    } catch (error) {
+      setLoaderUpload({
+        file,
+        size: file.size,
+        sha256: "",
+        version: "",
+        parsing: false,
+        parseError: error?.message || String(error),
+      });
+    }
+  }
+
+  // The loader is no longer public: admins get a short-lived signed URL from the admin API.
+  async function downloadCurrentLoader() {
+    const accessToken = getAdminAccessToken();
+    if (!accessToken || loaderDownloading) return;
+    setLoaderDownloading(true);
+    try {
+      const response = await fetch("/api/admin/loader-binary?download=1", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.url) throw new Error(result.error || "Download failed.");
+      window.location.href = result.url;
+    } catch (error) {
+      setLoaderUploadMsg({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setLoaderDownloading(false);
+    }
+  }
+
+  function clearLoaderSelection() {
+    setLoaderUpload({ file: null, size: 0, sha256: "", version: "", parsing: false, parseError: "" });
+    if (loaderFileInputRef.current) loaderFileInputRef.current.value = "";
+  }
+
+  function handleLoaderDrop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    setLoaderDragActive(false);
+    if (loaderUploading) return;
+    const files = event.dataTransfer?.files;
+    if (!files || !files.length) return;
+    void handleLoaderFileChange({ target: { files } });
+  }
+
+  function handleLoaderDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!loaderDragActive) setLoaderDragActive(true);
+  }
+
+  function handleLoaderDragLeave(event) {
+    event.preventDefault();
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setLoaderDragActive(false);
+  }
+
+  async function copyLoaderValue(key, value) {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setLoaderCopiedKey(key);
+      setTimeout(() => setLoaderCopiedKey((current) => (current === key ? "" : current)), 1400);
+    } catch {
+      // clipboard unavailable — ignore
+    }
+  }
+
+  function formatLoaderRelative(value) {
+    if (!value) return "—";
+    const diff = Date.now() - new Date(value).getTime();
+    if (!Number.isFinite(diff)) return "—";
+    const sec = Math.round(diff / 1000);
+    if (sec < 60) return "just now";
+    const min = Math.round(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hrs = Math.round(min / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.round(hrs / 24);
+    if (days < 30) return `${days}d ago`;
+    return new Date(value).toLocaleDateString();
+  }
+
+  async function loadLoaderHistory() {
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+    setLoaderHistoryLoading(true);
+    try {
+      const response = await fetch("/api/admin/loader-binary?limit=1", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Failed to load loader history.");
+      setLoaderHistory(Array.isArray(result.items) ? result.items : []);
+    } catch (error) {
+      setLoaderHistory([]);
+      setLoaderUploadMsg({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setLoaderHistoryLoading(false);
+    }
+  }
+
+  async function handleLoaderUpload() {
+    const accessToken = getAdminAccessToken();
+    if (!accessToken || !loaderUpload.file) return;
+    setLoaderUploading(true);
+    setLoaderUploadMsg({ text: "", type: "" });
+
+    const file = loaderUpload.file;
+
+    async function postOnce(body, headers) {
+      const response = await fetch("/api/admin/loader-binary", {
+        method: "POST",
+        // X-Loader-Size: the server rejects the upload if it received fewer bytes (body cut by a proxy limit).
+        headers: { Authorization: `Bearer ${accessToken}`, "X-Loader-Size": String(file.size), ...headers },
+        body,
+      });
+      const result = await response.json().catch(() => ({}));
+      return { ok: response.ok, status: response.status, result };
+    }
+
+    try {
+      // Preferred: multipart/form-data. Browser sets the boundary header.
+      const form = new FormData();
+      form.append("file", file, file.name);
+      let { ok, status, result } = await postOnce(form, {});
+
+      // Fallback: some setups (CDN rewrite, proxy that strips the boundary)
+      // break multipart parsing server-side. On a 400/415 from the multipart
+      // path we retry with raw binary + X-Loader-Filename.
+      if (!ok && (status === 400 || status === 415)) {
+        const buffer = await file.arrayBuffer();
+        ({ ok, status, result } = await postOnce(buffer, {
+          "Content-Type": "application/octet-stream",
+          "X-Loader-Filename": encodeURIComponent(file.name),
+        }));
+      }
+
+      if (!ok) throw new Error(result.error || `Upload failed (HTTP ${status}).`);
+
+      setLoaderUploadMsg(
+        result.warning
+          ? { text: `Uploaded ${result.filename}, but: ${result.warning}`, type: "error" }
+          : {
+              text: `Uploaded ${result.filename} (${formatLoaderBytes(result.size_bytes)}, ${result.loader_version || "no version"}).`,
+              type: "success",
+            }
+      );
+      setLoaderUpload({ file: null, size: 0, sha256: "", version: "", parsing: false, parseError: "" });
+      if (loaderFileInputRef.current) loaderFileInputRef.current.value = "";
+      void loadLoaderHistory();
+    } catch (error) {
+      setLoaderUploadMsg({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setLoaderUploading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (adminView !== "applications" || !session.accessToken || accessChecking) return;
+    void loadLoaderHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adminView, session.accessToken, accessChecking]);
 
   async function loadAdminLicenseFormat() {
     const accessToken = getAdminAccessToken();
@@ -3963,6 +4186,199 @@ export default function AdminPage() {
     }
   }
 
+  async function loadThreatLogs({ force = false } = {}) {
+    if (threatLogsBusy) return;
+    if (threatLogsLoaded && !force) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setThreatLogsBusy(true);
+    setThreatLogsMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/threat-logs", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Failed to load threat logs.");
+      setThreatLogs(Array.isArray(result.entries) ? result.entries : []);
+      setThreatLogsLoaded(true);
+    } catch (error) {
+      setThreatLogsMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setThreatLogsBusy(false);
+    }
+  }
+
+  async function deleteThreatLogEntry(entry) {
+    const logId = String(entry?.id || "").trim();
+    if (!logId || deletingThreatLogId) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setDeletingThreatLogId(logId);
+    setThreatLogsMessage({ text: "", type: "" });
+    try {
+      const response = await fetch(`/api/admin/threat-logs?id=${encodeURIComponent(logId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Failed to delete threat log.");
+      setThreatLogs((prev) => prev.filter((row) => row.id !== logId));
+    } catch (error) {
+      setThreatLogsMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setDeletingThreatLogId("");
+    }
+  }
+
+  async function setThreatHwidBan(entry, ban) {
+    const hwid = String(entry?.hwid || "").trim();
+    if (!hwid || threatBanBusyHwid) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setThreatBanBusyHwid(hwid);
+    setThreatLogsMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/threat-logs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        cache: "no-store",
+        body: JSON.stringify({
+          action: ban ? "ban" : "unban",
+          hwid,
+          discord_user_id: entry?.discord_user_id || "",
+          discord_username: entry?.discord_username || "",
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Action failed.");
+      setThreatLogs((prev) =>
+        prev.map((row) =>
+          String(row.hwid || "").trim() === hwid ? { ...row, hwid_banned: ban } : row
+        )
+      );
+    } catch (error) {
+      setThreatLogsMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setThreatBanBusyHwid("");
+    }
+  }
+
+  async function clearAllThreatLogs() {
+    if (threatLogsBusy || !threatLogs.length) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+    if (typeof window !== "undefined" && !window.confirm(
+      `Delete all ${threatLogs.length} threat log(s) permanently?`
+    )) return;
+
+    setThreatLogsBusy(true);
+    setThreatLogsMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/threat-logs", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Failed to delete threat logs.");
+      setThreatLogs([]);
+      setThreatLogsMessage({
+        text: `Deleted ${Number(result.deleted) || 0} log(s).`,
+        type: "success",
+      });
+    } catch (error) {
+      setThreatLogsMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setThreatLogsBusy(false);
+    }
+  }
+
+  async function loadBannedUsers({ force = false } = {}) {
+    if (bannedUsersBusy) return;
+    if (bannedUsersLoaded && !force) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setBannedUsersBusy(true);
+    setBannedUsersMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/banned-users", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Failed to load banned users.");
+      setBannedUsers(Array.isArray(result.entries) ? result.entries : []);
+      setBannedUsersLoaded(true);
+    } catch (error) {
+      setBannedUsersMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setBannedUsersBusy(false);
+    }
+  }
+
+  async function unbanBannedUser(entry) {
+    const hwid = String(entry?.hwid || "").trim();
+    if (!hwid || bannedActionHwid) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setBannedActionHwid(hwid);
+    setBannedUsersMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/banned-users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+        body: JSON.stringify({ action: "unban", hwid }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Unban failed.");
+      setBannedUsers((prev) => prev.filter((row) => row.hwid !== hwid));
+      if (bannedInfoHwid === hwid) setBannedInfoHwid("");
+    } catch (error) {
+      setBannedUsersMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setBannedActionHwid("");
+    }
+  }
+
+  async function addManualBan() {
+    const hwid = manualBanHwid.trim();
+    if (!hwid || manualBanBusy) return;
+    const accessToken = getAdminAccessToken();
+    if (!accessToken) return;
+
+    setManualBanBusy(true);
+    setBannedUsersMessage({ text: "", type: "" });
+    try {
+      const response = await fetch("/api/admin/banned-users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+        body: JSON.stringify({ action: "ban", hwid, reason: manualBanReason.trim() || "manual" }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Ban failed.");
+      setManualBanHwid("");
+      setManualBanReason("");
+      setBannedUsersMessage({ text: "HWID banned.", type: "success" });
+      await loadBannedUsers({ force: true });
+    } catch (error) {
+      setBannedUsersMessage({ text: error?.message || String(error), type: "error" });
+    } finally {
+      setManualBanBusy(false);
+    }
+  }
+
   function updateProtectionLogColumn(columnId, checked) {
     setProtectionLogColumns((current) => {
       const next = { ...current, [columnId]: Boolean(checked) };
@@ -3983,15 +4399,6 @@ export default function AdminPage() {
     } catch {
       // ignore
     }
-  }
-
-  function formatScreenshotResolution(shot) {
-    const width = Number(shot?.width);
-    const height = Number(shot?.height);
-    if (Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0) {
-      return `${Math.round(width)}×${Math.round(height)}`;
-    }
-    return "";
   }
 
   async function openScreenshotPreview(shots, index, title = "") {
@@ -4086,6 +4493,18 @@ export default function AdminPage() {
     protectionLogSearchQuery,
     protectionLogsRaw.length,
   ]);
+
+  useEffect(() => {
+    if (!signedIn || adminView !== "threat-logs") return;
+    void loadThreatLogs({ force: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, adminView]);
+
+  useEffect(() => {
+    if (!signedIn || adminView !== "banned-users") return;
+    void loadBannedUsers({ force: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, adminView]);
 
   function toChangelogDateInputValue(value) {
     const date = value ? new Date(value) : new Date();
@@ -6740,6 +7159,24 @@ export default function AdminPage() {
                     <ScrollText size={14} />
                     <span className={styles.adminNavItemLabel}>Protections-Logs</span>
                   </button>
+                  <button
+                    type="button"
+                    className={gatedNavClass("threat-logs", adminView === "threat-logs")}
+                    onClick={() => requestView("threat-logs")}
+                    aria-label="Threat-Logs"
+                  >
+                    <AlertTriangle size={14} />
+                    <span className={styles.adminNavItemLabel}>Threat-Logs</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={gatedNavClass("banned-users", adminView === "banned-users")}
+                    onClick={() => requestView("banned-users")}
+                    aria-label="Banned users"
+                  >
+                    <Ban size={14} />
+                    <span className={styles.adminNavItemLabel}>Banned users</span>
+                  </button>
                 </div>
               </div>
 
@@ -7179,6 +7616,41 @@ export default function AdminPage() {
                     </div>
                   </div>
                 </section>
+              ) : adminView === "threat-logs" ? (
+                <ThreatLogsView
+                  entries={threatLogs}
+                  busy={threatLogsBusy}
+                  message={threatLogsMessage}
+                  deletingId={deletingThreatLogId}
+                  banBusyHwid={threatBanBusyHwid}
+                  copiedId={copiedLicenseId}
+                  onReload={() => void loadThreatLogs({ force: true })}
+                  onClearAll={() => void clearAllThreatLogs()}
+                  onDelete={(entry) => void deleteThreatLogEntry(entry)}
+                  onSetBan={(entry, ban) => void setThreatHwidBan(entry, ban)}
+                  onCopy={(id, value) => void handleCopyLicenseKey({ id, license_key: value })}
+                  onOpenScreenshots={(shots, index, title) => void openScreenshotPreview(shots, index, title)}
+                />
+              ) : adminView === "banned-users" ? (
+                <BannedUsersView
+                  entries={bannedUsers}
+                  busy={bannedUsersBusy}
+                  message={bannedUsersMessage}
+                  banHwid={manualBanHwid}
+                  banReason={manualBanReason}
+                  banBusy={manualBanBusy}
+                  actionHwid={bannedActionHwid}
+                  expandedHwid={bannedInfoHwid}
+                  copiedId={copiedLicenseId}
+                  onReload={() => void loadBannedUsers({ force: true })}
+                  onBanHwidChange={setManualBanHwid}
+                  onBanReasonChange={setManualBanReason}
+                  onBan={() => void addManualBan()}
+                  onUnban={(entry) => void unbanBannedUser(entry)}
+                  onToggleInfo={setBannedInfoHwid}
+                  onCopy={(id, value) => void handleCopyLicenseKey({ id, license_key: value })}
+                  onOpenScreenshots={(shots, index, title) => void openScreenshotPreview(shots, index, title)}
+                />
               ) : adminView === "protection-logs" ? (
                 <section className={styles.settingsPanel}>
                   <div className={styles.protectionLogsTop}>
@@ -8601,6 +9073,223 @@ export default function AdminPage() {
                       );
                     })()}
                   </section>
+                ) : null}
+
+                {adminView === "applications" && !featuresApp ? (
+                <section className={styles.tableModule} id="admin-loader-upload" style={{ marginBottom: 16 }}>
+                  <div className={styles.tableHeader}>
+                    <h2 className={styles.noSpaceBottom}>Loader Binary Upload</h2>
+                    {loaderCurrent ? (
+                      <button
+                        type="button"
+                        className={`${styles.secondaryButton} ${styles.loaderUpLinkBtn}`}
+                        onClick={() => void downloadCurrentLoader()}
+                        disabled={loaderDownloading}
+                      >
+                        {loaderDownloading ? <Loader2 size={14} className={styles.loaderUpSpin} /> : <Download size={14} />}
+                        Download current
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className={styles.loaderUpBody}>
+                    <div className={styles.loaderUpCurrent}>
+                      <div className={styles.loaderUpField}>
+                        <span className={styles.loaderUpLabel}>Status</span>
+                        <span className={styles.loaderUpValue}>
+                          {loaderHistoryLoading && !loaderCurrent ? (
+                            "Loading…"
+                          ) : loaderCurrent ? (
+                            <span className={styles.loaderUpLive}>
+                              <span className={styles.loaderUpLiveDot} /> Live
+                            </span>
+                          ) : (
+                            <span className={styles.loaderUpMuted}>No loader uploaded</span>
+                          )}
+                        </span>
+                      </div>
+                      <div className={styles.loaderUpField}>
+                        <span className={styles.loaderUpLabel}>Version</span>
+                        <span className={`${styles.loaderUpValue} ${styles.loaderUpMono}`}>
+                          {loaderCurrent?.loader_version || "—"}
+                        </span>
+                      </div>
+                      <div className={`${styles.loaderUpField} ${styles.loaderUpFieldGrow}`}>
+                        <span className={styles.loaderUpLabel}>File</span>
+                        <span className={styles.loaderUpValue} title={loaderCurrent?.filename || ""}>
+                          {loaderCurrent?.filename || "—"}
+                        </span>
+                      </div>
+                      <div className={styles.loaderUpField}>
+                        <span className={styles.loaderUpLabel}>Size</span>
+                        <span className={styles.loaderUpValue}>
+                          {loaderCurrent ? formatLoaderBytes(loaderCurrent.size_bytes) : "—"}
+                        </span>
+                      </div>
+                      <div className={styles.loaderUpField}>
+                        <span className={styles.loaderUpLabel}>Uploaded</span>
+                        <span
+                          className={styles.loaderUpValue}
+                          title={loaderCurrent?.uploaded_at ? new Date(loaderCurrent.uploaded_at).toLocaleString() : ""}
+                        >
+                          {loaderCurrent ? formatLoaderRelative(loaderCurrent.uploaded_at) : "—"}
+                        </span>
+                      </div>
+                      <div className={styles.loaderUpField}>
+                        <span className={styles.loaderUpLabel}>By</span>
+                        <span className={styles.loaderUpValue}>{loaderCurrent?.uploader?.discord_username || "—"}</span>
+                      </div>
+                      <div className={`${styles.loaderUpField} ${styles.loaderUpFieldFull}`}>
+                        <span className={styles.loaderUpLabel}>SHA-256</span>
+                        <span className={`${styles.loaderUpValue} ${styles.loaderUpMono} ${styles.loaderUpHashFull}`}>
+                          {loaderCurrent?.sha256 ? (
+                            <button
+                              type="button"
+                              className={styles.loaderUpHashBtn}
+                              onClick={() => copyLoaderValue("current", loaderCurrent.sha256)}
+                              title="Copy SHA-256"
+                            >
+                              {loaderCurrent.sha256}
+                              {loaderCopiedKey === "current" ? <Check size={12} /> : <Copy size={12} />}
+                            </button>
+                          ) : (
+                            "—"
+                          )}
+                        </span>
+                      </div>
+                    </div>
+
+                    {session.isMainAdmin ? (
+                      <>
+                      <input
+                        ref={loaderFileInputRef}
+                        type="file"
+                        accept=".exe,application/vnd.microsoft.portable-executable,application/octet-stream"
+                        onChange={handleLoaderFileChange}
+                        className={styles.loaderUpHiddenInput}
+                        tabIndex={-1}
+                      />
+
+                      <div
+                        className={`${styles.loaderUpDrop}${loaderDragActive ? ` ${styles.loaderUpDropActive}` : ""}${
+                          loaderUpload.file ? ` ${styles.loaderUpDropFilled}` : ""
+                        }`}
+                        onDragOver={handleLoaderDragOver}
+                        onDragEnter={handleLoaderDragOver}
+                        onDragLeave={handleLoaderDragLeave}
+                        onDrop={handleLoaderDrop}
+                      >
+                        <span className={styles.loaderUpDropIcon}>
+                          {loaderUpload.parsing || loaderUploading ? (
+                            <Loader2 size={16} className={styles.loaderUpSpin} />
+                          ) : loaderUpload.file ? (
+                            <FileText size={16} />
+                          ) : (
+                            <Upload size={16} />
+                          )}
+                        </span>
+
+                        {!loaderUpload.file ? (
+                          <button
+                            type="button"
+                            className={styles.loaderUpDropText}
+                            onClick={() => loaderFileInputRef.current?.click()}
+                            disabled={loaderUploading}
+                          >
+                            <strong>{loaderDragActive ? "Release to select file" : "Drop new loader .exe here"}</strong>
+                            <span>
+                              or <u>browse</u> · max 50 MiB
+                            </span>
+                          </button>
+                        ) : (
+                          <div className={styles.loaderUpDropText}>
+                            <strong title={loaderUpload.file.name}>{loaderUpload.file.name}</strong>
+                            <span>
+                              {formatLoaderBytes(loaderUpload.size)}
+                              {" · "}
+                              {loaderUpload.parsing ? (
+                                "analyzing…"
+                              ) : loaderUpload.version ? (
+                                <span className={styles.loaderUpMono}>{loaderUpload.version}</span>
+                              ) : (
+                                <span className={styles.loaderUpWarn}>version not found</span>
+                              )}
+                              {loaderUpload.sha256 ? (
+                                <>
+                                  {" · "}
+                                  <button
+                                    type="button"
+                                    className={`${styles.loaderUpHashBtn} ${styles.loaderUpHashFull}`}
+                                    onClick={() => copyLoaderValue("pending", loaderUpload.sha256)}
+                                    title="Copy SHA-256"
+                                  >
+                                    {loaderUpload.sha256}
+                                    {loaderCopiedKey === "pending" ? <Check size={12} /> : <Copy size={12} />}
+                                  </button>
+                                </>
+                              ) : null}
+                            </span>
+                          </div>
+                        )}
+
+                        {loaderUpload.file ? (
+                          <div className={styles.loaderUpDropActions}>
+                            <button
+                              type="button"
+                              className={styles.secondaryButton}
+                              onClick={clearLoaderSelection}
+                              disabled={loaderUploading}
+                            >
+                              <X size={14} />
+                              Clear
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.primaryButton}
+                              disabled={loaderUpload.parsing || loaderUploading}
+                              onClick={handleLoaderUpload}
+                            >
+                              <Upload size={14} />
+                              {loaderUploading ? "Uploading…" : "Upload"}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {loaderUpload.parseError ? (
+                        <div className={`${styles.loaderUpAlert} ${styles.loaderUpAlertError}`}>
+                          <AlertTriangle size={14} />
+                          <span>{loaderUpload.parseError}</span>
+                        </div>
+                      ) : null}
+                      </>
+                    ) : (
+                      <div className={styles.loaderUpReadonly}>
+                        <Shield size={13} />
+                        Only the main administrator can upload a new loader.
+                      </div>
+                    )}
+
+                    {loaderUploadMsg.text ? (
+                      <div
+                        className={`${styles.loaderUpAlert} ${
+                          loaderUploadMsg.type === "error" ? styles.loaderUpAlertError : styles.loaderUpAlertSuccess
+                        }`}
+                      >
+                        {loaderUploadMsg.type === "error" ? <AlertTriangle size={14} /> : <CircleCheck size={14} />}
+                        <span>{loaderUploadMsg.text}</span>
+                        <button
+                          type="button"
+                          className={styles.loaderUpDismiss}
+                          onClick={() => setLoaderUploadMsg({ text: "", type: "" })}
+                          aria-label="Dismiss"
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
                 ) : null}
 
                 {adminView === "applications" && !featuresApp ? (

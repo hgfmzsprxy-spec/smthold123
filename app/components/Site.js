@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import ProductImageLightbox from "./ProductImageLightbox";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Children, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -28,8 +28,12 @@ import {
   CircleArrowUp,
   CircleCheck,
   CircleX,
+  Clock3,
   Copy,
   Cpu,
+  Download,
+  Eye,
+  EyeOff,
   FileText,
   Fingerprint,
   Gamepad2,
@@ -1178,14 +1182,6 @@ const bestSellerProducts = [
     tags: ["UNDETECTED"],
   },
   {
-    slug: "kbm-aim-assist",
-    name: "KBM Aim Assist",
-    price: "19.99 USD",
-    oldPrice: "29.99 USD",
-    image: "/images/aim-assist.png",
-    tags: ["NEW"],
-  },
-  {
     slug: "permanent-spoofer",
     name: "Permanent Spoofer",
     price: "14.99 USD",
@@ -1245,7 +1241,6 @@ const recentPurchaseProducts = [
   { slug: "fortnite-private", name: "Fortnite Private", image: "/images/fortnite.png" },
   { slug: "call-of-duty", name: "Call of Duty", image: "/images/cod.png" },
   { slug: "apex-legends", name: "Apex Legends", image: "/images/apex-legends.png" },
-  { slug: "kbm-aim-assist", name: "KBM Aim Assist", image: "/images/aim-assist.png" },
   { slug: "permanent-spoofer", name: "Permanent Spoofer", image: "/images/perm-spoofer.png" },
   { slug: "temporary-spoofer", name: "Temporary Spoofer [UEFI]", image: "/images/temp-spoofer.png" },
 ];
@@ -1955,25 +1950,6 @@ const loaderProducts = [
       "Press Launch and wait for the in-game ready confirmation.",
     ],
     modules: ["Aimbot", "Visuals", "Radar", "Skinchanger", "World ESP", "Configs", "Spectators", "V-Sync"],
-  },
-  {
-    slug: "kbm-aim-assist",
-    name: "KBM Aim Assist",
-    image: "/images/aim-assist.png",
-    featurePreviewCount: 3,
-    version: "v1.0.0",
-    updated: "31.08.2026",
-    compatibility: "Windows 10/11",
-    description: "Mouse & keyboard to virtual Xbox 360 controller with sticky aim, recoil reducer, and full stick tuning.",
-    note: "Run the emulator before launching your game and keep the panel open in the background for live tuning.",
-    subscription: "Redeem your KBM Aim Assist key to unlock loader access and download the latest emulator build.",
-    steps: [
-      "Open the phantom-cheats.com loader and select KBM Aim Assist.",
-      "Let the loader verify your license and sync the current build.",
-      "Launch the emulator, apply your config, and confirm the virtual controller is active.",
-      "Start your game and use mouse & keyboard with controller aim assist enabled.",
-    ],
-    modules: ["Emulator", "Sticky Aim", "No Recoil", "Keybinds", "Stick Curve", "Crosshair", "Bunny Hop", "Configs"],
   },
   {
     slug: "permanent-spoofer",
@@ -4769,7 +4745,6 @@ const LOADER_GAME_FILTERS = [
   { key: "apex-legends", label: "Apex Legends", iconSlug: "apex-legends", slugs: ["apex-legends"] },
   { key: "rob-run", label: "Rob Run", iconSlug: "rob-run", slugs: ["rob-run"] },
   { key: "spoofers", label: "HWID Spoofers", iconSlug: "permanent-spoofer", slugs: ["permanent-spoofer", "temporary-spoofer"] },
-  { key: "aim-assist", label: "Aim Assist", iconSlug: "kbm-aim-assist", slugs: ["kbm-aim-assist"] },
 ];
 
 function matchesGameFilter(filters, activeKey, slug) {
@@ -4889,9 +4864,9 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
   }, [user]);
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || !brandSlug) return; // product cards (and their badges) exist on branded pages only
     void refreshProductBadges();
-  }, [authReady, refreshProductBadges, user?.id, displayMetaBySlug]);
+  }, [authReady, brandSlug, refreshProductBadges, user?.id, displayMetaBySlug]);
 
   useEffect(() => {
     if (metaReady && authReady) onReady?.();
@@ -4909,14 +4884,14 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
   }, [refreshProductBadges]);
 
   useEffect(() => {
-    if (!authReady || !user) return undefined;
+    if (!authReady || !user || !brandSlug) return undefined;
 
     const timerId = window.setInterval(() => {
       void refreshProductBadges();
     }, 8000);
 
     return () => window.clearInterval(timerId);
-  }, [authReady, refreshProductBadges, user?.id]);
+  }, [authReady, brandSlug, refreshProductBadges, user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -4960,9 +4935,17 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
     <section className={`section loader-section fade-up${brandSlug ? " loader-section--branded" : ""}`} data-scroll-target>
       {brandSlug ? null : <LoaderDottedBackdrop wide />}
       <div className="container">
-        {brandSlug ? null : <LoaderRecentChanges />}
-        {brandSlug ? null : <LoaderAnnouncements />}
-        {brandSlug ? null : <LoaderCurrentStatus />}
+        {brandSlug ? null : (
+          <div className="loader-hub">
+            <LoaderHubHero />
+            <LoaderHubContext.Provider value>
+              <div className="loader-hub-grid">
+                <LoaderRecentChanges />
+                <LoaderCurrentStatus />
+              </div>
+            </LoaderHubContext.Provider>
+          </div>
+        )}
         {brandSlug ? null : (
           <div className="loader-intro">
             <button
@@ -4982,7 +4965,8 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
           </div>
         )}
 
-        {brandSlug ? null : <GameFilterBadges filters={LOADER_GAME_FILTERS} active={gameFilter} onChange={setGameFilter} />}
+        {/* Main /loader is all-in-one (LoaderHubHero); product cards stay on branded loader pages only. */}
+        {brandSlug ? (
         <div className="loader-grid">
           {loaderProducts.filter((item) => matchesGameFilter(LOADER_GAME_FILTERS, gameFilter, item.slug)).map((item) => {
             const locked = brandSlug && Array.isArray(brandProductSlugs)
@@ -5011,6 +4995,7 @@ function LoaderContent({ brandSlug = "", brandName = "", brandProductSlugs = nul
             );
           })}
         </div>
+        ) : null}
 
         {brandSlug ? null : (
           <ProductShowcaseVideo
@@ -5571,6 +5556,8 @@ function LoaderDetailContent({
     [],
   );
 
+  const isSpooferDownloadMode = slug === "permanent-spoofer" || slug === "temporary-spoofer";
+
   const performLaunch = useCallback(async () => {
     if (launchBusy) return;
     if (isLaunchBanned) {
@@ -5579,6 +5566,46 @@ function LoaderDetailContent({
     }
     if (isLaunchFrozen) {
       setLaunchToast({ ok: false, message: "This service is currently frozen. Launch is unavailable." });
+      return;
+    }
+
+    // Spoofer products skip the redeem + connect-loader protocol handoff and
+    // just download the newest uploaded Loader.exe. The browser's
+    // "Open after download" prompt handles the actual launch — nothing to
+    // execute server-side. An iframe, not a navigation, so the current page
+    // stays mounted and the UI thread doesn't flash through a 307 round-trip.
+    if (isSpooferDownloadMode) {
+      setLaunchBusy(true);
+      setLaunchAnim("busy");
+      try {
+        // The loader download needs a Discord session with an Active or redeemed license
+        // (same rules as /loader): ask for a short-lived signed URL, then download that.
+        const token = await getSiteAccessToken();
+        if (!token) throw new Error("Sign in with Discord to download the loader.");
+        const response = await fetch("/api/loader-access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ action: "download" }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result?.url) throw new Error(result?.error || "Could not start the loader download.");
+
+        const iframe = document.createElement("iframe");
+        iframe.style.display = "none";
+        iframe.src = result.url;
+        document.body.appendChild(iframe);
+        window.setTimeout(() => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 30000);
+        setLaunchAnim("launched");
+        setLaunchToast({ ok: true, message: "Loader download started. Open it when the browser prompts." });
+        window.setTimeout(() => setLaunchAnim("idle"), 3200);
+      } catch (error) {
+        setLaunchToast({ ok: false, message: error?.message || "Could not start the loader download." });
+        setLaunchAnim("idle");
+      } finally {
+        setLaunchBusy(false);
+      }
       return;
     }
 
@@ -5614,7 +5641,7 @@ function LoaderDetailContent({
     } else {
       setLaunchAnim("idle");
     }
-  }, [appId, hasRedeemedKey, isLaunchBanned, isLaunchFrozen, launchBusy, redeemState?.licenseKey, refreshSubscription]);
+  }, [appId, hasRedeemedKey, isLaunchBanned, isLaunchFrozen, isSpooferDownloadMode, launchBusy, redeemState?.licenseKey, refreshSubscription, slug]);
 
   const handleLaunchClick = useCallback(() => performLaunch(), [performLaunch]);
 
@@ -5819,7 +5846,7 @@ function LoaderDetailContent({
                     <>
                       <button
                         className={`button loader-launch-button${
-                          hasRedeemedKey && !isLaunchBanned && !isLaunchFrozen
+                          (hasRedeemedKey || isSpooferDownloadMode) && !isLaunchBanned && !isLaunchFrozen
                             ? ` loader-launch-button--animated is-${launchAnim}`
                             : ""
                         }`}
@@ -5845,7 +5872,7 @@ function LoaderDetailContent({
                             <Snowflake size={18} />
                             FROZEN
                           </>
-                        ) : !hasRedeemedKey ? (
+                        ) : !hasRedeemedKey && !isSpooferDownloadMode ? (
                           <>
                             <TicketPercent size={18} />
                             Redeem License
@@ -7109,8 +7136,18 @@ function LoaderBlockedPage() {
   );
 }
 
+// Inside the /loader hub the cards sit in fixed columns: always open, no collapse toggle.
+const LoaderHubContext = createContext(false);
+const noopToggle = () => {};
+
 // Collapse state of one of the loader cards, remembered per visitor in the browser.
 function useCollapsedCard(storageKey, defaultCollapsed = false) {
+  const inHub = useContext(LoaderHubContext);
+  const [stored, toggleStored, setStored] = useStoredCollapse(storageKey, defaultCollapsed);
+  return inHub ? [false, noopToggle, noopToggle] : [stored, toggleStored, setStored];
+}
+
+function useStoredCollapse(storageKey, defaultCollapsed) {
   // Read the saved state up front, so a card that was closed does not animate shut on page load.
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -7195,6 +7232,20 @@ function CollapsibleBody({ collapsed, children }) {
 
 // Title bar that opens and closes its card. The chevron sits on the left.
 function CardTitleToggle({ collapsed, onToggle, children }) {
+  const inHub = useContext(LoaderHubContext);
+  if (inHub) {
+    // Same header as the hub's top cards: icon tile, title, optional chip on the right.
+    const [icon, title, ...rest] = Children.toArray(children);
+    return (
+      <div className="lx-card-head">
+        <div className="lx-card-icon">{icon}</div>
+        <span className="lx-card-title">
+          <strong>{title}</strong>
+        </span>
+        {rest}
+      </div>
+    );
+  }
   return (
     <div
       className="loader-recent-changes-title loader-card-title-toggle"
@@ -7258,6 +7309,32 @@ function RecentChangeStatusDot({ status }) {
   return <span className={`loader-recent-changes-status-dot loader-recent-changes-status-dot--${tone}`} aria-hidden="true" />;
 }
 
+const RECENT_CHANGES_PAGE = 10;
+
+// Undetected = green, Maintenance / Updating = amber, Detected = red, anything else = grey.
+function productStatusTone(status) {
+  const value = String(status || "").trim().toLowerCase();
+  if (value === "undetected" || value === "updated" || value === "active") return "ok";
+  if (value === "maintenance" || value === "updating" || value === "paused") return "warn";
+  if (value === "detected") return "bad";
+  return "neutral";
+}
+
+// Accent of a NEWS card (same rules as the desktop loader's NEWS tab): Update = green,
+// Down = amber, Status = colour of the new status, anything else = brand accent.
+function recentChangeTone(row) {
+  const action = String(row?.action || "").trim();
+  if (action === "Update") return "ok";
+  if (action === "Down") return "warn";
+  if (action === "Status") {
+    const status = String(row?.status || "").trim().toLowerCase();
+    if (status === "updated" || status === "active") return "ok";
+    if (status === "maintenance" || status === "updating" || status === "paused") return "warn";
+    return "neutral";
+  }
+  return "accent";
+}
+
 // Version cell: "from → to" with a drawn arrow instead of the text glyph.
 function RecentChangeVersionLabel({ text }) {
   const parts = String(text || "").split(" → ");
@@ -7291,12 +7368,813 @@ function RecentChangeStatusPair({ from, to }) {
   );
 }
 
+// The desktop loader registers phantom-loader:// for the current Windows user on every start (and runs as a
+// single instance, so a running loader just comes to the front). The browser gives no result for custom
+// schemes: the page losing focus (the OS / browser hand-off) counts as opened, nothing within the timeout
+// means the loader is not installed yet.
+const DESKTOP_LOADER_URL = "phantom-loader://open";
+const DESKTOP_LOADER_TIMEOUT_MS = 1800;
+
+function openDesktopLoader() {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timerId = 0;
+    const finish = (opened) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timerId);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onVisibility);
+      resolve(opened);
+    };
+    const onBlur = () => finish(true);
+    const onVisibility = () => {
+      if (document.hidden) finish(true);
+    };
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onVisibility);
+    timerId = window.setTimeout(() => finish(false), DESKTOP_LOADER_TIMEOUT_MS);
+    window.location.href = DESKTOP_LOADER_URL;
+  });
+}
+
+function waitMs(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+// The desktop loader listens on one of these (127.0.0.1 only) and answers only this site's origin.
+const DESKTOP_LOADER_PORTS = [38492, 38493, 38494];
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timerId = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal, cache: "no-store" });
+  } finally {
+    window.clearTimeout(timerId);
+  }
+}
+
+/** { base, state, challenge, name } of the running loader, or null when none answers. */
+async function findDesktopLoader() {
+  for (const port of DESKTOP_LOADER_PORTS) {
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const response = await fetchWithTimeout(`${base}/handoff/challenge`, {}, 1200);
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data?.state) return { base, ...data };
+    } catch {
+      // not this port
+    }
+  }
+  return null;
+}
+
+/**
+ * "Launch": signs the desktop loader in as the site's user. Starts the loader (phantom-loader://) when it is not
+ * running, then: PKCE challenge from the loader -> sealed code from our server -> code to the loader.
+ */
+async function launchDesktopLoader() {
+  let loader = await findDesktopLoader();
+  if (!loader) {
+    const opened = await openDesktopLoader();
+    if (opened) {
+      for (let attempt = 0; attempt < 12 && !loader; attempt += 1) {
+        await waitMs(750);
+        loader = await findDesktopLoader();
+      }
+    }
+  }
+  if (!loader) {
+    return {
+      ok: false,
+      title: "Loader not Detected!",
+      copy: "Open the loader executable once first.",
+      note: "After that, this button opens it and signs you in.",
+    };
+  }
+  if (loader.state === "logged_in") {
+    void openDesktopLoader(); // bring it to the front
+    return { ok: true, title: "Loader opened", copy: `Already signed in${loader.name ? ` as ${loader.name}` : ""}.` };
+  }
+  if (loader.state !== "logged_out" || !loader.challenge) {
+    return { ok: false, title: "Loader is busy", copy: "Wait a moment and click Launch again." };
+  }
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = String(sessionData?.session?.access_token || "");
+  if (!accessToken) {
+    return { ok: false, title: "Not signed in", copy: "Log in on the site first." };
+  }
+
+  const handoff = await fetch("/api/loader-login/handoff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ challenge: loader.challenge }),
+    cache: "no-store",
+  });
+  const handoffData = await handoff.json().catch(() => ({}));
+  if (!handoff.ok || !handoffData?.code) {
+    return { ok: false, title: "Launch failed", copy: handoffData?.error || "Try again." };
+  }
+
+  try {
+    const response = await fetchWithTimeout(
+      `${loader.base}/handoff/code`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: handoffData.code }) },
+      20000,
+    );
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data?.ok) {
+      return { ok: false, title: "Launch failed", copy: data?.error || "Click Launch again." };
+    }
+    return { ok: true, title: "Success!", copy: `Loader signed in${data.name ? ` as ${data.name}` : ""}.` };
+  } catch {
+    return { ok: false, title: "Launch failed", copy: "The loader did not answer. Click Launch again." };
+  }
+}
+
+// Launch button that opens the desktop loader (phantom-loader://) and signs it in with this Discord account.
+function LoaderLaunchButton({ className = "" }) {
+  const [launchAnim, setLaunchAnim] = useState("idle");
+  const [launchToast, setLaunchToast] = useState(null);
+
+  async function handleLaunch() {
+    if (launchAnim !== "idle") return;
+    setLaunchAnim("launching");
+    const launch = launchDesktopLoader().catch(() => ({ ok: false, title: "Launch failed", copy: "Try again." }));
+    await waitMs(800); // take-off animation
+    setLaunchAnim("busy");
+    const result = await launch;
+    setLaunchToast(result);
+    if (!result.ok) {
+      setLaunchAnim("idle");
+      return;
+    }
+    setLaunchAnim("launched");
+    window.setTimeout(() => setLaunchAnim("idle"), 1800);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`button loader-launch-button loader-launch-button--animated is-${launchAnim} ${className}`.trim()}
+        onClick={() => void handleLaunch()}
+        disabled={launchAnim !== "idle"}
+        title="Open the Phantom desktop loader and sign it in with this Discord account"
+      >
+        <span className="loader-launch-state loader-launch-state--default" aria-hidden={launchAnim === "launched" || launchAnim === "busy"}>
+          <span className="loader-launch-icon">
+            <Rocket size={18} strokeWidth={2.2} />
+          </span>
+          <AnimatedLaunchLetters text="Launch" />
+        </span>
+        <span className="loader-launch-state loader-launch-state--busy" aria-hidden={launchAnim !== "busy"}>
+          <Loader2 size={18} className="loader-launch-spinner" />
+          <AnimatedLaunchLetters text="Launching..." />
+        </span>
+        <span className="loader-launch-state loader-launch-state--sent" aria-hidden={launchAnim !== "launched"}>
+          <span className="loader-launch-icon loader-launch-icon--check">
+            <Check size={18} strokeWidth={2.6} />
+          </span>
+          <AnimatedLaunchLetters text="Launched" />
+        </span>
+      </button>
+      <LoaderLaunchToast item={launchToast} onClose={() => setLaunchToast(null)} />
+    </>
+  );
+}
+
+function formatLoaderBinarySize(bytes) {
+  const n = Number(bytes || 0);
+  if (!n) return "—";
+  const units = ["B", "KB", "MB", "GB"];
+  let value = n;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
+
+function formatLoaderRelativeTime(value) {
+  const time = new Date(value).getTime();
+  if (!Number.isFinite(time)) return "—";
+  const minutes = Math.round((Date.now() - time) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(value).toLocaleDateString("en-GB");
+}
+
+async function getSiteAccessToken() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return String(data?.session?.access_token || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+// Right side of a license row: "Not Activated", "Lifetime" or the time left with seconds
+// ("29d 4h 12m 05s", "5h 12m 05s", "12m 05s"). `now` comes from a 1-second ticker, so it counts down live.
+function formatLicenseExpiry(license, now = Date.now()) {
+  if (!license.activated) return "Not Activated";
+  if (!license.expires_at) return "Lifetime";
+  const expires = new Date(license.expires_at).getTime();
+  if (!Number.isFinite(expires)) return "—";
+  const totalSeconds = Math.floor((expires - now) / 1000);
+  if (totalSeconds <= 0) return "Expired";
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  if (days > 0) return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+  return `${minutes}m ${seconds}s`;
+}
+
+// Tooltip with the exact expiry ("Expires 20.12.2026, 23:13").
+function formatLicenseExpiryTitle(license) {
+  if (!license.activated) return "Time starts at the first launch";
+  if (!license.expires_at) return "Never expires";
+  const expires = new Date(license.expires_at);
+  if (Number.isNaN(expires.getTime())) return "";
+  const date = expires
+    .toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+    .replaceAll("/", ".");
+  return `Expires ${date}`;
+}
+
+// A key checked while signed out, waiting for the Discord sign-in to come back to /loader.
+const PENDING_LOADER_REDEEM_KEY = "phantom_loader_pending_redeem";
+const PENDING_LOADER_REDEEM_TTL_MS = 30 * 60 * 1000;
+
+function savePendingLoaderRedeem(licenseKey) {
+  try {
+    window.localStorage.setItem(PENDING_LOADER_REDEEM_KEY, JSON.stringify({ key: licenseKey, at: Date.now() }));
+  } catch {
+    // storage blocked: the user can redeem again after signing in
+  }
+}
+
+function loadPendingLoaderRedeem() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PENDING_LOADER_REDEEM_KEY) || "null");
+    if (!saved?.key || Date.now() - Number(saved.at || 0) > PENDING_LOADER_REDEEM_TTL_MS) return "";
+    return String(saved.key);
+  } catch {
+    return "";
+  }
+}
+
+function clearPendingLoaderRedeem() {
+  try {
+    window.localStorage.removeItem(PENDING_LOADER_REDEEM_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+// Top panel of /loader: Discord account + Launch, the loader download behind a global license gate
+// (any inactive key is linked to the Discord account and stays inactive).
+function LoaderHubHero() {
+  const { user, ready } = useAuthUser();
+  const [info, setInfo] = useState(null); // { loader, hasAccess }
+  const [licenseKey, setLicenseKey] = useState("");
+  const [busy, setBusy] = useState(""); // "" | "redeem" | "download"
+  const [notice, setNotice] = useState(null); // { type: "ok" | "error", text }
+  const [copied, setCopied] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [revealedKeys, setRevealedKeys] = useState(() => new Set()); // license keys shown unblurred
+  const [clockNow, setClockNow] = useState(() => Date.now()); // ticks every second for the license countdowns
+  const [copiedKey, setCopiedKey] = useState("");
+
+  function toggleRevealed(key) {
+    setRevealedKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function copyLicenseKey(key) {
+    try {
+      await navigator.clipboard.writeText(key);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((current) => (current === key ? "" : current)), 1400);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  // Live countdown for "Active licenses": tick once a second, only while a license has an expiry date.
+  const hasCountdown = (info?.licenses || []).some((license) => license.activated && license.expires_at);
+  useEffect(() => {
+    if (!hasCountdown) return undefined;
+    setClockNow(Date.now());
+    const timerId = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timerId);
+  }, [hasCountdown]);
+
+  const pendingHandled = useRef(false);
+
+  const loadInfo = useCallback(async () => {
+    const token = await getSiteAccessToken();
+    try {
+      const response = await fetch("/api/loader-access", {
+        cache: "no-store",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      const data = await response.json().catch(() => ({}));
+      setInfo({
+        loader: data?.loader || null,
+        hasAccess: Boolean(data?.hasAccess),
+        licenses: Array.isArray(data?.licenses) ? data.licenses : [],
+        message: String(data?.message || ""),
+      });
+    } catch {
+      setInfo({ loader: null, hasAccess: false, licenses: [], message: "" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    void loadInfo();
+  }, [ready, user?.id, loadInfo]);
+
+  async function callAccess(body) {
+    const token = await getSiteAccessToken();
+    if (!token) return { ok: false, error: "Sign in with Discord first." };
+    const response = await fetch("/api/loader-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    return response.json().catch(() => ({ ok: false, error: "Something went wrong. Try again." }));
+  }
+
+  async function redeemOnAccount(key) {
+    const result = await callAccess({ action: "redeem", licenseKey: key });
+    if (!result?.ok) {
+      setNotice({ type: "error", text: result?.error || "Could not redeem the license." });
+      return false;
+    }
+    setNotice({ type: "ok", text: result.message || "License redeemed. You can download the loader now." });
+    setInfo((current) => ({ ...(current || {}), hasAccess: true, message: "" }));
+    void loadInfo(); // refresh the license list
+    return true;
+  }
+
+  // Back from Discord after "Redeem": link the key that was checked before the sign-in.
+  useEffect(() => {
+    if (!ready || !user || pendingHandled.current) return;
+    const pending = loadPendingLoaderRedeem();
+    if (!pending) return;
+    pendingHandled.current = true;
+    clearPendingLoaderRedeem();
+    setBusy("redeem");
+    setNotice({ type: "ok", text: "Linking your license to your Discord account…" });
+    redeemOnAccount(pending)
+      .catch(() => setNotice({ type: "error", text: "Could not redeem the license. Try again." }))
+      .finally(() => setBusy(""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user?.id]);
+
+  async function handleSignIn() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "discord",
+      options: { redirectTo: `${window.location.origin}/loader` },
+    });
+    if (error) {
+      clearPendingLoaderRedeem();
+      setNotice({ type: "error", text: "Could not start Discord sign-in." });
+      setBusy("");
+    }
+  }
+
+  async function handleRedeem(event) {
+    event.preventDefault();
+    const key = licenseKey.trim();
+    if (busy || !key) return;
+    setBusy("redeem");
+    setNotice(null);
+    try {
+      if (user) {
+        if (await redeemOnAccount(key)) setLicenseKey("");
+        setBusy("");
+        return;
+      }
+
+      // Signed out: check the key first (only Not Activated keys pass), then sign in with Discord.
+      // The key is linked to the account when the page comes back from Discord.
+      const response = await fetch("/api/loader-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "check", licenseKey: key }),
+      });
+      const result = await response.json().catch(() => ({ ok: false, error: "Something went wrong. Try again." }));
+      if (!result?.ok) {
+        setNotice({ type: "error", text: result?.error || "Could not redeem the license." });
+        setBusy("");
+        return;
+      }
+      savePendingLoaderRedeem(key);
+      setNotice({ type: "ok", text: "License found. Redirecting to Discord…" });
+      await handleSignIn();
+    } catch {
+      setNotice({ type: "error", text: "Could not redeem the license. Try again." });
+      setBusy("");
+    }
+  }
+
+  async function handleDownload() {
+    if (busy) return;
+    setBusy("download");
+    setNotice(null);
+    try {
+      const result = await callAccess({ action: "download" });
+      if (!result?.ok || !result.url) {
+        setNotice({ type: "error", text: result?.error || "Download failed." });
+        return;
+      }
+      window.location.href = result.url;
+    } catch {
+      setNotice({ type: "error", text: "Download failed. Try again." });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function copySha() {
+    if (!info?.loader?.sha256) return;
+    try {
+      await navigator.clipboard.writeText(info.loader.sha256);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  const loading = !ready || !info;
+  const loader = info?.loader || null;
+  const signedIn = Boolean(user);
+  const hasAccess = Boolean(info?.hasAccess);
+
+  const profile = user ? extractDiscordProfile(user) : null;
+  const identity = user?.identities?.find((entry) => entry?.provider === "discord")?.identity_data || {};
+  const handle = String(identity.name || identity.user_name || profile?.username || "").replace(/#0$/, "");
+  const displayName = String(
+    identity.custom_claims?.global_name || user?.user_metadata?.custom_claims?.global_name || identity.global_name || handle || "Discord user",
+  );
+  const avatarUrl = !avatarFailed ? profile?.avatarUrl || "" : "";
+
+
+  return (
+    <section className="lx-top" id="loader-download" aria-label="Phantom loader">
+      {/* Left: get the loader */}
+      <div className="lx-card">
+        <div className="lx-card-head">
+          <div className="lx-card-icon">
+            <Download size={18} />
+          </div>
+          <span className="lx-card-title">
+            <strong>Phantom Loader</strong>
+            <small>Redeem, download and keep it up to date</small>
+          </span>
+          {loading ? (
+            <span className="lx-chip lx-mono lx-ghost" aria-hidden="true">0x000</span>
+          ) : loader?.version ? (
+            <span className="lx-chip lx-mono">{loader.version}</span>
+          ) : null}
+        </div>
+
+        <div className="lx-card-body">
+          <div className="lx-meta">
+            {[
+              {
+                label: "Version",
+                icon: Cpu,
+                value: loader?.version || "—",
+                sub: loader ? "Latest build" : "",
+                mono: true,
+                ghostValue: "0x000",
+                ghostSub: "Latest build",
+              },
+              {
+                label: "Updated",
+                icon: CalendarDays,
+                value: loader?.uploaded_at ? formatRecentChangeDate(loader.uploaded_at).replaceAll("/", ".") : "—",
+                sub: loader?.uploaded_at ? formatLoaderRelativeTime(loader.uploaded_at) : "",
+                ghostValue: "00.00.0000",
+                ghostSub: "1h ago",
+              },
+              {
+                label: "Size",
+                icon: HardDrive,
+                value: loader ? formatLoaderBinarySize(loader.size_bytes) : "—",
+                sub: loader ? "Windows .exe" : "",
+                ghostValue: "00.0 MB",
+                ghostSub: "Windows .exe",
+              },
+            ].map(({ label, icon: Icon, value, sub, mono, ghostValue, ghostSub }) => (
+              <div className="lx-meta-item" key={label}>
+                <span className="lx-meta-icon" aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <span className="lx-meta-text">
+                  <span className="lx-meta-label">{label}</span>
+                  {/* While loading, the same elements with sample text are shown as shimmer (lx-ghost),
+                      so nothing moves when the real values arrive. */}
+                  <strong className={`${mono ? "lx-mono" : ""}${loading ? " lx-ghost lx-ghost--fit" : ""}`}>
+                    {loading ? ghostValue : value}
+                  </strong>
+                  {loading ? (
+                    <small className="lx-ghost lx-ghost--fit">{ghostSub}</small>
+                  ) : sub ? (
+                    <small>{sub}</small>
+                  ) : null}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {loading ? (
+            /* Same markup as the signed-out view, shown as shimmer (lx-ghost) */
+            <>
+              <div className="loader-subscription-empty lx-empty" aria-hidden="true">
+                <div className="loader-subscription-empty-icon lx-ghost">
+                  <svg width="20" height="20" viewBox="0 0 24 24" />
+                </div>
+                <div>
+                  <h3>
+                    <span className="lx-ghost">No active subscription</span>
+                  </h3>
+                  <p>
+                    <span className="lx-ghost">Log in with Discord or redeem a license to get the loader.</span>
+                  </p>
+                </div>
+              </div>
+              <span className="button lx-btn lx-btn--primary lx-btn--block lx-ghost" aria-hidden="true">
+                <DiscordIcon size={16} />
+                Login with Discord
+              </span>
+              <div className="lx-redeem" aria-hidden="true">
+                <span className="lx-input lx-ghost">
+                  <KeyRound size={14} />
+                </span>
+                <span className="button lx-btn lx-btn--secondary lx-ghost">
+                  <TicketPercent size={16} />
+                  Redeem &amp; Login
+                </span>
+              </div>
+              <p className="lx-note" aria-hidden="true">
+                <span className="lx-ghost">Only Not Activated licenses can be redeemed. Time starts at the first launch.</span>
+              </p>
+            </>
+          ) : hasAccess ? (
+            <>
+              {/* Active licenses of the account, like the desktop loader's Account page. */}
+              <div className="lx-separator" role="separator" />
+              <div className="lx-licenses">
+                <span className="lx-label">Active licenses</span>
+                <div className="lx-rows lx-license-list">
+                  {(info?.licenses || []).map((license) => {
+                    const icon = RECENT_CHANGES_PRODUCT_ICONS[license.slug];
+                    const shown = revealedKeys.has(license.key);
+                    return (
+                      <div className="lx-row lx-row--static lx-license" key={`${license.slug}-${license.key}`}>
+                        <span className="lx-row-icon lx-license-icon">
+                          {icon?.image ? <img src={icon.image} alt="" aria-hidden="true" /> : <KeyRound size={15} />}
+                        </span>
+                        <span className="lx-row-text">
+                          <strong title={license.product}>{license.product}</strong>
+                          {/* Key with the timer right next to it */}
+                          <span className="lx-license-line">
+                            <small className={`lx-license-key lx-mono${shown ? "" : " is-hidden"}`} aria-label={shown ? license.key : "Hidden license key"}>
+                              {license.key}
+                            </small>
+                            <span className="lx-license-expiry" title={formatLicenseExpiryTitle(license)}>
+                              <Clock3 size={14} aria-hidden="true" />
+                              {formatLicenseExpiry(license, clockNow)}
+                            </span>
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="lx-icon-btn"
+                          onClick={() => void copyLicenseKey(license.key)}
+                          title="Copy license key"
+                          aria-label="Copy license key"
+                        >
+                          {copiedKey === license.key ? <Check size={15} className="lx-ok-icon" /> : <Copy size={15} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="lx-icon-btn"
+                          onClick={() => toggleRevealed(license.key)}
+                          title={shown ? "Hide license key" : "Show license key"}
+                          aria-label={shown ? "Hide license key" : "Show license key"}
+                        >
+                          {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="button lx-btn lx-btn--primary lx-btn--block"
+                onClick={() => void handleDownload()}
+                disabled={busy === "download" || !loader}
+              >
+                {busy === "download" ? <Loader2 size={16} className="loader-launch-spinner" /> : <CircleArrowDown size={16} />}
+                {loader ? "Download Loader" : "Not available yet"}
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="loader-subscription-empty lx-empty">
+                <div className="loader-subscription-empty-icon">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <line x1="19" x2="19" y1="8" y2="14"></line>
+                    <line x1="22" x2="16" y1="11" y2="11"></line>
+                  </svg>
+                </div>
+                <div>
+                  <h3>No active subscription</h3>
+                  <p>
+                    {signedIn
+                      ? "You don't have a subscription for the loader. Redeem a license first."
+                      : "Log in with Discord or redeem a license to get the loader."}
+                  </p>
+                </div>
+              </div>
+
+              {!signedIn ? (
+                <button
+                  type="button"
+                  className="button lx-btn lx-btn--primary lx-btn--block"
+                  onClick={() => {
+                    setBusy("signin");
+                    void handleSignIn();
+                  }}
+                  disabled={Boolean(busy)}
+                >
+                  <DiscordIcon size={16} />
+                  Login with Discord
+                </button>
+              ) : null}
+
+              <form className="lx-redeem" onSubmit={(event) => void handleRedeem(event)}>
+                <label className="lx-input">
+                  <KeyRound size={14} aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={licenseKey}
+                    onChange={(event) => setLicenseKey(event.target.value)}
+                    placeholder="Enter your license key"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="License key"
+                    disabled={Boolean(busy)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className={`button lx-btn ${signedIn ? "lx-btn--primary" : "lx-btn--secondary"}`}
+                  disabled={Boolean(busy) || !licenseKey.trim()}
+                >
+                  {busy === "redeem" ? <Loader2 size={16} className="loader-launch-spinner" /> : <TicketPercent size={16} />}
+                  {signedIn ? "Redeem" : "Redeem & Login"}
+                </button>
+              </form>
+              <p className="lx-note">Only Not Activated licenses can be redeemed. Time starts at the first launch.</p>
+            </>
+          )}
+
+          {notice ? (
+            <div className={`lx-notice is-${notice.type}`} role="status">
+              {notice.type === "error" ? <AlertTriangle size={14} /> : <Check size={14} />}
+              <span>{notice.text}</span>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Right: launch + quick actions */}
+      <div className="lx-card">
+        <div className="lx-card-head">
+          <div className="lx-card-icon">
+            <Rocket size={18} />
+          </div>
+          <span className="lx-card-title">
+            <strong>Launch</strong>
+            <small>Start the loader signed in with Discord</small>
+          </span>
+          <span className={`lx-chip${hasAccess ? " is-ok" : ""}`}>{hasAccess ? "Unlocked" : "Locked"}</span>
+        </div>
+
+        <div className="lx-card-body">
+          <div className="lx-row lx-row--static">
+            <span className="lx-row-icon lx-row-avatar">
+              {ready && user && avatarUrl ? (
+                <img src={avatarUrl} alt="" referrerPolicy="no-referrer" onError={() => setAvatarFailed(true)} />
+              ) : (
+                <DiscordIcon size={16} />
+              )}
+            </span>
+            <span className="lx-row-text">
+              <strong title={ready && user ? displayName : ""}>{ready && user ? displayName : "Not signed in"}</strong>
+              <small>
+                {!ready || !user ? "Log in with Discord to launch" : hasAccess ? "Subscription active" : "No active subscription"}
+              </small>
+            </span>
+          </div>
+
+          {/* Launch works only with an active subscription (Active or redeemed license). */}
+          {ready && user && hasAccess ? (
+            <LoaderLaunchButton className="lx-btn lx-btn--primary lx-btn--block" />
+          ) : (
+            <button
+              type="button"
+              className="button lx-btn lx-btn--primary lx-btn--block"
+              disabled
+              title={ready && user ? "No active subscription. Redeem a license first." : "Log in with Discord to launch"}
+            >
+              <Rocket size={16} />
+              Launch
+            </button>
+          )}
+
+          <span className="lx-label">Quick actions</span>
+
+          <div className="lx-rows">
+            <Link className="lx-row" href={LOADER_INSTALLATION_GUIDE_HREF}>
+              <span className="lx-row-icon">
+                <Play size={15} />
+              </span>
+              <span className="lx-row-text">
+                <strong>How to launch loader</strong>
+                <small>Watch the setup video guide</small>
+              </span>
+              <ArrowRight size={15} className="lx-row-end" />
+            </Link>
+            <a className="lx-row" href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer">
+              <span className="lx-row-icon">
+                <Headphones size={15} />
+              </span>
+              <span className="lx-row-text">
+                <strong>Contact support</strong>
+                <small>Reach our team on Discord</small>
+              </span>
+              <ArrowRight size={15} className="lx-row-end" />
+            </a>
+            <button type="button" className="lx-row" onClick={() => void copySha()} disabled={!loader?.sha256}>
+              <span className="lx-row-icon">
+                <Hash size={15} />
+              </span>
+              <span className="lx-row-text">
+                <strong>{copied ? "SHA-256 copied" : "Copy SHA-256"}</strong>
+                <small className="lx-mono lx-sha-full">{loader?.sha256 || "Not available"}</small>
+              </span>
+              {copied ? <Check size={15} className="lx-row-end" /> : <Copy size={15} className="lx-row-end" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+
 function LoaderRecentChanges() {
   const [rows, setRows] = useState(null);
   const [expandedKeys, setExpandedKeys] = useState(() => new Set());
   const [canManage, setCanManage] = useState(false);
   const [deletingKey, setDeletingKey] = useState("");
   const [collapsed, toggleCollapsed] = useCollapsedCard("loader-card-collapsed:recent-changes");
+  const [limit, setLimit] = useState(RECENT_CHANGES_PAGE);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   function toggleExpanded(key) {
     setExpandedKeys((current) => {
@@ -7309,17 +8187,25 @@ function LoaderRecentChanges() {
 
   const loadRecentChanges = useCallback(() => {
     const token = getStoredAdminToken();
-    return fetch("/api/loader-recent-changes", {
+    return fetch(`/api/loader-recent-changes?limit=${limit}`, {
       cache: "no-store",
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     })
       .then((response) => (response.ok ? response.json() : { rows: [], canManage: false }))
       .then((data) => {
         setRows(Array.isArray(data?.rows) ? data.rows : []);
+        setHasMore(Boolean(data?.hasMore));
         setCanManage(Boolean(data?.canManage));
       })
-      .catch(() => setRows([]));
-  }, []);
+      .catch(() => setRows((current) => current || []))
+      .finally(() => setLoadingMore(false));
+  }, [limit]);
+
+  function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setLimit((current) => current + RECENT_CHANGES_PAGE);
+  }
 
   useEffect(() => {
     loadRecentChanges();
@@ -7368,31 +8254,44 @@ function LoaderRecentChanges() {
     });
   }
 
-  // Loading: same card shell with shimmering placeholder rows (like the loader product cards).
+  // Loading: the real header and NEWS cards with sample text shown as shimmer (lx-ghost),
+  // so the cards stay exactly in place when the data arrives.
   if (!rows) {
     return (
       <div className="loader-recent-changes loader-recent-changes--loading" aria-busy="true" aria-label="Loading recent product changes">
-        <div className="loader-recent-changes-title">
-          <ListChecks size={14} strokeWidth={2.2} aria-hidden="true" />
-          <SkeletonBlock className="loader-recent-changes-skeleton-title" />
+        <div className="lx-card-head">
+          <div className="lx-card-icon">
+            <ListChecks size={14} strokeWidth={2.2} aria-hidden="true" />
+          </div>
+          <span className="lx-card-title">
+            <strong>Recent product changes</strong>
+          </span>
+          <span className="lx-chip lx-ghost" aria-hidden="true">10+ logs</span>
         </div>
-        <div className="loader-recent-changes-scroll">
-          <table>
-            <tbody>
-              {Array.from({ length: 5 }).map((_, rowIndex) => (
-                <tr key={`recent-skeleton-${rowIndex}`}>
-                  {Array.from({ length: 6 }).map((__, cellIndex) => (
-                    <td key={`recent-skeleton-${rowIndex}-${cellIndex}`}>
-                      <SkeletonBlock
-                        className="loader-recent-changes-skeleton-line"
-                        style={{ width: `${45 + ((rowIndex * 13 + cellIndex * 17) % 45)}%` }}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="loader-news-list" aria-hidden="true">
+          {["Call of Duty [MW4]", "Fortnite Private", "Apex Legends", "Rob Run"].map((name, index) => (
+            <article className="loader-news-card is-ghost" key={`news-ghost-${index}`}>
+              <div className="loader-news-main">
+                <div className="loader-news-head">
+                  <span className="loader-news-icon lx-ghost" />
+                  <strong className="loader-news-name">
+                    <span className="lx-ghost">{name}</span>
+                  </strong>
+                  <span className="loader-news-badge lx-ghost">Update</span>
+                </div>
+                <div className="loader-news-meta">
+                  <span className="loader-news-meta-left">
+                    <span className="lx-ghost">Updated · 26884249 → 27520794</span>
+                  </span>
+                  <span className="loader-news-date lx-ghost">22:08 (19/12/2026)</span>
+                </div>
+                <div className="loader-news-footer">
+                  <span className="lx-ghost">Show details (3)</span>
+                  <ChevronRight size={13} strokeWidth={2.4} className="loader-news-chevron" />
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     );
@@ -7403,167 +8302,260 @@ function LoaderRecentChanges() {
       <CardTitleToggle collapsed={collapsed} onToggle={toggleCollapsed}>
         <ListChecks size={14} strokeWidth={2.2} aria-hidden="true" />
         <span>Recent product changes</span>
+        {rows.length ? <span className="lx-chip">{rows.length}{hasMore ? "+" : ""} logs</span> : null}
       </CardTitleToggle>
       <CollapsibleBody collapsed={collapsed}>
-      <div className="loader-recent-changes-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Status</th>
-              <th scope="col">Action</th>
-              <th scope="col">Date</th>
-              <th scope="col">Version</th>
-              <th scope="col">Changelog</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr className="loader-recent-changes-empty">
-                <td colSpan={6}>No data</td>
-              </tr>
-            ) : rows.flatMap((row) => {
-              const hasChildren = Array.isArray(row.children) && row.children.length > 0;
+        <div className="loader-news-list">
+          {rows.length === 0 ? (
+            <div className="loader-news-empty">No data</div>
+          ) : (
+            rows.map((row) => {
+              const children = Array.isArray(row.children) ? row.children : [];
+              const hasChildren = children.length > 0;
               const isExpanded = hasChildren && expandedKeys.has(row.key);
               const icon = RECENT_CHANGES_PRODUCT_ICONS[row.productSlug];
-              const parentRow = (
-                <tr key={row.key}>
-                  <td title={row.productName}>
-                    <span className="loader-recent-changes-product">
-                      {hasChildren ? (
-                        <button
-                          type="button"
-                          className="loader-recent-changes-toggle"
-                          aria-expanded={isExpanded}
-                          aria-label={isExpanded ? "Collapse changelog" : "Expand changelog"}
-                          onClick={() => toggleExpanded(row.key)}
-                        >
-                          {isExpanded ? <ChevronDown size={12} strokeWidth={2.4} /> : <ChevronRight size={12} strokeWidth={2.4} />}
-                        </button>
-                      ) : null}
+              const description = hasChildren ? "" : row.changelogSummary || row.changelogTitle || "";
+              return (
+                <article
+                  key={row.key}
+                  className={`loader-news-card is-${recentChangeTone(row)}${isExpanded ? " is-open" : ""}`}
+                >
+                  <div
+                    className={`loader-news-main${hasChildren ? " is-clickable" : ""}`}
+                    role={hasChildren ? "button" : undefined}
+                    tabIndex={hasChildren ? 0 : undefined}
+                    aria-expanded={hasChildren ? isExpanded : undefined}
+                    onClick={hasChildren ? () => toggleExpanded(row.key) : undefined}
+                    onKeyDown={
+                      hasChildren
+                        ? (event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              toggleExpanded(row.key);
+                            }
+                          }
+                        : undefined
+                    }
+                  >
+                    <div className="loader-news-head">
                       {icon ? (
                         icon.Icon ? (
-                          <icon.Icon size={14} strokeWidth={2.2} className="loader-recent-changes-icon" aria-hidden="true" />
+                          <icon.Icon size={20} strokeWidth={2.2} className="loader-news-icon" aria-hidden="true" />
                         ) : (
-                          <img src={icon.image} alt="" aria-hidden="true" className="loader-recent-changes-icon" />
+                          <img src={icon.image} alt="" aria-hidden="true" className="loader-news-icon" />
                         )
                       ) : null}
-                      <span>{row.productName}</span>
-                    </span>
-                  </td>
-                  <td className="loader-recent-changes-status-cell">
-                    {row.status ? (
-                      <span className="loader-recent-changes-status-item">
-                        <RecentChangeStatusDot status={row.status} />
-                        {row.status}
+                      <strong className="loader-news-name" title={row.productName}>{row.productName}</strong>
+                      {row.action ? <span className="loader-news-badge">{row.action}</span> : null}
+                      {canManage ? (
+                        <button
+                          type="button"
+                          className="loader-recent-changes-delete"
+                          aria-label="Delete log"
+                          title="Delete log permanently"
+                          disabled={deletingKey === row.key}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void deleteRecentChangesLog(row);
+                          }}
+                        >
+                          <Trash2 size={12} strokeWidth={2.2} />
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="loader-news-meta">
+                      <span className="loader-news-meta-left">
+                        {row.status ? (
+                          <span className="loader-recent-changes-status-item">
+                            <RecentChangeStatusDot status={row.status} />
+                            {row.status}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                        <span className="loader-news-sep" aria-hidden="true">·</span>
+                        <span className="loader-news-version">
+                          <RecentChangeVersionLabel text={row.version || "—"} />
+                        </span>
                       </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td>{row.action}</td>
-                  <td className="loader-recent-changes-date">{formatRecentChangeDateTime(row.sortAt)}</td>
-                  <td className="loader-recent-changes-version">
-                    <RecentChangeVersionLabel text={row.version || "—"} />
-                  </td>
-                  <td className="loader-recent-changes-changelog">
-                    <div className="loader-recent-changes-child-row">
-                    <span className="loader-recent-changes-child-text">
+                      <span className="loader-news-date">{formatRecentChangeDateTime(row.sortAt)}</span>
+                    </div>
+                    {description ? (
+                      <p className="loader-news-desc" title={description}>{description}</p>
+                    ) : null}
                     {hasChildren ? (
-                      (() => {
-                        const changelogCount = row.children.filter((child) => child.type === "changelog").length;
-                        if (!changelogCount) return "none";
-                        return `${changelogCount} ${changelogCount === 1 ? "changelog" : "changelogs"}`;
-                      })()
-                    ) : row.changelogTitle ? (
-                      <span title={`${row.changelogTitle}${row.changelogSummary ? ` — ${row.changelogSummary}` : ""}`}>
-                        <strong>{row.changelogTitle}</strong>
-                        {row.changelogSummary ? <span className="loader-recent-changes-summary"> — {row.changelogSummary}</span> : null}
-                      </span>
-                    ) : (
-                      "none"
-                    )}
-                    </span>
-                    {canManage ? (
-                      <button
-                        type="button"
-                        className="loader-recent-changes-delete"
-                        aria-label="Delete log"
-                        title="Delete log permanently"
-                        disabled={deletingKey === row.key}
-                        onClick={() => deleteRecentChangesLog(row)}
-                      >
-                        <Trash2 size={12} strokeWidth={2.2} />
-                      </button>
+                      <div className="loader-news-footer">
+                        <span>
+                          {isExpanded ? "Hide details" : "Show details"} ({children.length})
+                        </span>
+                        <ChevronRight size={13} strokeWidth={2.4} className="loader-news-chevron" aria-hidden="true" />
+                      </div>
                     ) : null}
-                    </div>
-                  </td>
-                </tr>
+                  </div>
+
+                  {isExpanded ? (
+                    <ul className="loader-news-thread">
+                      {children.map((child, childIndex) => {
+                        const childKey = `${row.key}-child-${childIndex}`;
+                        const label =
+                          child.type === "status"
+                            ? "Status"
+                            : child.type === "version"
+                              ? "Version"
+                              : child.type === "licenses"
+                                ? "Licenses"
+                                : "Changelog";
+                        const notes =
+                          child.type === "changelog" || !child.type
+                            ? String(child.summary || child.title || "")
+                                .split(" · ")
+                                .map((note) => note.trim())
+                                .filter(Boolean)
+                            : [];
+                        return (
+                          <li className="loader-news-entry" key={childKey}>
+                            <div className="loader-news-entry-head">
+                              <strong>{label}</strong>
+                              {child.releasedAt ? (
+                                <span className="loader-news-date">{formatRecentChangeDateTime(child.releasedAt)}</span>
+                              ) : null}
+                              {canManage && child.id ? (
+                                <button
+                                  type="button"
+                                  className="loader-recent-changes-delete"
+                                  aria-label="Delete entry"
+                                  title="Delete entry permanently"
+                                  disabled={deletingKey === childKey}
+                                  onClick={() => void deleteRecentChangesEntry(row, child, childKey)}
+                                >
+                                  <Trash2 size={12} strokeWidth={2.2} />
+                                </button>
+                              ) : null}
+                            </div>
+                            <div className="loader-news-entry-body">
+                              {child.type === "status" ? (
+                                <RecentChangeStatusPair from={child.fromStatus} to={child.toStatus} />
+                              ) : child.type === "version" ? (
+                                <RecentChangeVersionLabel
+                                  text={child.fromVersion ? `${child.fromVersion} → ${child.toVersion}` : child.toVersion}
+                                />
+                              ) : child.type === "licenses" ? (
+                                child.text
+                              ) : notes.length > 1 ? (
+                                <ul className="loader-news-notes">
+                                  {notes.map((note, noteIndex) => (
+                                    <li key={`${childKey}-note-${noteIndex}`}>{note}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <>
+                                  {child.title ? <span className="loader-news-entry-title">{child.title}</span> : null}
+                                  {child.summary && child.summary !== child.title ? <span> — {child.summary}</span> : null}
+                                </>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </article>
               );
-
-              if (!isExpanded) return [parentRow];
-
-              const childRows = row.children.map((child, childIndex) => (
-                <tr key={`${row.key}-child-${childIndex}`} className={`loader-recent-changes-child${childIndex === row.children.length - 1 ? " is-last" : ""}`}>
-                  <td colSpan={6}>
-                    <div className="loader-recent-changes-child-row">
-                    <span className="loader-recent-changes-child-text">
-                    {child.type === "status" ? (
-                      <>
-                        <strong>Status:</strong> <RecentChangeStatusPair from={child.fromStatus} to={child.toStatus} />
-                      </>
-                    ) : child.type === "licenses" ? (
-                      <>
-                        <strong>Licenses:</strong> {child.text}
-                      </>
-                    ) : child.type === "version" ? (
-                      <>
-                        <strong>Version:</strong> {child.fromVersion ? `${child.fromVersion} → ${child.toVersion}` : child.toVersion}
-                      </>
-                    ) : (
-                      <>
-                        <strong>{child.title}</strong>
-                        {child.summary ? <span className="loader-recent-changes-summary"> — {child.summary}</span> : null}
-                      </>
-                    )}
-                    {child.releasedAt ? (
-                      <span className="loader-recent-changes-date"> {formatRecentChangeDateTime(child.releasedAt)}</span>
-                    ) : null}
-                    </span>
-                    {canManage && child.id ? (
-                      <button
-                        type="button"
-                        className="loader-recent-changes-delete"
-                        aria-label="Delete entry"
-                        title="Delete entry permanently"
-                        disabled={deletingKey === `${row.key}-child-${childIndex}`}
-                        onClick={() => deleteRecentChangesEntry(row, child, `${row.key}-child-${childIndex}`)}
-                      >
-                        <Trash2 size={12} strokeWidth={2.2} />
-                      </button>
-                    ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ));
-              return [parentRow, ...childRows];
-            })}
-          </tbody>
-        </table>
-      </div>
+            })
+          )}
+        </div>
+        {rows.length > 0 ? (
+          <button
+            type="button"
+            className="loader-news-more"
+            onClick={loadMore}
+            disabled={!hasMore || loadingMore}
+          >
+            {loadingMore ? "Loading…" : hasMore ? "Load more…" : "No more changes"}
+          </button>
+        ) : null}
       </CollapsibleBody>
     </div>
   );
 }
 
-// Current status and version of every loader product, shown under the recent changes card.
+// Daily status codes from /api/loader-current-status?history=1 (same as the desktop loader's status bars).
+const STATUS_HISTORY_CODES = {
+  u: { label: "Updated", tone: "ok" },
+  m: { label: "Maintenance", tone: "warn" },
+  d: { label: "Detected", tone: "bad" },
+};
+
+function statusHistoryDay(code) {
+  return STATUS_HISTORY_CODES[code] || { label: "Other", tone: "neutral" };
+}
+
+// "19 Dec 2026" for the day `daysBack` before historyEnd (YYYY-MM-DD, the viewer's local day).
+function statusHistoryDate(historyEnd, daysBack) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(historyEnd || ""));
+  if (!match) return "";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) - daysBack, 12));
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+// "Down for 6h 21min"; nothing for no downtime or a whole day.
+function statusDowntimeText(minutes) {
+  const value = Number(minutes) || 0;
+  if (value <= 0 || value >= 24 * 60) return "";
+  const hours = Math.floor(value / 60);
+  const rest = value % 60;
+  return `Down for${hours ? ` ${hours}h` : ""}${rest ? ` ${rest}min` : ""}`;
+}
+
+function StatusHistoryBars({ row }) {
+  const [hovered, setHovered] = useState(-1);
+  const history = String(row.history || "");
+  const days = history.length;
+  if (days < 2) return null;
+
+  const down = String(row.down || "").split(",").map((value) => Number(value) || 0);
+  const hoveredDay = hovered >= 0 ? statusHistoryDay(history[hovered]) : null;
+  const hoveredDown = hovered >= 0 ? statusDowntimeText(down[hovered]) : "";
+  const tipLeft = hovered >= 0 ? Math.min(85, Math.max(15, ((hovered + 0.5) / days) * 100)) : 0;
+  const uptime = Number(row.uptime);
+
+  return (
+    <div className="loader-status-history">
+      <div className="loader-status-bars" onMouseLeave={() => setHovered(-1)}>
+        {Array.from(history).map((code, index) => (
+          <span
+            key={`${row.productSlug}-day-${index}`}
+            className={`loader-status-bar is-${statusHistoryDay(code).tone}${index === hovered ? " is-hovered" : ""}`}
+            onMouseEnter={() => setHovered(index)}
+            aria-label={`${statusHistoryDate(row.historyEnd, days - 1 - index)}: ${statusHistoryDay(code).label}`}
+          />
+        ))}
+        {hoveredDay ? (
+          <span className="loader-status-tip" style={{ left: `${tipLeft}%` }} role="tooltip">
+            <span className="loader-status-tip-date">{statusHistoryDate(row.historyEnd, days - 1 - hovered)}</span>
+            <span className={`loader-status-tip-state is-${hoveredDay.tone}`}>{hoveredDay.label}</span>
+            {hoveredDown ? <span className="loader-status-tip-date">{hoveredDown}</span> : null}
+          </span>
+        ) : null}
+      </div>
+      <div className="loader-status-history-legend">
+        <span>{days} days ago</span>
+        {Number.isFinite(uptime) ? <span className="loader-status-uptime">{uptime}% uptime</span> : null}
+        <span>Today</span>
+      </div>
+    </div>
+  );
+}
+
+// Current status, version and 30-day status history of every loader product.
 function LoaderCurrentStatus() {
   const [rows, setRows] = useState(null);
   const [collapsed, toggleCollapsed] = useCollapsedCard("loader-card-collapsed:current-status", true);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/loader-current-status", { cache: "no-store" })
+    const tz = -new Date().getTimezoneOffset(); // minutes east of UTC, so the bars follow the viewer's days
+    fetch(`/api/loader-current-status?history=1&tz=${tz}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : { rows: [] }))
       .then((data) => {
         if (!cancelled) setRows(Array.isArray(data?.rows) ? data.rows : []);
@@ -7576,31 +8568,47 @@ function LoaderCurrentStatus() {
     };
   }, []);
 
+  // Loading: the real header and status rows with sample text shown as shimmer (lx-ghost).
   if (!rows) {
     return (
       <div className="loader-recent-changes loader-current-status loader-recent-changes--loading" aria-busy="true" aria-label="Loading current status">
-        <div className="loader-recent-changes-title">
-          <ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true" />
-          <SkeletonBlock className="loader-recent-changes-skeleton-title" />
+        <div className="lx-card-head">
+          <div className="lx-card-icon">
+            <ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true" />
+          </div>
+          <span className="lx-card-title">
+            <strong>Current status</strong>
+          </span>
+          <span className="lx-chip lx-ghost" aria-hidden="true">0/6 online</span>
         </div>
-        <div className="loader-recent-changes-scroll">
-          <table>
-            <tbody>
-              {Array.from({ length: 5 }).map((_, rowIndex) => (
-                <tr key={`current-skeleton-${rowIndex}`}>
-                  {Array.from({ length: 3 }).map((__, cellIndex) => (
-                    <td key={`current-skeleton-${rowIndex}-${cellIndex}`}>
-                      <SkeletonBlock
-                        className="loader-recent-changes-skeleton-line"
-                        style={{ width: `${45 + ((rowIndex * 13 + cellIndex * 17) % 45)}%` }}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="loader-status-list" aria-hidden="true">
+          {["Fortnite Private", "Call of Duty [MW4]", "Apex Legends", "RobRun", "Permanent Spoofer", "Temporary Spoofer"].map(
+            (name, index) => (
+              <li className="loader-status-item is-neutral" key={`current-ghost-${index}`}>
+                <div className="loader-status-head">
+                  <span className="loader-news-icon lx-ghost" />
+                  <span className="loader-status-text">
+                    <strong>
+                      <span className="lx-ghost">{name}</span>
+                    </strong>
+                    <span className="loader-status-version">
+                      <span className="lx-ghost">27520794</span>
+                    </span>
+                  </span>
+                  <span className="loader-status-pill lx-ghost">Updated</span>
+                </div>
+                <div className="loader-status-history">
+                  <div className="loader-status-bars lx-ghost" />
+                  <div className="loader-status-history-legend">
+                    <span className="lx-ghost">30 days ago</span>
+                    <span className="loader-status-uptime lx-ghost">99.99% uptime</span>
+                    <span className="lx-ghost">Today</span>
+                  </div>
+                </div>
+              </li>
+            ),
+          )}
+        </ul>
       </div>
     );
   }
@@ -7610,53 +8618,44 @@ function LoaderCurrentStatus() {
       <CardTitleToggle collapsed={collapsed} onToggle={toggleCollapsed}>
         <ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true" />
         <span>Current status</span>
+        {rows.length ? (
+          <span className={`lx-chip${rows.every((row) => productStatusTone(row.status) === "ok") ? " is-ok" : ""}`}>
+            {rows.filter((row) => productStatusTone(row.status) === "ok").length}/{rows.length} online
+          </span>
+        ) : null}
       </CardTitleToggle>
       <CollapsibleBody collapsed={collapsed}>
-      <div className="loader-recent-changes-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Status</th>
-              <th scope="col">Version</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr className="loader-recent-changes-empty">
-                <td colSpan={3}>No data</td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const icon = RECENT_CHANGES_PRODUCT_ICONS[row.productSlug];
-                return (
-                  <tr key={row.productSlug}>
-                    <td title={row.productName}>
-                      <span className="loader-recent-changes-product">
-                        {icon ? (
-                          icon.Icon ? (
-                            <icon.Icon size={14} strokeWidth={2.2} className="loader-recent-changes-icon" aria-hidden="true" />
-                          ) : (
-                            <img src={icon.image} alt="" aria-hidden="true" className="loader-recent-changes-icon" />
-                          )
-                        ) : null}
-                        <span>{row.productName}</span>
-                      </span>
-                    </td>
-                    <td>
-                      <span className="loader-recent-changes-status-item">
-                        {row.status ? <RecentChangeStatusDot status={row.status} /> : null}
-                        {row.status || "—"}
-                      </span>
-                    </td>
-                    <td className="loader-recent-changes-version">{row.version || "—"}</td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+        <ul className="loader-status-list">
+          {rows.length === 0 ? (
+            <li className="loader-news-empty">No data</li>
+          ) : (
+            rows.map((row) => {
+              const icon = RECENT_CHANGES_PRODUCT_ICONS[row.productSlug];
+              const tone = productStatusTone(row.status);
+              return (
+                <li className={`loader-status-item is-${tone}`} key={row.productSlug}>
+                  <div className="loader-status-head">
+                    {icon ? (
+                      icon.Icon ? (
+                        <icon.Icon size={20} strokeWidth={2.2} className="loader-news-icon" aria-hidden="true" />
+                      ) : (
+                        <img src={icon.image} alt="" aria-hidden="true" className="loader-news-icon" />
+                      )
+                    ) : (
+                      <span className="loader-news-icon" aria-hidden="true" />
+                    )}
+                    <span className="loader-status-text">
+                      <strong title={row.productName}>{row.productName}</strong>
+                      <span className="loader-status-version" title={row.version || ""}>{row.version || "—"}</span>
+                    </span>
+                    <span className="loader-status-pill">{row.status || "Unknown"}</span>
+                  </div>
+                  <StatusHistoryBars row={row} />
+                </li>
+              );
+            })
+          )}
+        </ul>
       </CollapsibleBody>
     </div>
   );
@@ -7689,7 +8688,6 @@ const ANNOUNCEMENT_PRODUCTS = [
   { slug: "call-of-duty", name: "Call of Duty" },
   { slug: "apex-legends", name: "Apex Legends" },
   { slug: "rob-run", name: "Rob Run" },
-  { slug: "kbm-aim-assist", name: "KBM Aim Assist" },
   { slug: "permanent-spoofer", name: "Permanent Spoofer" },
   { slug: "temporary-spoofer", name: "Temporary Spoofer [UEFI]" },
 ];
@@ -8532,7 +9530,12 @@ export function LoaderPage({ brandSlug }) {
   return (
     <PageChrome active="loader" brand={brand}>
       {showSplash ? <LoaderSplash brand={brand} ready={splashReady} /> : null}
-      <SimpleHeader title="Remote Loader" subtitle="Choose product, redeem the license and start dominating lobbies!" linkText="LAUNCH PRODUCT" linkTarget=".loader-grid" backdrop={!hasSlug} brandLogo={brand?.logo || ""} brandAutoLogo={brand?.autoLogoSize !== false} />
+      <SimpleHeader
+        title="Remote Loader"
+        subtitle={hasSlug ? "Choose product, redeem the license and start dominating lobbies!" : "Redeem your license, download the loader and start dominating lobbies!"}
+        linkText={hasSlug ? "LAUNCH PRODUCT" : "DOWNLOAD LOADER"}
+        linkTarget={hasSlug ? ".loader-grid" : "#loader-download"}
+        backdrop={!hasSlug} brandLogo={brand?.logo || ""} brandAutoLogo={brand?.autoLogoSize !== false} />
       {hasSlug ? <BrandedToolbar brand={brand} /> : null}
       <LoaderContent brandSlug={brandSlug} brandName={brand?.brandName || ""} brandProductSlugs={brand?.productSlugs || null} onReady={onReady} />
     </PageChrome>

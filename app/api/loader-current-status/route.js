@@ -1,4 +1,6 @@
+import { readVersionEventStore } from "../../../lib/application-changelogs";
 import { LOADER_APP_IDS } from "../../../lib/loader-redeem";
+import { buildStatusHistory } from "../../../lib/loader-status-history";
 import { getSupabaseAdmin } from "../../../lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +33,31 @@ function displayStatus(value) {
   return status === "Undetected" || status === "Active" ? "Updated" : status;
 }
 
-export async function GET() {
+// app_id -> { history, down, uptime, historyEnd }. A product whose history cannot be read is left out.
+async function readStatusHistories(admin, applications, tzMinutes) {
+  const stores = (
+    await Promise.all(
+      applications.map((app) =>
+        readVersionEventStore(app.id, admin)
+          .then((store) => ({ app, events: store.events }))
+          .catch((error) => {
+            console.error("[loader-current-status] status history", app.app_id, error);
+            return null;
+          })
+      )
+    )
+  ).filter(Boolean);
+  const now = Date.now();
+  return new Map(
+    stores.map(({ app, events }) => [
+      app.app_id,
+      buildStatusHistory({ events, currentStatus: app.status, tzMinutes, now }),
+    ])
+  );
+}
+
+// ?history=1&tz=60 adds the 30-day status bars (tz = minutes east of UTC). Only the desktop loader needs them.
+export async function GET(request) {
   try {
     if (!hasServiceRoleKey()) {
       return Response.json({ error: "Current status requires SUPABASE_SERVICE_ROLE_KEY.", rows: [] }, { status: 503 });
@@ -40,9 +66,14 @@ export async function GET() {
     const admin = getSupabaseAdmin();
     const { data: applications, error } = await admin
       .from("applications")
-      .select("app_id, name, status, version")
+      .select("id, app_id, name, status, version")
       .in("app_id", LOADER_APP_ID_LIST);
     if (error) throw error;
+
+    const params = new URL(request.url).searchParams;
+    const tzMinutes = Math.max(-840, Math.min(840, Math.trunc(Number(params.get("tz"))) || 0));
+    const histories =
+      params.get("history") === "1" ? await readStatusHistories(admin, applications || [], tzMinutes) : new Map();
 
     const byAppId = new Map((applications || []).map((app) => [app.app_id, app]));
     const rows = PRODUCT_ORDER.flatMap(([slug, appId]) => {
@@ -54,6 +85,7 @@ export async function GET() {
           productSlug: slug,
           status: displayStatus(app.status),
           version: app.version || "",
+          ...histories.get(appId),
         },
       ];
     });

@@ -13,6 +13,12 @@ const nextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  experimental: {
+    // middleware.js also runs for /api routes, so Next buffers request bodies for it and by default cuts
+    // them at 10 MB. The loader upload (/api/admin/loader-binary) allows up to 50 MiB; leave room for the
+    // multipart envelope.
+    proxyClientMaxBodySize: "60mb",
+  },
   async headers() {
     return [
       {

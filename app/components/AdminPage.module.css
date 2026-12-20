@@ -14670,3 +14670,593 @@
 .sandboxBannerLink:hover {
   text-decoration: underline;
 }
+
+/* ---- Threat-Logs + Banned users tabs --------------------------------------
+   Cards, tables and buttons come from the shared protectionLog* / table*
+   classes; only what those two tabs add on top lives here. */
+.threatHeaderActions,
+.threatCardActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.threatHeaderActions .dangerButton,
+.threatCardActions .dangerButton,
+.threatCardActions .protectionLogBadgeFail,
+.bannedBanForm .dangerButton {
+  color: #fff;
+}
+
+/* Icon tile, colour-coded by detection type. */
+.threatTypeIcon {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.22);
+}
+
+.threatTypeIcon[data-type="analysis-tool"] {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+
+.threatTypeIcon[data-type="ntdll-hook"] {
+  color: #b7a4ee;
+  background: rgba(151, 131, 209, 0.16);
+  border-color: rgba(151, 131, 209, 0.3);
+}
+
+.threatTypeIcon[data-type="integrity"] {
+  color: #f472b6;
+  background: rgba(244, 114, 182, 0.12);
+  border-color: rgba(244, 114, 182, 0.22);
+}
+
+.threatTypeIcon[data-type="virtual-machine"] {
+  color: #8db4e2;
+  background: rgba(141, 180, 226, 0.14);
+  border-color: rgba(141, 180, 226, 0.26);
+}
+
+.threatCompactButton {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.threatDeleteButton {
+  width: 28px;
+  height: 28px;
+}
+
+/* Wrapping row: cells stretch to fill it and draw their own top/left hairlines,
+   so any number of fields lines up. */
+.threatFieldGrid {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+
+.threatFieldGrid .protectionLogCell,
+.threatFieldGrid .protectionLogCell:nth-child(n) {
+  flex: 1 1 190px;
+  margin: -1px 0 0 -1px;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.threatFieldGrid .threatFieldWide:nth-child(n) {
+  flex-basis: 100%;
+}
+
+.threatFieldText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.threatScreenshotGrid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 260px));
+}
+
+.bannedBanForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.bannedBanForm .bannedHwidInput {
+  flex-grow: 2;
+}
+
+.bannedColumns {
+  grid-template-columns:
+    minmax(180px, 1.3fr) minmax(200px, 1.6fr) minmax(120px, 0.8fr) 80px
+    minmax(140px, 0.8fr) 80px;
+  min-width: 900px;
+}
+
+.bannedUserCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bannedUserHwid {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #7a8491;
+}
+
+.bannedDetailCell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bannedTagManual {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a5b8e8;
+  background: rgba(151, 131, 209, 0.16);
+}
+
+.bannedInfo {
+  min-width: 900px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.bannedNoShots {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 12px;
+  color: #8b929c;
+}
+
+.themeLight .threatFieldGrid,
+.themeLight .threatFieldGrid .protectionLogCell,
+.themeLight .protectionLogCard .protectionLogHeader:has(.threatTypeIcon) {
+  border-color: rgba(15, 18, 22, 0.08);
+}
+
+.themeLight .threatHeaderActions .dangerButton,
+.themeLight .threatCardActions .dangerButton,
+.themeLight .threatCardActions .protectionLogBadgeFail,
+.themeLight .bannedBanForm .dangerButton {
+  border-color: #c9353b;
+  background: #d13c42;
+}
+
+.themeLight .threatHeaderActions .dangerButton:hover:not(:disabled),
+.themeLight .threatCardActions .dangerButton:hover:not(:disabled),
+.themeLight .bannedBanForm .dangerButton:hover:not(:disabled) {
+  background: #b92f35;
+}
+
+.themeLight .threatTypeIcon {
+  color: #dc2626;
+}
+
+.themeLight .threatTypeIcon[data-type="analysis-tool"],
+.themeLight .bannedColumns .accessBadgeBlocked {
+  color: #b45309;
+}
+
+.themeLight .threatTypeIcon[data-type="ntdll-hook"],
+.themeLight .bannedTagManual {
+  color: #6d57b3;
+}
+
+.themeLight .threatTypeIcon[data-type="integrity"] {
+  color: #be185d;
+}
+
+.themeLight .threatTypeIcon[data-type="virtual-machine"] {
+  color: #2f6db0;
+}
+
+.themeLight .bannedUserHwid,
+.themeLight .bannedNoShots {
+  color: #64748b;
+}
+
+.themeLight .bannedInfo .protectionLogScreenshotCount,
+.themeLight .protectionLogCard .protectionLogScreenshotCount {
+  color: #475569;
+  background: rgba(15, 18, 22, 0.08);
+}
+
+.themeLight .bannedInfo {
+  background: #f7f8fa;
+  border-bottom-color: rgba(15, 18, 22, 0.08);
+}
+
+@media (max-width: 820px) {
+  .threatHeader {
+    align-items: flex-start;
+    flex-direction: row;
+  }
+
+  .threatCardActions {
+    flex-wrap: wrap;
+  }
+
+  .bannedBanForm {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .bannedBanForm .protectionLogIgnoreInput {
+    flex: 0 0 auto;
+  }
+}
+
+/* ───────── Loader Binary Upload ───────── */
+
+.loaderUpBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.loaderUpLinkBtn {
+  height: 30px;
+  text-decoration: none;
+}
+
+/* Current loader strip */
+.loaderUpCurrent {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: var(--panel-radius);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.loaderUpField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.loaderUpField:last-child {
+  border-right: 0;
+}
+
+/* SHA-256 gets its own full-width row so the whole hash fits (no "…") */
+.loaderUpFieldFull {
+  flex: 1 1 100%;
+  border-right: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.loaderUpHashFull {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  word-break: break-all;
+}
+
+.loaderUpHashBtn.loaderUpHashFull {
+  min-width: 0;
+  text-align: left;
+}
+
+.loaderUpFieldGrow {
+  flex: 1 1 160px;
+}
+
+.loaderUpLabel {
+  color: #8b929c;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.loaderUpValue {
+  color: #f3f4f6;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loaderUpMono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 500;
+}
+
+.loaderUpMuted {
+  color: #8b929c;
+  font-weight: 500;
+}
+
+.loaderUpLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #4ade80;
+}
+
+.loaderUpLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+.loaderUpHashBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.loaderUpHashBtn svg {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.loaderUpHashBtn:hover svg {
+  opacity: 1;
+}
+
+/* Upload strip */
+.loaderUpHiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loaderUpDrop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 12px;
+  border-radius: var(--panel-radius);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  background: transparent;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.loaderUpDrop:hover,
+.loaderUpDropActive {
+  border-color: rgba(141, 180, 226, 0.5);
+  background: rgba(151, 131, 209, 0.04);
+}
+
+.loaderUpDropFilled {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.loaderUpDropIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(151, 131, 209, 0.12);
+  color: #a5b8e8;
+  flex: 0 0 auto;
+}
+
+.loaderUpDropText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.loaderUpDropText {
+  cursor: pointer;
+}
+
+button.loaderUpDropText:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.loaderUpDropText strong {
+  max-width: 100%;
+  color: #f3f4f6;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loaderUpDropText > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  color: #8b929c;
+  font-size: 11px;
+}
+
+.loaderUpDropText u {
+  color: #a8c4ed;
+  text-underline-offset: 2px;
+}
+
+.loaderUpWarn {
+  color: #fbbf24;
+}
+
+.loaderUpDropActions {
+  display: flex;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.loaderUpSpin {
+  animation: loaderUpSpin 0.9s linear infinite;
+}
+
+@keyframes loaderUpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loaderUpReadonly {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #8b929c;
+  font-size: 11.5px;
+}
+
+.themeLight .loaderUpReadonly {
+  color: #6b7280;
+}
+
+/* Messages */
+.loaderUpAlert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--panel-radius);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.loaderUpAlert > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.loaderUpAlert > svg {
+  flex: 0 0 auto;
+}
+
+.loaderUpAlertError {
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.06);
+  color: #fca5a5;
+}
+
+.loaderUpAlertSuccess {
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.06);
+  color: #86efac;
+}
+
+.loaderUpDismiss {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.loaderUpDismiss:hover {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  .loaderUpField {
+    flex: 1 1 45%;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .loaderUpDrop {
+    flex-wrap: wrap;
+  }
+
+  .loaderUpDropActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Light theme */
+.themeLight .loaderUpCurrent,
+.themeLight .loaderUpDropFilled {
+  background: #fafbfc;
+  border-color: rgba(15, 18, 22, 0.1);
+}
+
+.themeLight .loaderUpField {
+  border-color: rgba(15, 18, 22, 0.08);
+}
+
+.themeLight .loaderUpLabel,
+.themeLight .loaderUpMuted,
+.themeLight .loaderUpDropText > span {
+  color: #6b7280;
+}
+
+.themeLight .loaderUpValue,
+.themeLight .loaderUpDropText strong {
+  color: #1a1d21;
+}
+
+.themeLight .loaderUpDrop {
+  border-color: rgba(15, 18, 22, 0.18);
+}
+
+.themeLight .loaderUpDrop:hover,
+.themeLight .loaderUpDropActive {
+  border-color: rgba(117, 104, 168, 0.5);
+}
+
+.themeLight .loaderUpDropIcon {
+  color: #5b4fa0;
+}
+
+.themeLight .loaderUpDropText u {
+  color: #5b4fa0;
+}
+
+.themeLight .loaderUpLive,
+.themeLight .loaderUpAlertSuccess {
+  color: #15803d;
+}
+
+.themeLight .loaderUpAlertError {
+  color: #b91c1c;
+}
+
+.themeLight .loaderUpWarn {
+  color: #b45309;
+}
