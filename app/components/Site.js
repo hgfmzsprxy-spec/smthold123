@@ -107,7 +107,7 @@ import { LoaderDownloadModal } from "./LoaderDownloadModal";
 import { LoaderRedeemModal } from "./LoaderRedeemModal";
 import HeroStats from "./HeroStats";
 import useScrollReveal from "../hooks/useScrollReveal";
-import { getProductGuideHref, LOADER_INSTALLATION_GUIDE_HREF } from "../../lib/guide-links";
+import { getProductGuideHref, LOADER_ERRORS_GUIDE_HREF, LOADER_INSTALLATION_GUIDE_HREF } from "../../lib/guide-links";
 import { ProductCheckoutModal } from "./ProductCheckoutModal";
 import {
   clearCompletedRedeem,
@@ -124,6 +124,7 @@ import {
   checkApplicationFrozen,
   extractDiscordProfile,
 } from "../../lib/loader-redeem";
+import { rememberLoaderBrand } from "../../lib/loader-brand-cookie";
 import { triggerLocalLoaderLaunch } from "../../lib/loader-launch";
 import {
   computeSubscriptionMetrics,
@@ -8110,54 +8111,71 @@ function LoaderHubHero() {
             </span>
           </div>
 
-          {/* Launch works only with an active subscription (Active or redeemed license). */}
-          {ready && user && hasAccess ? (
-            <LoaderLaunchButton className="lx-btn lx-btn--primary lx-btn--block" />
-          ) : (
+          <Link className="lx-announce" href={LOADER_INSTALLATION_GUIDE_HREF}>
+            <Play size={15} aria-hidden="true" />
+            <strong>How to launch loader</strong>
+            <span className="lx-announce-cta">
+              Watch the guide
+              <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </Link>
+
+          {/* Fills the card down to the Launch button, so the bars end level with the last license. */}
+          <div className="lx-quick">
+            <span className="lx-label">Quick actions</span>
+            <a className="lx-quick-bar" href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer">
+              <Headphones size={15} aria-hidden="true" />
+              <strong>Contact support</strong>
+              <span className="lx-quick-end">
+                Discord
+                <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </a>
+            <Link className="lx-quick-bar" href={LOADER_ERRORS_GUIDE_HREF}>
+              <AlertTriangle size={15} aria-hidden="true" />
+              <strong>Loader errors</strong>
+              <span className="lx-quick-end">
+                Find a fix
+                <ArrowRight size={14} aria-hidden="true" />
+              </span>
+            </Link>
             <button
               type="button"
-              className="button lx-btn lx-btn--primary lx-btn--block"
-              disabled
-              title={ready && user ? "No active subscription. Redeem a license first." : "Log in with Discord to launch"}
+              className="lx-quick-bar"
+              onClick={() => void copySha()}
+              disabled={!loader?.sha256}
+              title={loader?.sha256 || undefined}
             >
-              <Rocket size={16} />
-              Launch
+              <Hash size={15} aria-hidden="true" />
+              <strong>Copy SHA-256</strong>
+              <span className="lx-quick-end">
+                {copied ? (
+                  "Copied"
+                ) : loader?.sha256 ? (
+                  <span className="lx-mono">{`${loader.sha256.slice(0, 6)}…${loader.sha256.slice(-6)}`}</span>
+                ) : (
+                  "Not available"
+                )}
+                {copied ? <Check size={14} className="lx-ok-icon" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              </span>
             </button>
-          )}
+          </div>
 
-          <span className="lx-label">Quick actions</span>
-
-          <div className="lx-rows">
-            <Link className="lx-row" href={LOADER_INSTALLATION_GUIDE_HREF}>
-              <span className="lx-row-icon">
-                <Play size={15} />
-              </span>
-              <span className="lx-row-text">
-                <strong>How to launch loader</strong>
-                <small>Watch the setup video guide</small>
-              </span>
-              <ArrowRight size={15} className="lx-row-end" />
-            </Link>
-            <a className="lx-row" href={DISCORD_INVITE_URL} target="_blank" rel="noreferrer">
-              <span className="lx-row-icon">
-                <Headphones size={15} />
-              </span>
-              <span className="lx-row-text">
-                <strong>Contact support</strong>
-                <small>Reach our team on Discord</small>
-              </span>
-              <ArrowRight size={15} className="lx-row-end" />
-            </a>
-            <button type="button" className="lx-row" onClick={() => void copySha()} disabled={!loader?.sha256}>
-              <span className="lx-row-icon">
-                <Hash size={15} />
-              </span>
-              <span className="lx-row-text">
-                <strong>{copied ? "SHA-256 copied" : "Copy SHA-256"}</strong>
-                <small className="lx-mono lx-sha-full">{loader?.sha256 || "Not available"}</small>
-              </span>
-              {copied ? <Check size={15} className="lx-row-end" /> : <Copy size={15} className="lx-row-end" />}
-            </button>
+          {/* Launch works only with an active subscription (Active or redeemed license). */}
+          <div className="lx-launch">
+            {ready && user && hasAccess ? (
+              <LoaderLaunchButton className="lx-btn lx-btn--primary lx-btn--block" />
+            ) : (
+              <button
+                type="button"
+                className="button lx-btn lx-btn--primary lx-btn--block"
+                disabled
+                title={ready && user ? "No active subscription. Redeem a license first." : "Log in with Discord to launch"}
+              >
+                <Rocket size={16} />
+                Launch
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -9545,6 +9563,30 @@ export function LoaderPage({ brandSlug }) {
 export function LoaderDetailPage({ slug: productSlug, brandSlug }) {
   const product = getLoaderProduct(productSlug);
   const { brand, loading: brandLoading } = useLoaderBrand(brandSlug);
+
+  // Keep the brand across the Discord login, then put it back in the address: a refresh of the bare
+  // product URL would redirect to the main /loader.
+  useEffect(() => {
+    if (!brandSlug) return undefined;
+    rememberLoaderBrand(brandSlug);
+
+    let cancelled = false;
+    // Resolves once Supabase has consumed ?code= from the URL.
+    void supabase.auth.getSession().then(() => {
+      if (cancelled) return;
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("code") || params.has(brandSlug)) return;
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}?${brandSlug}${window.location.hash}`,
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [brandSlug]);
+
   const [productsReady, setProductsReady] = useState(false);
   const onReady = useCallback(() => setProductsReady(true), []);
   const hasSlug = Boolean(brandSlug);

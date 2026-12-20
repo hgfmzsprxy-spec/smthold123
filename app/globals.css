@@ -13585,6 +13585,8 @@ button.loader-announcement-shot {
   padding-bottom: 12px;
 }
 
+/* With one license the Launch card is the taller one; the version bar and the license row then share
+   the extra height, so the license still ends level with the quick actions. */
 /* Active subscription: separator + the account's licenses (like the desktop loader's Account page) */
 .lx-separator {
   height: 1px;
@@ -13595,15 +13597,20 @@ button.loader-announcement-shot {
 .lx-licenses {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 0 auto;
   gap: 10px;
 }
 
-/* At most three licenses visible; more scroll inside the list only.
+.lx-meta:has(~ .lx-licenses) {
+  flex: 1 0 auto;
+}
+
+/* Up to three licenses fill the list to its bottom edge, level with the quick-action bars.
+   Four or more: three stay visible and the rest scrolls inside the list.
    Row = 38px icon + 2 × 8px padding + 2px border = 56px, gap 8px. */
 .lx-license-list {
   --lx-license-row: 56px;
-  max-height: calc(var(--lx-license-row) * 3 + 2 * 8px);
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -13611,6 +13618,8 @@ button.loader-announcement-shot {
 }
 
 .lx-license-list:has(> :nth-child(4)) {
+  flex: 0 0 auto;
+  max-height: calc(var(--lx-license-row) * 3 + 2 * 8px);
   padding-right: 6px;
 }
 
@@ -13624,7 +13633,7 @@ button.loader-announcement-shot {
 }
 
 .lx-license-list .lx-row {
-  flex-shrink: 0;
+  flex: 1 0 auto;
 }
 
 /* License rows: larger than the quick-action rows */
@@ -13882,6 +13891,127 @@ button.loader-announcement-shot {
   filter: none;
 }
 
+/* "How to launch loader": flat, one-line announcement bar above the quick actions */
+.lx-announce {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border-radius: var(--lx-radius);
+  background: rgba(var(--primary-rgb), 0.14);
+  color: #fff;
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.lx-announce:hover {
+  background: rgba(var(--primary-rgb), 0.2);
+}
+
+.lx-announce:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lx-announce > svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.lx-announce strong {
+  font-weight: 600;
+}
+
+.lx-announce-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--primary);
+}
+
+.lx-announce:hover .lx-announce-cta {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Quick actions: three flat one-line bars that share the free height of the card */
+.lx-quick {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 6px;
+}
+
+.lx-quick .lx-label {
+  margin-bottom: 4px;
+}
+
+.lx-quick-bar {
+  display: flex;
+  align-items: center;
+  flex: 1 0 38px;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--lx-radius);
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lx-quick-bar:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lx-quick-bar:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lx-quick-bar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lx-quick-bar > svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.lx-quick-bar strong {
+  font-weight: 600;
+}
+
+.lx-quick-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lx-quick-bar:hover:not(:disabled) .lx-quick-end {
+  color: #fff;
+}
+
+/* Launch button: at the bottom of its card, level with "Download Loader" */
+.lx-launch {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
 /* ---------- Rows (account, quick actions) ---------- */
 .lx-rows {
   display: flex;
@@ -13969,15 +14099,6 @@ button.loader-announcement-shot {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Full SHA-256 (64 chars): wraps instead of being cut with "…" */
-.lx-row-text small.lx-sha-full {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  word-break: break-all;
-  line-height: 1.45;
 }
 
 .lx-row-end {
