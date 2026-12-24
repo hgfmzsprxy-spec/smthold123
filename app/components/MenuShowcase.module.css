@@ -1,0 +1,1198 @@
+/* Registered as a number, so the size of the menu can change smoothly. */
+@property --menu-scale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 38;
+}
+
+.showcase {
+  position: relative;
+  margin-top: 64px;
+  perspective: 1600px;
+}
+
+/* A soft light behind the screen */
+.showcase::before {
+  content: "";
+  position: absolute;
+  inset: 6% -5% -7%;
+  background:
+    radial-gradient(48% 56% at 14% 74%, rgba(var(--primary-start-rgb), 0.34), transparent),
+    radial-gradient(48% 56% at 88% 78%, rgba(var(--primary-end-rgb), 0.24), transparent);
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.stage {
+  --x: 0;
+  --y: 0;
+  position: relative;
+  transform: rotateX(calc(var(--y) * -1.6deg)) rotateY(calc(var(--x) * 2.2deg));
+}
+
+.screen {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  background: #0d0e12;
+  container-type: inline-size;
+}
+
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.showcase [hidden] {
+  display: none;
+}
+
+.screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.snow {
+  position: absolute;
+  top: 0;
+  left: -0.55%;
+  width: 101.1%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+}
+
+img.film {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.youtube {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0c10;
+}
+
+/* Taller than the film: YouTube puts its title and logo into the bars above and below, which are cut off. */
+.youtube iframe {
+  position: absolute;
+  top: -140px;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 280px);
+  border: 0;
+  pointer-events: none;
+}
+
+.youtube span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  background: radial-gradient(circle at 50% 46%, #23253a, #0b0c10 62%);
+  transition: opacity 0.5s ease;
+}
+
+.youtube[data-clean] span {
+  opacity: 0;
+}
+
+.youtube span img {
+  width: min(260px, 40cqw);
+  height: auto;
+}
+
+/* A light that runs along a line while the film loads */
+.youtube span i {
+  width: min(180px, 30cqw);
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary-start), var(--primary-end), transparent) 0 0 / 60% 100% no-repeat
+    rgba(255, 255, 255, 0.08);
+  animation: loading 1.3s ease-in-out infinite;
+}
+
+.youtube[data-clean] span i {
+  animation: none;
+}
+
+@keyframes loading {
+  from {
+    background-position: -160% 0;
+  }
+  to {
+    background-position: 260% 0;
+  }
+}
+
+/* The aim circle of "Show FOV" and "Fill FOV" in the middle of the film */
+.fov {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--size) * 0.1cqw);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--ring);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fill) 18%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* One unit is one pixel of a 1280 pixels wide film. */
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(140cqw / 12.8);
+  height: auto;
+  fill: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Where the menu can be moved to */
+.area {
+  position: absolute;
+  inset: 26px 18px 18px;
+}
+
+.box {
+  /* The width of the menu in percent of the film, and one pixel of the real menu, which is 766 pixels wide. */
+  --menu-scale: 38;
+  --u: calc(var(--menu-scale) * 1cqw / 766);
+  transition: --menu-scale 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  position: absolute;
+  top: calc(var(--top) * 100%);
+  left: calc(var(--left) * 100%);
+  width: calc(766 * var(--u));
+  transform: translate(calc(var(--left) * -100%), calc(var(--top) * -100%));
+  pointer-events: none;
+}
+
+.box[data-large] {
+  --menu-scale: 57;
+}
+
+.box > * {
+  pointer-events: auto;
+}
+
+.box button,
+.box select,
+.box input {
+  color: inherit;
+  font: inherit;
+}
+
+.box :focus-visible {
+  outline: 2px solid #8bb4dd;
+  outline-offset: 2px;
+}
+
+.box [data-drag] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.box [data-drag]:active {
+  cursor: grabbing;
+}
+
+.toolbars {
+  container-type: inline-size;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolbar {
+  display: inline-flex;
+  align-items: center;
+  height: 31px;
+  margin-bottom: 7px;
+  border-radius: 10px;
+  background: #17181c;
+  color: #d5d6dc;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+  padding: 0 16px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toolbar button[data-drag] {
+  padding: 0 10px 0 13px;
+  color: #7d808c;
+}
+
+.toolbar .resize {
+  padding: 0 11px 0 3px;
+  color: #9da0ac;
+  transition: color 0.15s ease;
+}
+
+.toolbar .resize:hover {
+  color: #ffffff;
+}
+
+.toolbar button[aria-expanded="true"] svg {
+  color: #8bb4dd;
+}
+
+.toolbar.games {
+  gap: 2px;
+  padding: 3px;
+}
+
+.toolbar.games button {
+  gap: 7px;
+  padding: 0 9px 0 6px;
+  border-radius: 7px;
+  color: #8b8e9a;
+  font-size: 11.5px;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.toolbar.games button:hover {
+  color: #ffffff;
+}
+
+.toolbar.games button[aria-pressed="true"] {
+  background: #2b2d36;
+  color: #ffffff;
+}
+
+/* No room for every name: only the chosen game keeps its own. */
+@container (max-width: 478px) {
+  .toolbar.games button:not([aria-pressed="true"]) {
+    gap: 0;
+    padding: 0 6px;
+    font-size: 0;
+  }
+}
+
+.games img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.panel {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s 0.25s;
+}
+
+.panel[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* The menu. Sizes are those of the real one, times --u. */
+
+.menu {
+  display: grid;
+  grid-template-rows: calc(56 * var(--u)) minmax(0, 1fr);
+  grid-template-columns: calc(184 * var(--u)) minmax(0, 1fr);
+  height: calc(514 * var(--u));
+  overflow: hidden;
+  border-top: 1px solid #7f86bf;
+  border-radius: calc(8 * var(--u));
+  background: #0b0d11;
+  color: #dddee2;
+  /* Geist Medium; the 16 pixels of the menu are 12.3 pixels here, as it counts the line height. */
+  font-size: calc(12.3 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.012em;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5);
+}
+
+.menu :is(h4, p, dl, dd) {
+  margin: 0;
+}
+
+.menu h4 {
+  font-weight: 500;
+}
+
+.menu header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  padding: 0 calc(21 * var(--u)) 0 calc(20 * var(--u));
+  border-bottom: 1px solid #1e2025;
+  background: #17181c;
+}
+
+.menu header strong {
+  display: flex;
+  align-items: center;
+  margin-right: calc(12 * var(--u));
+  font-weight: 400;
+}
+
+.menu header strong img {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  margin-right: calc(8 * var(--u));
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.menu header sup {
+  margin: 0 0 calc(5 * var(--u)) calc(2 * var(--u));
+  color: #7fa3cf;
+  font-size: 0.75em;
+  line-height: 1;
+}
+
+.menu header button {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4c4e57;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.menu header button:hover {
+  color: #a9abb5;
+}
+
+.menu header button[aria-pressed="true"] {
+  color: #f0f0f3;
+}
+
+.menu header svg,
+.menu nav svg {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.menu header button[aria-pressed="true"] svg,
+.menu nav button[aria-current] svg {
+  color: #82b1e4;
+}
+
+.menu header small {
+  overflow: hidden;
+  margin-left: auto;
+  color: #474952;
+  font-size: calc(12.3 * var(--u));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu nav {
+  padding: calc(16 * var(--u)) calc(14 * var(--u));
+  border-right: 1px solid #17191e;
+  background: #121418;
+}
+
+.menu nav h4 {
+  padding-bottom: calc(5 * var(--u));
+  color: #565862;
+  font-size: calc(9.2 * var(--u));
+  text-transform: uppercase;
+}
+
+.menu nav > div + div {
+  margin-top: calc(6 * var(--u));
+}
+
+.menu nav button {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  width: 100%;
+  height: calc(36 * var(--u));
+  padding: 0 calc(11 * var(--u));
+  border: 0;
+  border-radius: calc(4 * var(--u));
+  background: none;
+  color: #50525c;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.menu nav button + button {
+  margin-top: calc(4 * var(--u));
+}
+
+.menu nav button:hover {
+  color: #a9abb5;
+}
+
+.menu nav button[aria-current] {
+  background: #1a1c22;
+  color: #e6e6ea;
+}
+
+.pageFrame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A page can be longer than the menu: it scrolls and fades out at the bottom. */
+.pageFrame::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(14 * var(--u));
+  background: linear-gradient(transparent, #0b0d11);
+  pointer-events: none;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: repeat(2, calc(272 * var(--u)));
+  align-content: start;
+  align-items: start;
+  gap: calc(9 * var(--u));
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(15 * var(--u)) calc(14 * var(--u));
+  scrollbar-width: none;
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+.page[data-wide] {
+  grid-template-columns: calc(553 * var(--u));
+}
+
+.page > div {
+  display: grid;
+  gap: calc(9 * var(--u));
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid #1c1e23;
+  border-top-color: #8b93c4;
+  border-radius: calc(5 * var(--u));
+  background: #17181c;
+}
+
+.card h4 {
+  display: flex;
+  align-items: center;
+  height: calc(38 * var(--u));
+  padding: 0 calc(11 * var(--u));
+  background: #1e1f25;
+}
+
+.card > div {
+  display: grid;
+  gap: calc(12 * var(--u));
+  padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(12 * var(--u));
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(18 * var(--u));
+  color: #4c4e57;
+}
+
+.row[data-on] {
+  color: #dddee2;
+}
+
+.row > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  height: 100%;
+  margin-right: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.row i {
+  display: grid;
+  place-items: center;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  border: 1px solid #24262d;
+  border-radius: calc(2 * var(--u));
+  background: #1e1f25;
+}
+
+.row[data-on] i {
+  border-color: #a9b6ea;
+  background: linear-gradient(90deg, #958fd3, #8bb0dd);
+  color: #15161b;
+}
+
+.row i svg {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+}
+
+.tint {
+  justify-content: space-between;
+}
+
+.vehicles {
+  display: grid;
+  gap: calc(8 * var(--u));
+}
+
+.vehicles div {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+}
+
+.vehicles img {
+  width: calc(36 * var(--u));
+  height: calc(22 * var(--u));
+  object-fit: contain;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  box-sizing: border-box;
+  height: calc(28 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 1px solid rgba(60, 140, 220, 0.47);
+  border-radius: calc(4 * var(--u));
+  background: rgba(60, 140, 220, 0.15);
+  color: #aad2f0;
+}
+
+.notice svg {
+  flex-shrink: 0;
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  color: #78b4f0;
+}
+
+.keySlot {
+  width: calc(72 * var(--u));
+}
+
+.key {
+  height: calc(26 * var(--u));
+  min-width: calc(35 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border: 0;
+  border-radius: calc(4 * var(--u));
+  background: #1e1f25;
+  cursor: pointer;
+}
+
+.key:hover {
+  background: #272932;
+}
+
+.button,
+.configList button {
+  width: 100%;
+  height: calc(28 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 0;
+  border-radius: calc(4 * var(--u));
+  background: #1e1f25;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.button:hover {
+  background: #272932;
+}
+
+.info b,
+.subscription b {
+  color: #a3a5ad;
+  font-weight: 500;
+}
+
+.menu b[data-tone="good"] {
+  color: #50c878;
+}
+
+.menu b[data-tone="bad"] {
+  color: #ff5050;
+}
+
+.menu b[data-tone="gold"] {
+  color: #ffd600;
+}
+
+.info {
+  font-size: calc(10.8 * var(--u));
+}
+
+.hint {
+  color: #7d7f88;
+  font-size: calc(9.6 * var(--u));
+  line-height: 1.3;
+}
+
+.menuKey {
+  justify-content: space-between;
+  height: calc(27 * var(--u)) !important;
+  padding-bottom: calc(10 * var(--u));
+  border-bottom: 1px solid #24262d;
+}
+
+.menuKey[data-last] {
+  height: calc(26 * var(--u)) !important;
+  padding: 0;
+  border: 0;
+}
+
+.selector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.selector span {
+  display: flex;
+  gap: calc(2 * var(--u));
+  padding: calc(2 * var(--u));
+  border: 1px solid #24262d;
+  border-radius: calc(3 * var(--u));
+  background: #1e1f25;
+}
+
+.selector button {
+  height: calc(20 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  border: 0;
+  border-radius: calc(2 * var(--u));
+  background: none;
+  color: #565862;
+  cursor: pointer;
+}
+
+.selector button:hover {
+  color: #a9abb5;
+}
+
+.selector button[aria-pressed="true"] {
+  background: #2b2d36;
+  color: #dddee2;
+}
+
+.menu .note {
+  display: grid;
+  place-items: center;
+  color: #6d7080;
+  font-style: normal;
+}
+
+.menu .note[data-kind="cpu"] {
+  color: #d9a04b;
+}
+
+.menu .note[data-kind="warning"] {
+  color: #e3b341;
+}
+
+.note svg {
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+}
+
+.choice b {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  font-weight: 500;
+}
+
+.lines {
+  display: grid;
+  gap: calc(9 * var(--u));
+  color: #8c8c91;
+}
+
+.lobby {
+  position: relative;
+  display: grid;
+  gap: calc(12 * var(--u));
+  min-height: calc(150 * var(--u));
+  align-content: start;
+}
+
+.lobbyBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: calc(12 * var(--u));
+  border-top: 1px solid #24262d;
+}
+
+.lobbyBar label {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  box-sizing: border-box;
+  width: calc(160 * var(--u));
+  height: calc(28 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  border: 1px solid #24262d;
+  border-radius: calc(4 * var(--u));
+  background: #1e1f25;
+  color: #565862;
+}
+
+.lobbyBar input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #dddee2 !important;
+}
+
+.lobbyBar input::placeholder {
+  color: #565862;
+}
+
+.lobby svg {
+  flex-shrink: 0;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.lobby table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #1b1c22;
+}
+
+.lobby :is(th, td) {
+  height: calc(22 * var(--u));
+  padding: 0 calc(7 * var(--u));
+  border: 1px solid #2a2c34;
+  font-weight: 500;
+  text-align: left;
+}
+
+.lobby :is(td, th):first-child {
+  width: calc(52 * var(--u));
+}
+
+.lobby :is(td, th):nth-child(n + 4) {
+  width: calc(48 * var(--u));
+}
+
+.lobby td button,
+.playerSettings p button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8f9be6;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.lobby td button + button {
+  margin-left: calc(8 * var(--u));
+}
+
+.lobby td button:hover,
+.playerSettings p button:hover {
+  color: #ffffff;
+}
+
+.playerSettings {
+  position: absolute;
+  top: calc(104 * var(--u));
+  left: calc(64 * var(--u));
+  display: grid;
+  gap: calc(12 * var(--u));
+  box-sizing: border-box;
+  width: calc(220 * var(--u));
+  padding: calc(12 * var(--u));
+  border: 1px solid #2f323c;
+  border-radius: calc(6 * var(--u));
+  background: #14151a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.playerSettings p {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: calc(10 * var(--u));
+  border-bottom: 1px solid #24262d;
+}
+
+.subscription {
+  display: grid;
+  gap: calc(12 * var(--u));
+}
+
+.subscription p {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding-bottom: calc(12 * var(--u));
+  border-bottom: 1px solid #24262d;
+}
+
+.subscription i {
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  background: #3c3e46;
+  font-style: normal;
+}
+
+.subscription p span span,
+.subscription dt {
+  color: #565862;
+}
+
+.subscription b {
+  display: block;
+  margin-top: calc(5 * var(--u));
+  font-size: calc(10.8 * var(--u));
+}
+
+.subscription dl {
+  display: grid;
+  gap: calc(11 * var(--u));
+}
+
+.subscription dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.configs {
+  display: grid;
+  gap: calc(4 * var(--u));
+}
+
+.configs label {
+  display: grid;
+  gap: calc(8 * var(--u));
+}
+
+.configs input {
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(32 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  border: 1px solid #24262d;
+  border-radius: calc(4 * var(--u));
+  background: #1e1f25;
+}
+
+.configs input::placeholder {
+  color: #565862;
+}
+
+.configList {
+  display: grid;
+  gap: calc(4 * var(--u));
+}
+
+.configList button {
+  background: none;
+  color: #565862;
+  text-align: left;
+}
+
+.configList button:hover {
+  color: #a9abb5;
+}
+
+.configList button[aria-pressed="true"] {
+  background: #2b2d36;
+  color: #dddee2;
+}
+
+.color {
+  position: relative;
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  border: calc(1.4 * var(--u)) solid var(--color);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color) 26%, #17181c);
+  cursor: pointer;
+}
+
+.color input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.color:focus-within {
+  outline: 2px solid #8bb4dd;
+  outline-offset: 2px;
+}
+
+.slider {
+  display: block;
+  height: calc(30 * var(--u));
+}
+
+.slider span {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+}
+
+.slider span i {
+  width: calc(4 * var(--u));
+  height: calc(4 * var(--u));
+  border-radius: 50%;
+  background: #8f9be6;
+}
+
+.slider small {
+  color: #565862;
+  font-size: 1em;
+}
+
+.slider input {
+  --knob: calc(14 * var(--u));
+  display: block;
+  width: calc(100% + var(--knob));
+  height: var(--knob);
+  margin: calc(2 * var(--u)) calc(var(--knob) / -2) 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-runnable-track {
+  height: calc(6 * var(--u));
+  margin: 0 calc(var(--knob) / 2);
+  border-radius: 1px;
+  background:
+    linear-gradient(90deg, #9c86d2, #6a86ad) 0 / calc(var(--share) * 100%) 100% no-repeat,
+    #1e1f25;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: calc(-4 * var(--u));
+  /* The track is shorter than the slider by one knob, so the knob stands right at the end of the colour. */
+  transform: translateX(calc((var(--share) * 2 - 1) * var(--knob) / 2));
+  appearance: none;
+  border-radius: 50%;
+  background: #e1e1e1;
+}
+
+.slider input::-moz-range-track {
+  height: calc(6 * var(--u));
+  background: #1e1f25;
+}
+
+.slider input::-moz-range-progress {
+  height: calc(6 * var(--u));
+  background: linear-gradient(90deg, #9c86d2, #6a86ad);
+}
+
+.slider input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background: #e1e1e1;
+}
+
+.choice {
+  display: grid;
+  gap: calc(5 * var(--u));
+}
+
+.choice span {
+  position: relative;
+  display: block;
+}
+
+.choice select {
+  width: 100%;
+  height: calc(32 * var(--u));
+  padding: 0 calc(10 * var(--u));
+  appearance: none;
+  border: 1px solid #24262d;
+  border-radius: calc(4 * var(--u));
+  background: #1e1f25;
+  cursor: pointer;
+}
+
+.choice select:hover {
+  border-color: #383b47;
+}
+
+.choice svg {
+  position: absolute;
+  top: calc(9 * var(--u));
+  right: calc(9 * var(--u));
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  color: #7f8bd0;
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .box {
+    --menu-scale: 47;
+  }
+
+  .box[data-large] {
+    --menu-scale: 68;
+  }
+
+  .area {
+    inset: 20px 12px 10px;
+  }
+
+  .toolbar {
+    height: 32px;
+    margin-bottom: 7px;
+  }
+
+  .toolbar button {
+    font-size: 12px;
+  }
+}
+
+/* Too small for the whole menu: the pages move above and the cards scroll. */
+@media (max-width: 700px) {
+  .toolbar .resize {
+    display: none;
+  }
+
+  .screen {
+    aspect-ratio: 4 / 5;
+  }
+
+  .box {
+    --u: 0.92px;
+    width: 100%;
+  }
+
+  .menu {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100cqw * 1.25 - 82px);
+  }
+
+  .menu header {
+    height: 46px;
+    gap: 12px;
+    padding: 0 12px;
+  }
+
+  .menu header small,
+  .menu nav h4 {
+    display: none;
+  }
+
+  .menu nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 10px;
+    border: 0;
+  }
+
+  .menu nav > div {
+    display: contents;
+    margin: 0 !important;
+  }
+
+  .menu nav button {
+    flex: 1 0 30%;
+    margin: 0 !important;
+  }
+
+  .page,
+  .page[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .panel,
+  .panel[data-open] {
+    transition: none;
+  }
+
+  .youtube span i {
+    animation: none;
+  }
+}

@@ -1,0 +1,227 @@
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Round picture with the online dot */
+
+.trigger,
+.preview {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: #26272c;
+  color: #e3e5ec;
+  font-size: 12px;
+  font-weight: 600;
+  object-fit: cover;
+  transition: border-color 0.2s ease;
+}
+
+.preview .picture {
+  background: #26272c var(--first-avatar, none) center / cover;
+}
+
+.preview .picture::before {
+  content: var(--first-initials, "");
+}
+
+.trigger:hover .picture,
+.trigger[aria-expanded="true"] .picture {
+  border-color: var(--primary-end);
+}
+
+.online {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #121212;
+  border-radius: 50%;
+  background: #4fdc8c;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 20px);
+  right: 0;
+  z-index: 60;
+  width: 288px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 19px;
+  background: linear-gradient(165deg, #232327, #18181a 58%);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  transform-origin: calc(100% - 20px) 0;
+  animation: drop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Bridges the gap to the picture, so the menu stays open on the way down. */
+.menu::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 21px;
+}
+
+/* Profile card on top */
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px 10px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+  color: #ffffff;
+  transition: background-color 0.2s ease;
+}
+
+.person:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.person > span:not(.avatar) {
+  flex: 1;
+  min-width: 0;
+}
+
+.person strong,
+.person small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person strong {
+  font-size: 14.5px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.person small {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12.5px;
+}
+
+.person > svg {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.65);
+  transition: transform 0.2s ease;
+}
+
+.person:hover > svg {
+  transform: translateX(2px);
+}
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  background: #26272c;
+  color: #e3e5ec;
+  font-size: 13.5px;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+/* Links */
+
+.menu ul {
+  margin: 0;
+  padding: 7px 0;
+  border-bottom: 1px solid transparent;
+  background: linear-gradient(rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.11)) 50% 100% / calc(100% - 22px) 1px no-repeat;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgba(255, 255, 255, 0.84);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.item svg {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.56);
+  transition: color 0.18s ease;
+}
+
+.item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.item:hover svg,
+.item[aria-current] svg {
+  color: var(--primary-end);
+}
+
+.item[aria-current] {
+  color: #ffffff;
+}
+
+.signOut {
+  margin-top: 7px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.trigger:focus-visible,
+.person:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}

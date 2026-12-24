@@ -7,7 +7,6 @@ export const revealSelector = [
   ".fade-up",
   ".game-banner-card",
   ".best-product-card",
-  ".why-choose-card",
   ".purchase-item",
   ".hero-stat-item",
   ".package-card",
@@ -116,6 +115,8 @@ export default function useScrollReveal() {
 
     const failsafe = window.setTimeout(() => {
       document.querySelectorAll(revealSelector).forEach((node) => {
+        // Still below the screen: waits for the scroll, however late it comes.
+        if (node.hasAttribute("data-reveal-late") && node.getBoundingClientRect().top > window.innerHeight) return;
         if (!node.classList.contains("is-visible")) {
           node.classList.add("reveal-instant", "is-visible");
         }

@@ -15,7 +15,7 @@ const NEXT_PRODUCTS = [
   { id: "apex-legends", label: "Apex Legends", image: "/images/guide-icons/apex-legends.png" },
   { id: "controller-emulator", label: "Controller Emulator", image: "/images/guide-icons/xbox.png" },
   { id: "permanent-spoofer", label: "Permanent Spoofer", image: "/images/guide-icons/motherboard.png" },
-  { id: "temporary-spoofer", label: "Temporary Spoofer [UEFI]", image: "/images/guide-icons/motherboard.png" },
+  { id: "temporary-spoofer", label: "Temporary Spoofer", image: "/images/guide-icons/motherboard.png" },
 ];
 
 function GuideContinueFooter({ label, children, continueRef }) {

@@ -1,0 +1,84 @@
+/*
+ * The pictures are wider than the banner, for the ends beside it: 60 of 1400 pixels on each side.
+ * The bottom edge of the banner lies at 104 of their 260 rows.
+ */
+.lights {
+  --reveal-y: 20px;
+  position: absolute;
+  top: 100%;
+  left: -4.6875%;
+  z-index: 1;
+  width: 109.375%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lights picture {
+  display: block;
+}
+
+.lights img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-40%);
+}
+
+/* The colours lie on top of the first layer and take turns being off. Bulbs with a filament do not switch hard. */
+.lights picture + picture {
+  position: absolute;
+  inset: 0;
+  animation: blink 5.6s linear infinite;
+}
+
+.lights picture:nth-child(3) {
+  animation-delay: -4.2s;
+}
+
+.lights picture:nth-child(4) {
+  animation-delay: -2.8s;
+}
+
+.lights picture:nth-child(5) {
+  animation-delay: -1.4s;
+}
+
+@keyframes blink {
+  0%,
+  66% {
+    opacity: 1;
+  }
+  69% {
+    opacity: 0.22;
+  }
+  72%,
+  91% {
+    opacity: 0;
+  }
+  94% {
+    opacity: 0.7;
+  }
+  97%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The string for phones: 20 of 440 pixels on each side, the edge at 84 of 190 rows. */
+@media (max-width: 767px) {
+  .lights {
+    left: -5%;
+    width: 110%;
+  }
+
+  .lights img {
+    transform: translateY(-44.21%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lights picture + picture {
+    animation: none;
+  }
+}

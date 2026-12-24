@@ -42,7 +42,7 @@
 }
 
 .hero .dotField {
-  top: calc(var(--site-announce-height, 36px) + 108px);
+  top: 108px;
   right: 6%;
   bottom: 14%;
   left: 6%;
@@ -100,6 +100,10 @@
 
 .hero h1 span {
   color: var(--primary);
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .hero p,
@@ -259,6 +263,10 @@
   align-items: center;
   gap: 7px;
   color: var(--primary);
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -338,6 +346,7 @@
   height: 34px;
   border-radius: 10px;
   color: var(--primary);
+  --icon-paint: var(--brand-paint);
   background: var(--primary-soft);
 }
 
@@ -453,6 +462,7 @@
 .tierIntro svg {
   margin-top: 2px;
   color: var(--primary);
+  --icon-paint: var(--brand-paint);
 }
 
 .tierIntro strong,
@@ -509,7 +519,7 @@
   min-height: 32px;
   padding: 8px 16px;
   box-sizing: border-box;
-  background: #919dda;
+  background: var(--primary-gradient);
   color: #fff;
   font-weight: 200;
   font-size: 11px;
@@ -604,6 +614,10 @@
 
 .addonTop strong {
   color: var(--primary);
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-size: 15px;
 }
 
@@ -657,7 +671,7 @@
   }
 
   .hero .dotField {
-    top: calc(var(--site-announce-height, 36px) + 72px);
+    top: 72px;
   }
 
   .hero h1,

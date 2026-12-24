@@ -1639,7 +1639,7 @@ function PanelLoginGate({
     <main className={`${styles.page}${theme === "light" ? ` ${styles.themeLight}` : ""}`}>
       <div className={styles.loginGate}>
         <header className={styles.loginGateHero}>
-          <img className={styles.loginGateLogo} src="/images/phantom.png" alt="phantom-cheats.com" />
+          <img className={styles.loginGateLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
           <h1 className={styles.loginGateBrand}>{brand}</h1>
           <p className={styles.loginGateDesc}>{description}</p>
         </header>
@@ -4434,8 +4434,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
           {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
         <a href="/" className={styles.adminTopbarBrand}>
-          <img src="/images/phantom.png" alt="phantom-cheats.com" />
-          <span>phantom-cheats.com</span>
+          <img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
         </a>
         <div
           ref={searchWrapRef}
@@ -4996,7 +4995,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
               {view === "welcome" ? (
                 <section className={styles.welcomeHub}>
                   <div className={styles.welcomeHero}>
-                    <img className={styles.welcomeLogo} src="/images/phantom.png" alt="phantom-cheats.com" />
+                    <img className={styles.welcomeLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
                     <h1 className={styles.welcomeTitle}>Reseller Panel</h1>
                     <p className={styles.welcomeSubtitle}>
                       Manage your assigned applications and generate licenses for your customers.
@@ -7878,8 +7877,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
             ? { label: storeCheckoutProduct.variantLabel, price: storeCheckoutProduct.priceLabel }
             : null
         }
-        showEmail={false}
-        showCoupon={false}
         showPaymentMethod
         initialPaymentMethod={storeCheckoutPreferredMethod}
         theme={theme}
@@ -7915,8 +7912,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
               }
             : null
         }
-        showEmail={false}
-        showCoupon={false}
         showPaymentMethod={false}
         onCheckout={handleDepositCheckout}
       />

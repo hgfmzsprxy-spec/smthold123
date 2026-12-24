@@ -59,7 +59,7 @@ export default function GuideTempSpooferSection({
         <span className={styles.guideArticleKicker}>Products Launch</span>
         <div className={styles.guideProductTitleRow}>
           <img className={styles.guideProductTitleIcon} src="/images/guide-icons/motherboard.png" alt="" width={36} height={36} />
-          <h1 className={styles.guideArticleTitle}>Temporary Spoofer [UEFI]</h1>
+          <h1 className={styles.guideArticleTitle}>Temporary Spoofer</h1>
         </div>
         <p className={styles.guideArticleLead}>
           Step-by-step guide for the Temporary (EAC / BattlEye) HWID Spoofer and Cleaner.

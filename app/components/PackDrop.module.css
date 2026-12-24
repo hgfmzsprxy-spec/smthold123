@@ -1,0 +1,476 @@
+/* Above everything, the cookie notice included: it comes back once the packs are closed. */
+.overlay {
+  --w: min(26vw, 38vh, 420px);
+  --gap: calc(var(--w) * 0.11);
+  --tint: 74, 104, 176;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  overflow: hidden;
+  outline: none;
+  background: rgba(6, 7, 13, 0.86);
+  backdrop-filter: blur(16px);
+  animation: fadeIn 0.5s ease both;
+}
+
+.overlay[data-rarity="common"] {
+  --tint: 74, 160, 178;
+}
+
+.overlay[data-rarity="rare"] {
+  --tint: 74, 104, 230;
+}
+
+.overlay[data-rarity="epic"] {
+  --tint: 134, 76, 236;
+}
+
+.overlay[data-rarity="legendary"] {
+  --tint: 232, 150, 50;
+}
+
+/* Back from Discord: the same packs are already on the screen, see html[data-pack-return] in globals.css. */
+:global(html[data-pack-return]) .overlay[data-phase="pick"],
+:global(html[data-pack-return]) .overlay[data-phase="pick"] .pack {
+  animation: none;
+}
+
+.tint {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 62% at 50% 46%, rgba(var(--tint), 0.26), rgba(var(--tint), 0) 100%);
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.packs {
+  display: flex;
+  gap: var(--gap);
+}
+
+.pack {
+  --lift: 0px;
+  --scale: 1;
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 848 / 1192;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  cursor: pointer;
+  transform: translate3d(0, var(--lift), 0) scale(var(--scale));
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease,
+    filter 0.45s ease;
+  animation: arrive 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 90ms + 80ms) backwards;
+}
+
+.pack:disabled {
+  cursor: default;
+}
+
+.pack:hover,
+.pack:focus-visible {
+  --lift: -10px;
+  filter: drop-shadow(0 0 22px rgba(150, 185, 255, 0.42));
+}
+
+.packs[data-has-pick] .pack:not([data-selected]) {
+  opacity: 0.5;
+}
+
+.packs[data-has-pick] .pack[data-selected] {
+  --lift: -14px;
+  --scale: 1.04;
+  filter: drop-shadow(0 0 26px rgba(150, 190, 255, 0.6));
+}
+
+/* The chosen pack slides to the middle, the other two leave. */
+.overlay:not([data-phase="pick"]) .pack:not([data-selected]) {
+  --scale: 0.86;
+  opacity: 0;
+}
+
+.overlay:not([data-phase="pick"]) .pack[data-selected] {
+  --scale: 1.08;
+  transform: translate3d(calc((1 - var(--i)) * (var(--w) + var(--gap))), 0, 0) scale(var(--scale));
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.overlay[data-phase="charge"] .pack[data-selected] .foil {
+  animation: shake 1.25s ease-in 0.2s both;
+}
+
+.pocket,
+.strip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.34) 48%, rgba(190, 215, 255, 0.12) 54%, transparent 62%) 130% 0 / 260% 100% no-repeat;
+  -webkit-mask: var(--image) center / 100% 100% no-repeat;
+  mask: var(--image) center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition:
+    background-position 0.9s ease,
+    opacity 0.3s ease;
+}
+
+.pack:hover .sheen,
+.pack:focus-visible .sheen {
+  background-position: -40% 0;
+  opacity: 1;
+}
+
+/* A spark runs along the dashed line where the pack tears. */
+.track {
+  position: absolute;
+  top: 12.2%;
+  left: 3%;
+  right: 3%;
+  height: 0;
+}
+
+.spark {
+  position: absolute;
+  top: -19px;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  margin-left: -19px;
+  fill: #ffffff;
+  filter: drop-shadow(0 0 6px rgba(170, 205, 255, 0.95));
+  animation: run 3.6s ease-in-out calc(var(--i) * 0.45s + 1s) infinite backwards;
+}
+
+.overlay[data-phase="charge"] .pack[data-selected] .spark {
+  animation: run 0.62s linear infinite;
+}
+
+.overlay[data-phase="tear"] .pack[data-selected] .strip {
+  animation: ripOff 0.75s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+
+.overlay[data-phase="card"] .strip,
+.overlay[data-phase="tear"] .track,
+.overlay[data-phase="tear"] .sheen,
+.overlay[data-phase="card"] .track,
+.overlay[data-phase="card"] .sheen {
+  opacity: 0;
+}
+
+/* Light spilling out of the opened pack. */
+.foil::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  width: 190%;
+  aspect-ratio: 1.5;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(var(--tint), 0.7) 26%, rgba(var(--tint), 0) 72%);
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay[data-phase="tear"] .pack[data-selected] .foil::before {
+  animation: burst 0.62s ease-out both;
+}
+
+.overlay[data-phase="card"] .pack[data-selected] {
+  animation: none;
+}
+
+.overlay[data-phase="card"] .pack[data-selected] .pocket {
+  animation: fallAway 0.75s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+
+/* Above the rays of the card. The fade must not stay in effect afterwards, or the code could not blur what is behind it. */
+.caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  height: 146px;
+  text-align: center;
+  animation: fadeIn 0.6s ease 0.35s backwards;
+}
+
+/* Some air between the card and the code, less on low screens. The card itself does not move. */
+.overlay[data-phase="card"] .caption {
+  top: clamp(6px, 5vh - 22px, 26px);
+}
+
+.caption h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.caption p {
+  margin: 0;
+  color: #b9bdcc;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.caption .error {
+  color: #ff9a9a;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #eaf1ff;
+  color: #12141c;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.action:disabled {
+  background: #eaf1ff;
+  cursor: default;
+  opacity: 0.7;
+  transform: none;
+}
+
+/* Reads as plain text, works as a button. */
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #a4a8b8;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.skip:hover {
+  color: #ffffff;
+}
+
+/* The prize itself on plain glass: the background behind it is blurred, the code is not. */
+.code {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: clamp(50px, 8vh, 62px);
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  color: #ffffff;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.code:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.code strong {
+  padding: 0 26px;
+  font-size: clamp(18px, 2.7vh, 22px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.code i {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 58px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.code i[data-copied] {
+  color: rgb(120, 236, 172);
+}
+
+.action:focus-visible,
+.skip:focus-visible,
+.code:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.close {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #a9adbb;
+  cursor: pointer;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.close:hover {
+  color: #ffffff;
+}
+
+.close:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 60px, 0) scale(0.92);
+  }
+}
+
+@keyframes run {
+  0% {
+    left: 0;
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1) rotate(10deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(0.8) rotate(50deg);
+  }
+  62%,
+  100% {
+    left: 100%;
+    opacity: 0;
+    transform: scale(0.3) rotate(90deg);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-2px) rotate(-0.4deg);
+  }
+  28% {
+    transform: translateX(3px) rotate(0.6deg);
+  }
+  40% {
+    transform: translateX(-4px) rotate(-0.9deg);
+  }
+  52% {
+    transform: translateX(5px) rotate(1.1deg);
+  }
+  64% {
+    transform: translateX(-6px) rotate(-1.4deg);
+  }
+  76% {
+    transform: translateX(6px) rotate(1.6deg) scale(1.02);
+  }
+  88% {
+    transform: translateX(-6px) rotate(-1.6deg) scale(1.04);
+  }
+}
+
+@keyframes ripOff {
+  30% {
+    transform: translate(3%, -2%) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(46%, -34%) rotate(38deg);
+    opacity: 0;
+  }
+}
+
+@keyframes burst {
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+@keyframes fallAway {
+  to {
+    transform: translateY(70%) rotate(-4deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay *,
+  .foil::before {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

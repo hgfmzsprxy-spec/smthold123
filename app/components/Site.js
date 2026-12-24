@@ -34,24 +34,19 @@ import {
   Download,
   Eye,
   EyeOff,
-  FileText,
   Fingerprint,
   Gamepad2,
   Hash,
   HardDrive,
   Headphones,
-  HelpCircle,
-  House,
   KeyRound,
   Layers,
   ListChecks,
   Lock,
-  LogIn,
   LogOut,
   MapPin,
   MapPinOff,
   Maximize2,
-  Menu,
   Minimize2,
   Minus,
   Monitor,
@@ -61,7 +56,6 @@ import {
   ShieldX,
   ShoppingCart,
   Snowflake,
-  Sparkles,
   ExternalLink,
   Megaphone,
   Pencil,
@@ -75,7 +69,6 @@ import {
   Info,
   Search,
   Star,
-  Store,
   Tags,
   TicketPercent,
   Trash2,
@@ -100,15 +93,32 @@ import {
   temporarySpooferFeatures,
 } from "../../lib/product-features";
 import siteData from "../data/site-data.json";
+import Advantages from "./Advantages";
+import { artwork } from "./BestSellersShowcase";
 import { ProductPaymentMethods } from "./ProductPaymentMethods";
 import { PurchaseCountryFlag } from "./PurchaseCountryFlag";
 import { SkeletonBlock, LoaderCardSkeleton } from "./Skeleton";
 import { LoaderDownloadModal } from "./LoaderDownloadModal";
 import { LoaderRedeemModal } from "./LoaderRedeemModal";
 import HeroStats from "./HeroStats";
+import ProductFeatures, { ProductFeaturesHeading } from "./ProductFeatures";
+import HeroLights from "./HeroLights";
+import HeroShot from "./HeroShot";
+import { PermanentSpooferOverview, TemporarySpooferOverview } from "./SpooferOverview";
+import BioSocialRail from "./BioSocialRail";
+import SnowCap from "./SnowCap";
+import Snowfall from "./Snowfall";
+import PackDrop from "./PackDrop";
+import TopBar from "./TopBar";
+import ProductMainImage from "./ProductMainImage";
+import ProductShelf from "./ProductShelf";
+import { CALL_OF_DUTY_SHOWCASE_ID, FORTNITE_SHOWCASE_URL } from "../../lib/showcase-videos";
+import MenuShowcase from "./MenuShowcase";
+import { DmcaNote } from "./ShelfNote";
+import SiteFooter from "./SiteFooter";
 import useScrollReveal from "../hooks/useScrollReveal";
 import { getProductGuideHref, LOADER_ERRORS_GUIDE_HREF, LOADER_INSTALLATION_GUIDE_HREF } from "../../lib/guide-links";
-import { ProductCheckoutModal } from "./ProductCheckoutModal";
+import CheckoutDialog from "./CheckoutDialog";
 import {
   clearCompletedRedeem,
   loadCompletedRedeem,
@@ -138,32 +148,17 @@ import { DISCORD_INVITE_URL } from "../../lib/discord";
 import { loaderGuideChapters } from "../../lib/loader-guide-chapters";
 import { LOGIN_GUEST_FAQ_ITEMS, LOGIN_LOGGED_IN_FAQ_ITEMS } from "../../lib/login-faq";
 import {
-  CHECKOUT_EMAIL_KEY,
+  persistCheckoutEmail,
   hasKomerzaProduct,
   isKomerzaConfigured,
   KOMERZA_COUPON_MAX_LENGTH,
-  readCheckoutCoupon,
   readCheckoutEmail,
   startKomerzaCheckout,
+  persistCheckoutCoupon,
   validateKomerzaCoupon,
 } from "../../lib/komerza";
+import { readDefaultCoupon } from "../../lib/pack-discount";
 import { useAuthUser, useIsClient } from "../../lib/use-auth-user";
-
-const navItems = [
-  { href: "/", label: "Home", key: "home", icon: House },
-  { href: "/loader", label: "Loader", key: "loader", icon: Monitor },
-  { href: "/reviews", label: "Reviews", key: "reviews", icon: Star },
-];
-
-const navOtherItems = [
-  { href: "/guide", label: "Instructions", key: "guide", icon: ListChecks, tone: "guide" },
-  { href: "/ai-support", label: "AI-Support", key: "ai-support", icon: Sparkles, tone: "ai" },
-  { href: "/resell-program", label: "Resell program", key: "resell-panel", icon: Store, tone: "resell" },
-  { href: "/bio", label: "Bio", key: "bio", icon: User, tone: "bio" },
-  { href: "/terms", label: "Terms", key: "terms", icon: FileText, tone: "terms" },
-];
-
-const navOtherActiveKeys = new Set(navOtherItems.map((item) => item.key));
 
 const modeColors = ["#E5990D", "#0886EB", "#12AD81", "#252525"];
 const modeDotColors = ["#22c55e", "#22c55e", "#ef4444", "#ef4444"];
@@ -176,7 +171,7 @@ const homeGameProducts = [
     name: "HWID Spoofer",
     price: "14.99 USD",
     oldPrice: "24.99 USD",
-    image: "/images/perm-spoofer.png",
+    image: "/images/boxes-hd/perm-spoofer.webp",
     tags: ["# Best"],
   },
 ];
@@ -209,25 +204,8 @@ function money(value) {
   return Number(value || 0).toFixed(2);
 }
 
-function scrollTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
 const CART_STORAGE_KEY = "phantom-cheats.com-cart";
 const CART_EVENT = "phantom-cheats.com-cart-change";
-
-function CartBasketIcon({ size = 19 }) {
-  return (
-    <svg className="cart-basket-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M7.1 8.3h11.74c1.45 0 2.5 1.38 2.1 2.78l-.98 3.46a3.7 3.7 0 0 1-3.56 2.69H9.76a3.7 3.7 0 0 1-3.61-2.89L4.2 5.7H2.95a1.05 1.05 0 0 1 0-2.1h1.73c.73 0 1.37.5 1.54 1.21l.88 3.49Z"
-      />
-      <path fill="rgba(255,255,255,.82)" d="M9.3 20.42a1.72 1.72 0 1 0 0-3.44 1.72 1.72 0 0 0 0 3.44Zm7.74 0a1.72 1.72 0 1 0 0-3.44 1.72 1.72 0 0 0 0 3.44Z" />
-      <path fill="rgba(255,255,255,.32)" d="M8.03 10.25h10.44l-.62 2.2H8.55l-.52-2.2Z" />
-    </svg>
-  );
-}
 
 function priceParts(price = "") {
   const parts = String(price).trim().split(/\s+/);
@@ -478,87 +456,33 @@ function buildBrandColorVars(color) {
     "--primary-dark": `rgb(${dark[0]}, ${dark[1]}, ${dark[2]})`,
     "--primary-soft": `rgba(${r}, ${g}, ${b}, 0.2)`,
     "--primary-start": `rgb(${r}, ${g}, ${b})`,
+    "--primary-start-rgb": `${r}, ${g}, ${b}`,
+    "--primary-end-rgb": `${light[0]}, ${light[1]}, ${light[2]}`,
+    "--brand-paint": "currentColor",
     "--primary-end": `rgb(${light[0]}, ${light[1]}, ${light[2]})`,
     "--primary-gradient": `linear-gradient(135deg, rgb(${r}, ${g}, ${b}) 0%, rgb(${light[0]}, ${light[1]}, ${light[2]}) 100%)`,
     "--loader-brand-color": `rgb(${r}, ${g}, ${b})`,
   };
 }
 
-function DismissableAnnounceBar({ storageKey, className, href, children, onDismiss }) {
-  const [dismissed, setDismissed] = useState(false);
-
-  useLayoutEffect(() => {
-    try { if (localStorage.getItem(storageKey) === "1") setDismissed(true); } catch {}
-  }, [storageKey]);
-
-  if (dismissed) return null;
-
-  function dismiss(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    try { localStorage.setItem(storageKey, "1"); } catch {}
-    setDismissed(true);
-    onDismiss?.();
-  }
-
-  const Tag = href ? "a" : "div";
-  const tagProps = href ? { href, className: `site-announce-bar ${className || ""}`.trim() } : { className: `site-announce-bar ${className || ""}`.trim() };
-
-  return (
-    <Tag {...tagProps} role="status">
-      {children}
-      <button className="site-announce-close" onClick={dismiss} aria-label="Dismiss">
-        <X size={12} />
-      </button>
-    </Tag>
-  );
-}
-
 export function PageChrome({ active, children, brand }) {
   useScrollReveal();
 
-  const [visibleCount, setVisibleCount] = useState(2);
-  useLayoutEffect(() => {
-    let count = 0;
-    try { if (localStorage.getItem("ann-compat") !== "1") count++; } catch {}
-    try { if (localStorage.getItem("ann-robrun") !== "1") count++; } catch {}
-    setVisibleCount(count);
-  }, []);
-
-  const brandVars = brand
-    ? { ...buildBrandColorVars(brand.color), "--site-announce-height": "0px" }
-    : visibleCount === 0
-    ? { "--site-announce-height": "0px" }
-    : visibleCount === 1
-    ? { "--site-announce-height": "26px" }
-    : null;
+  const brandVars = brand ? buildBrandColorVars(brand.color) : null;
 
   return (
     <div
       className={`site-shell${brand ? " site-shell--branded" : ""}`}
       style={brandVars || undefined}
     >
-      {brand ? null : (
-        <div suppressHydrationWarning>
-          <DismissableAnnounceBar storageKey="ann-compat" className="site-announce-bar--compat" onDismiss={() => setVisibleCount((c) => Math.max(0, c - 1))}>
-            <img src="/images/guide-icons/fortnite.png" alt="Fortnite" className="site-announce-icon" />
-            <img src="/images/guide-icons/apex-legends.png" alt="Apex Legends" className="site-announce-icon" />
-            <img src="/images/guide-icons/call-of-duty.png" alt="Call of Duty" className="site-announce-icon" />
-            <img src="/images/guide-icons/rob-run.png" alt="Rob Run" className="site-announce-icon" />
-            <span>ALL CHEATS ARE COMPATIBLE WITH THE LATEST VERSION OF WINDOWS 11 26H2</span>
-          </DismissableAnnounceBar>
-          <DismissableAnnounceBar storageKey="ann-robrun" className="site-announce-bar--link" href="/product/rob-run" onDismiss={() => setVisibleCount((c) => Math.max(0, c - 1))}>
-            <img src="/images/guide-icons/rob-run.png" alt="Rob Run" className="site-announce-icon" />
-            <span>ROB RUN <strong>2.99$</strong> EXTERNAL CHEAT JUST RELEASED!</span>
-            <strong className="site-announce-cta">PURCHASE NOW!</strong>
-          </DismissableAnnounceBar>
-        </div>
-      )}
       <HeroBackdrop />
       {brand ? <div className="branded-grid-bg" aria-hidden="true" /> : null}
       <Navbar active={active} brand={brand} />
       {children}
-      {brand ? null : <Footer />}
+      {brand ? null : <SiteFooter />}
+      {brand ? null : <BioSocialRail />}
+      {brand ? null : <Snowfall />}
+      {brand ? null : <PackDrop />}
       <CustomScrollbar />
     </div>
   );
@@ -594,10 +518,10 @@ function DiscordIcon({ size = 15 }) {
   );
 }
 
-function Brand({ compact = false, brand }) {
+function Brand({ brand }) {
   if (brand) {
     return (
-      <span className={`brand-link brand-link--static ${compact ? "brand-link--compact" : ""}`}>
+      <span className="brand-link brand-link--static">
         <span className="brand-logo">
           {brand.logo ? (
             <img src={brand.logo} alt={brand.brandName || "Brand"} />
@@ -610,11 +534,14 @@ function Brand({ compact = false, brand }) {
     );
   }
   return (
-    <Link className={`brand-link ${compact ? "brand-link--compact" : ""}`} href="/">
-      <span className="brand-logo">
-        <img src="/images/phantom.png" alt="phantom-cheats.com" />
-      </span>
-      <span className="brand-name">phantom-cheats.com</span>
+    <Link className="brand-link" href="/">
+      <img
+        className="brand-banner"
+        src="/images/phantom-cheats-header.png"
+        alt="phantom-cheats.com"
+        width={1440}
+        height={198}
+      />
     </Link>
   );
 }
@@ -828,204 +755,12 @@ function SiteResponseMonitor({ preview = false, portalRef = null }) {
   );
 }
 
-function NavOtherMenu({ active, onNavigate }) {
-  const isActive = navOtherActiveKeys.has(active);
-
-  return (
-    <li className="nav-other-wrap">
-      <div className="nav-other-anchor">
-        <button
-          type="button"
-          className={`nav-item nav-other-trigger ${isActive ? "active" : ""}`}
-          aria-haspopup="menu"
-          aria-expanded="false"
-        >
-          <ChevronDown className="nav-icon nav-other-chevron" size={16} strokeWidth={2.2} aria-hidden="true" />
-          <span>Other</span>
-        </button>
-        <div className="nav-other-menu" role="menu" aria-label="Other links">
-          <div className="nav-other-menu-panel">
-            {navOtherItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  className={`nav-other-link ${active === item.key ? "active" : ""}`}
-                  role="menuitem"
-                  onClick={onNavigate}
-                >
-                  <span className={`nav-other-link-icon nav-other-link-icon--${item.tone}`} aria-hidden="true">
-                    <Icon size={14} strokeWidth={2.15} />
-                  </span>
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-}
-
+/** Reseller-branded pages have their own toolbar instead. */
 function Navbar({ active, brand }) {
-  const [open, setOpen] = useState(false);
   const [cartItems] = useCartItems();
-  const cartCount = cartTotalQuantity(cartItems);
-  const { user } = useAuthUser();
-  const isClient = useIsClient();
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-  };
-
-  const getDiscordAvatar = () => {
-    if (!user) return null;
-    const avatar = user.user_metadata?.avatar_url;
-    if (avatar) return avatar;
-    return null;
-  };
-
-  const getDiscordUsername = () => {
-    if (!user) return null;
-    return user.user_metadata?.full_name || user.user_metadata?.name || user.email;
-  };
-
   if (brand) return null;
 
-  return (
-    <nav className={`navbar${brand ? " navbar--branded" : ""}`}>
-      <div className="container nav-inner">
-        <div className="nav-head">
-          <Brand brand={brand} />
-          <button
-            className={`burger ${open ? "is-open" : ""}`}
-            type="button"
-            aria-label="Menu"
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-        </div>
-        <div className={`nav-content ${open ? "is-open" : ""}`}>
-          <ul className="nav-list">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <li key={item.key}>
-                  <Link className={`nav-item ${active === item.key ? "active" : ""}`} href={item.href}>
-                    <Icon className="nav-icon" size={16} strokeWidth={2.2} />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-            <NavOtherMenu active={active} onNavigate={() => setOpen(false)} />
-            <li className="nav-cart-wrap">
-              <Link className={`nav-cart ${active === "cart" ? "active" : ""}`} href="/cart" aria-label={`Cart with ${cartCount} products`}>
-                <CartBasketIcon size={24} />
-                {cartCount > 0 ? <span>{cartCount}</span> : null}
-              </Link>
-            </li>
-            {!isClient ? (
-              <li className="nav-auth-placeholder" aria-hidden="true" />
-            ) : user ? (
-              <li className="nav-user-wrap">
-                <div className="nav-user">
-                  {getDiscordAvatar() ? (
-                    <img
-                      src={getDiscordAvatar()}
-                      alt="User Avatar"
-                      className="nav-user-avatar"
-                    />
-                  ) : (
-                    <div className="nav-user-avatar-placeholder" />
-                  )}
-                  <span className="nav-user-name">{getDiscordUsername()}</span>
-                  <button
-                    className="nav-logout"
-                    onClick={handleLogout}
-                    title="Logout"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </li>
-            ) : (
-              <li className="nav-shop-wrap">
-                <Link className={`button button-secondary nav-shop ${active === "login" ? "active" : ""}`} href="/login">
-                  Login
-                  <LogIn size={16} strokeWidth={2.4} />
-                </Link>
-              </li>
-            )}
-          </ul>
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="footer">
-      <div className="container">
-        <div className="footer-line" data-reveal />
-        <div className="footer-top">
-          <div className="footer-copy" data-reveal-group data-reveal-base="80">
-            <div className="footer-brand-line" data-reveal>
-              <Brand compact />
-            </div>
-            <div className="footer-contact-card" data-reveal>
-              <span>
-                <small>CONTACT US AT</small>
-                <strong>admin@phantom-cheats.com</strong>
-              </span>
-              <a className="footer-contact-action" href={DISCORD_INVITE_URL} aria-label="Contact support on Discord">
-                <ArrowRight size={21} strokeWidth={3.2} />
-              </a>
-            </div>
-            <div className="footer-text" data-reveal>
-              <p>
-                <strong>EN</strong> - Skip the hassle, spoof your hardware, and get back in-game within minutes. With our advanced solution, you're always one step ahead.
-              </p>
-            </div>
-          </div>
-          <a className="discord-card" href={DISCORD_INVITE_URL} data-reveal>
-            <img src="/images/discord-community-banner.png" alt="" />
-            <span>
-              Join Our
-              <strong>Community</strong>
-            </span>
-          </a>
-        </div>
-        <div className="footer-bottom">
-          <div className="footer-links">
-            <Link href="/pomoc#regulamin">Terms</Link>
-            <Link href="/resell-program">Reseller program</Link>
-            <Link href="/pomoc#polityka-prywatnosci">Refunds & Privacy Policy</Link>
-            <a className="powered-by" href="https://phantom-cheats.com">
-              <span className="powered-by-icon">
-                <img src="/images/phantom.png" alt="" />
-              </span>
-              <span>
-                <small>Powered by</small>
-                phantom-cheats.com
-              </span>
-            </a>
-          </div>
-        </div>
-        <button className="scroll-top" type="button" onClick={scrollTop}>
-          Back to top <CircleArrowUp size={18} />
-        </button>
-      </div>
-    </footer>
-  );
+  return <TopBar active={active} cartCount={cartTotalQuantity(cartItems)} />;
 }
 
 function HeaderStatus() {
@@ -1073,22 +808,33 @@ function HomeHero() {
   return (
     <header className="home-hero">
       <div className="container">
-        <div className="hero-banner" data-reveal data-reveal-group data-reveal-base="140">
-          <div data-reveal>
-            <h1>phantom-cheats.com</h1>
-            <h2>Elevate your gameplay with cheats!</h2>
+        <div className="hero-banner-frame">
+          <div className="hero-banner" data-reveal data-reveal-group data-reveal-base="140">
+            <HeroShot />
+            <div data-reveal>
+              <h1>phantom-cheats.com</h1>
+              <h2>No resold bullsh*t</h2>
+            </div>
+            <p data-reveal>
+              Every product is <em>private</em> and <em>built right here</em> by our{" "}
+              <br />
+              developer team! We <em>care</em> about our customers.
+            </p>
+            <div className="hero-banner-actions" data-reveal>
+              <button className="button button-secondary hero-banner-button" type="button" onClick={scrollToProducts}>
+                Shop now
+                <FilledCartIcon size={18} />
+              </button>
+              <a className="button button-primary-soft hero-banner-button hero-discord-button" href={DISCORD_INVITE_URL}>
+                Join Discord
+                <DiscordIcon size={15} />
+              </a>
+            </div>
           </div>
-          <p data-reveal>Top Provider of Undetected Premium Game Cheats - Instant Delivery &amp; 24/7 Support</p>
-          <div className="hero-banner-actions" data-reveal>
-            <button className="button button-secondary hero-banner-button" type="button" onClick={scrollToProducts}>
-              Shop now
-              <FilledCartIcon size={18} />
-            </button>
-            <a className="button button-primary-soft hero-banner-button hero-discord-button" href={DISCORD_INVITE_URL}>
-              Join Discord
-              <DiscordIcon size={15} />
-            </a>
-          </div>
+          <span className="hero-banner-snow" data-reveal>
+            <SnowCap variant="corner" />
+          </span>
+          <HeroLights />
         </div>
       </div>
     </header>
@@ -1155,7 +901,7 @@ const bestSellerProducts = [
     name: "Fortnite Private",
     price: "5.99 USD",
     oldPrice: "7.99 USD",
-    image: "/images/fortnite.png",
+    image: "/images/boxes-hd/fortnite.webp",
     tags: ["UNDETECTED"],
   },
   {
@@ -1163,7 +909,7 @@ const bestSellerProducts = [
     name: "Rob Run External",
     price: "2.99 USD",
     oldPrice: "5.99 USD",
-    image: "/images/rob-run.png",
+    image: "/images/boxes-hd/rob-run.webp",
     tags: ["ONLY 2.99$", "NEW"],
   },
   {
@@ -1171,7 +917,7 @@ const bestSellerProducts = [
     name: "Call of Duty",
     price: "4.99 USD",
     oldPrice: "9.99 USD",
-    image: "/images/cod.png",
+    image: "/images/boxes-hd/cod.webp",
     tags: ["UNDETECTED"],
   },
   {
@@ -1179,7 +925,7 @@ const bestSellerProducts = [
     name: "Apex Legends",
     price: "4.99 USD",
     oldPrice: "9.99 USD",
-    image: "/images/apex-legends.png",
+    image: "/images/boxes-hd/apex-legends.webp",
     tags: ["UNDETECTED"],
   },
   {
@@ -1187,49 +933,16 @@ const bestSellerProducts = [
     name: "Permanent Spoofer",
     price: "14.99 USD",
     oldPrice: "24.99 USD",
-    image: "/images/perm-spoofer.png",
+    image: "/images/boxes-hd/perm-spoofer.webp",
     tags: ["BEST SELLER"],
   },
   {
     slug: "temporary-spoofer",
-    name: "Temporary Spoofer [UEFI]",
+    name: "Temporary Spoofer",
     price: "4.99 USD",
     oldPrice: "9.99 USD",
-    image: "/images/temp-spoofer.png",
+    image: "/images/boxes-hd/temp-spoofer.webp",
     tags: ["NEW"],
-  },
-];
-
-const whyChooseUsBenefits = [
-  {
-    icon: Zap,
-    title: "Instant Delivery",
-    description: "Your license key is sent to your email immediately after checkout.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "HWID Unban Experts",
-    description: "It helps you unban yourself from your favorite games in a moment.",
-  },
-  {
-    icon: Headphones,
-    title: "24/7 Live Support",
-    description: "Our team is available around the clock on Discord when you need help.",
-  },
-  {
-    icon: Lock,
-    title: "Secure Checkout",
-    description: "Encrypted payments through trusted providers with buyer protection.",
-  },
-  {
-    icon: RefreshCw,
-    title: "Regular Updates",
-    description: "Products are maintained and updated for the latest game patches.",
-  },
-  {
-    icon: Star,
-    title: "Proven Track Record",
-    description: "Trusted by thousands of customers with verified reviews.",
   },
 ];
 
@@ -1239,11 +952,11 @@ const RECENT_PURCHASE_MIN_INTERVAL_MS = 30 * 60 * 1000;
 const RECENT_PURCHASE_MAX_INTERVAL_MS = 300 * 60 * 1000;
 
 const recentPurchaseProducts = [
-  { slug: "fortnite-private", name: "Fortnite Private", image: "/images/fortnite.png" },
-  { slug: "call-of-duty", name: "Call of Duty", image: "/images/cod.png" },
-  { slug: "apex-legends", name: "Apex Legends", image: "/images/apex-legends.png" },
-  { slug: "permanent-spoofer", name: "Permanent Spoofer", image: "/images/perm-spoofer.png" },
-  { slug: "temporary-spoofer", name: "Temporary Spoofer [UEFI]", image: "/images/temp-spoofer.png" },
+  { slug: "fortnite-private", name: "Fortnite Private", image: "/images/boxes-hd/fortnite.webp" },
+  { slug: "call-of-duty", name: "Call of Duty", image: "/images/boxes-hd/cod.webp" },
+  { slug: "apex-legends", name: "Apex Legends", image: "/images/boxes-hd/apex-legends.webp" },
+  { slug: "permanent-spoofer", name: "Permanent Spoofer", image: "/images/boxes-hd/perm-spoofer.webp" },
+  { slug: "temporary-spoofer", name: "Temporary Spoofer", image: "/images/boxes-hd/temp-spoofer.webp" },
 ];
 
 const recentPurchaseCountries = [
@@ -1427,8 +1140,17 @@ function useRecentPurchases() {
   return purchases;
 }
 
+/** The "Check" button on this card opens the list of supported Windows versions. */
+const operatingSystemRequirement = {
+  label: "Operating System",
+  value: "Windows 10 & 11",
+  icon: Monitor,
+  href: "/windows",
+  hrefLabel: "See supported Windows versions",
+};
+
 const fortniteRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Anti-Cheat", value: "Easy Anti-Cheat", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
@@ -1437,7 +1159,7 @@ const fortniteRequirements = [
 ];
 
 const hwidSpooferRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Motherboards", value: "98,71% Supported", icon: Cpu },
   { label: "Tournament Ready", value: "Yes", icon: Trophy },
   { label: "Spoofer Type", value: "Permanent", icon: Fingerprint },
@@ -1446,7 +1168,7 @@ const hwidSpooferRequirements = [
 ];
 
 const temporarySpooferRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Motherboards", value: "All Supported", icon: Cpu },
   { label: "Tournament Ready", value: "Yes", icon: Trophy },
   { label: "Spoofer Type", value: "Temporary", icon: Fingerprint },
@@ -1455,7 +1177,7 @@ const temporarySpooferRequirements = [
 ];
 
 const kbmAimAssistRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Input", value: "Mouse & Keyboard", icon: Gamepad2 },
   { label: "Output", value: "Virtual Xbox 360 Pad", icon: Gamepad2 },
@@ -1464,7 +1186,7 @@ const kbmAimAssistRequirements = [
 ];
 
 const apexLegendsRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Anti-Cheat", value: "EA Javelin Anticheat", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
@@ -1473,7 +1195,7 @@ const apexLegendsRequirements = [
 ];
 
 const callOfDutyRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Anti-Cheat", value: "Ricochet", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
@@ -1482,7 +1204,7 @@ const callOfDutyRequirements = [
 ];
 
 const robRunRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Anti-Cheat", value: "Easy Anti-Cheat", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
@@ -1497,9 +1219,8 @@ const hwidSpooferPlanComparisonRows = [
   { label: "Reliable customer support", oneTime: true, lifetime: true },
   { key: "smbios_fixer", label: "SMBIOS & Manufacturer Fixer", oneTime: false, lifetime: true },
   { label: "Basic Spoofing", oneTime: true, lifetime: true },
-  { key: "disk_spoofer", label: "Disk spoofer included", oneTime: false, lifetime: true },
-  { label: "TPM 2.0 Spoofing", oneTime: true, lifetime: true },
-  { key: "tpm_bypass", label: "TPM 2.0 Bypass", oneTime: false, lifetime: true },
+  { key: "disk_spoofer", label: "Disk(s) Spoofing", oneTime: false, lifetime: true },
+  { key: "tpm_spoofing", label: "TPM 2.0 Spoofing", oneTime: false, lifetime: true },
 ];
 
 const hwidSpooferModuleInfoCards = [
@@ -1523,8 +1244,8 @@ const hwidSpooferModuleInfoCards = [
     key: "tpm_spoofing",
     title: "TPM 2.0 Spoofing",
     body: [
-      "Trusted Platform Module 2.0 (TPM) is an add-on only. It is not required for any game, since our HWID Spoofer supports TPM spoofing.",
-      "Bypass is definitely a quick and convenient option, especially for regular cheaters.",
+      "TPM 2.0 spoofing is only recommended for some games, mainly Valorant and Call of Duty.",
+      "For Fortnite, it is only recommended for tournaments.",
     ],
   },
 ];
@@ -1532,13 +1253,7 @@ const hwidSpooferModuleInfoCards = [
 const hwidSpooferPlanInfoCopy = {
   smbios_fixer: hwidSpooferModuleInfoCards[0],
   disk_spoofer: hwidSpooferModuleInfoCards[1],
-  tpm_bypass: {
-    title: "TPM 2.0 Bypass",
-    body: [
-      "Trusted Platform Module 2.0 (TPM) is an add-on only. It is not required for any game, since our HWID Spoofer supports TPM spoofing.",
-      "Bypass is definitely a quick and convenient option, especially for regular cheaters.",
-    ],
-  },
+  tpm_spoofing: hwidSpooferModuleInfoCards[2],
 };
 
 const hwidSpooferGames = [
@@ -1569,7 +1284,7 @@ const hwidSpooferGames = [
   "Team Fortress 2",
   "ARK: Survival Ascended",
   "Dead by Daylight",
-  "Sea of Thieve",
+  "Sea of Thieves",
   "Lost Ark",
   "Enlisted",
   "WOT & WOW",
@@ -1622,7 +1337,7 @@ const hwidSpooferMotherboards = [
 const hwidSpooferAsusMotherboards = new Set(["ASUS", "AORUS", "ROG", "TUF Gaming", "ProArt"]);
 const hwidSpooferLenovoDellMotherboards = new Set(["Lenovo", "Dell"]);
 
-const hwidSpooferUnsupportedGames = new Set(["Arena Breakout Infinite", "Delta Force"]);
+const hwidSpooferUnsupportedGames = new Set(["Battlefield"]);
 
 function checkHwidSpooferCompatibility(game, motherboard) {
   if (motherboard === "Samsung") {
@@ -1666,13 +1381,26 @@ function filterHwidSpooferOptions(options, query) {
   return options.filter((option) => option.toLowerCase().includes(normalized)).slice(0, 8);
 }
 
+// For the list of games on the product page. Samsung boards work with no game at all, so they do not count here.
+const hwidSpooferGameStatuses = hwidSpooferGames
+  .map((name) => {
+    const boards = hwidSpooferMotherboards.filter((board) => board !== "Samsung");
+    const working = boards.filter((board) => checkHwidSpooferCompatibility(name, board).supported).length;
+    const partly = working ? "some" : "no";
+    return { name, status: working === boards.length ? "yes" : partly };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+// The Temporary Spoofer is for the same games, but these work on no motherboard.
+const temporarySpooferUnsupportedGames = new Set(["Battlefield", "Valorant"]);
+const temporarySpooferGameStatuses = hwidSpooferGameStatuses.map(({ name }) => ({
+  name,
+  status: temporarySpooferUnsupportedGames.has(name) ? "no" : "yes",
+}));
+
 const hwidSpooferUnsupportedEntries = [
   {
-    label: "Arena Breakout Infinite",
-    description: "Unsupported on all motherboards.",
-  },
-  {
-    label: "Delta Force",
+    label: "Battlefield",
     description: "Unsupported on all motherboards.",
   },
   {
@@ -1744,7 +1472,7 @@ const checkoutProducts = [
     name: "Permanent Spoofer",
     shortName: "Permanent",
     price: "14.99 USD",
-    image: "/images/perm-spoofer.png",
+    image: "/images/boxes-hd/perm-spoofer.webp",
     description:
       "A permanent HWID spoofer with fast setup, stable protection, and instant delivery after purchase.",
     variants: [
@@ -1761,10 +1489,10 @@ const checkoutProducts = [
   },
   {
     slug: "temporary-spoofer",
-    name: "Temporary Spoofer [UEFI]",
+    name: "Temporary Spoofer",
     shortName: "Temporary",
     price: "4.99 USD",
-    image: "/images/temp-spoofer.png",
+    image: "/images/boxes-hd/temp-spoofer.webp",
     description:
       "A temporary HWID spoofer for quick sessions, fast setup, and instant delivery after purchase.",
     variants: [
@@ -1774,13 +1502,10 @@ const checkoutProducts = [
       { label: "90 Days License", price: "99.99 USD" },
     ],
     secondaryImages: [
-      { src: "/images/secondary-images/temp1.png", alt: "Temporary Spoofer | 1" },
-      { src: "/images/secondary-images/temp2.png", alt: "Temporary Spoofer | 2" },
-      {
-        src: "/images/secondary-images/temp3.png",
-        alt: "Temporary Spoofer | Full Spoofing Process",
-        video: "https://cdn.discordapp.com/attachments/1538380252676489368/1570556306761453689/1112_1.mp4?ex=6b07580b&is=6b06068b&hm=26f4be9dbbda25b43376ba399d2b0f25b049f3502412a3da396cea1beb6be83d&",
-      },
+      { src: "/images/secondary-images/temp-spoofer1.webp", alt: "Temporary Spoofer | 1" },
+      { src: "/images/secondary-images/temp-spoofer2.webp", alt: "Temporary Spoofer | 2" },
+      { src: "/images/secondary-images/temp-spoofer3.webp", alt: "Temporary Spoofer | 3" },
+      { src: "/images/secondary-images/temp-spoofer4.webp", alt: "Temporary Spoofer | 4", lightboxOnly: true },
     ],
     requirements: temporarySpooferRequirements,
     features: temporarySpooferFeatures,
@@ -1790,7 +1515,7 @@ const checkoutProducts = [
     name: "Call of Duty",
     shortName: "Call of Duty",
     price: "4.99 USD",
-    image: "/images/cod.png",
+    image: "/images/boxes-hd/cod.webp",
     description:
       "A stable Call of Duty product with fast setup, instant access, and the phantom-cheats.com product panel.",
     variants: [
@@ -1802,13 +1527,13 @@ const checkoutProducts = [
     requirements: callOfDutyRequirements,
     features: callOfDutyFeatures,
     secondaryImages: [
-      { src: "/images/secondary-images/cod1.png", alt: "Menu | Aimbot" },
-      { src: "/images/secondary-images/cod2.png", alt: "Menu | Visuals" },
-      { src: "/images/secondary-images/cod3.png", alt: "Menu | Visuals" },
-      { src: "/images/secondary-images/cod4.png", alt: "Menu | Radar", lightboxOnly: true },
-      { src: "/images/secondary-images/cod5.png", alt: "Menu | Lobby Data", lightboxOnly: true },
-      { src: "/images/secondary-images/cod6.png", alt: "Menu | Misc", lightboxOnly: true },
-      { src: "/images/secondary-images/cod7.png", alt: "Menu | Configs", lightboxOnly: true },
+      { src: "/images/secondary-images/call-of-duty1.webp", alt: "Call of Duty 1" },
+      { src: "/images/secondary-images/call-of-duty2.webp", alt: "Call of Duty 2" },
+      { src: "/images/secondary-images/call-of-duty3.webp", alt: "Call of Duty 3" },
+      { src: "/images/secondary-images/call-of-duty4.webp", alt: "Call of Duty 4", lightboxOnly: true },
+      { src: "/images/secondary-images/call-of-duty5.webp", alt: "Call of Duty 5", lightboxOnly: true },
+      { src: "/images/secondary-images/call-of-duty6.webp", alt: "Call of Duty 6", lightboxOnly: true },
+      { src: "/images/secondary-images/call-of-duty7.webp", alt: "Call of Duty 7", lightboxOnly: true },
     ],
   },
   {
@@ -1816,7 +1541,7 @@ const checkoutProducts = [
     name: "Apex Legends",
     shortName: "Apex Legends",
     price: "4.99 USD",
-    image: "/images/apex-legends.png",
+    image: "/images/boxes-hd/apex-legends.webp",
     description:
       "A stable Apex Legends product with fast setup, instant access, and the phantom-cheats.com product panel.",
     variants: [
@@ -1843,7 +1568,7 @@ const checkoutProducts = [
     name: "Fortnite Private",
     shortName: "Private",
     price: "5.99 USD",
-    image: "/images/fortnite.png",
+    image: "/images/boxes-hd/fortnite.webp",
     description:
       "A private Fortnite product with smooth setup, clean visuals, and instant delivery after purchase.",
     variants: [
@@ -1855,10 +1580,12 @@ const checkoutProducts = [
     requirements: fortniteRequirements,
     features: fortniteFeatures,
     secondaryImages: [
-      { src: "/images/secondary-images/fortnite1.png", alt: "Fortnite Menu" },
-      { src: "/images/secondary-images/fortnite2.png", alt: "Fortnite Aimbot" },
-      { src: "/images/secondary-images/fortnite3.png", alt: "Fortnite ESP" },
-      { src: "/images/secondary-images/fortnite4.png", alt: "Fortnite Visuals", lightboxOnly: true },
+      { src: "/images/secondary-images/fortnite1.png", alt: "Fortnite 1" },
+      { src: "/images/secondary-images/fortnite2.png", alt: "Fortnite 2" },
+      { src: "/images/secondary-images/fortnite3.png", alt: "Fortnite 3" },
+      { src: "/images/secondary-images/fortnite4.png", alt: "Fortnite 4", lightboxOnly: true },
+      { src: "/images/secondary-images/fortnite5.webp", alt: "Fortnite 5", lightboxOnly: true },
+      { src: "/images/secondary-images/fortnite6.webp", alt: "Fortnite 6", lightboxOnly: true },
     ],
   },
   {
@@ -1866,9 +1593,9 @@ const checkoutProducts = [
     name: "Rob Run External",
     shortName: "Rob Run",
     price: "2.99 USD",
-    image: "/images/rob-run.png",
+    image: "/images/boxes-hd/rob-run.webp",
     description:
-      "External cheat for Rob Run with aimbot, full ESP, warnings, and config system in one panel.",
+      "External cheat for Rob Run with aimbot, full ESP, radar, warnings, loot, and vehicle ESP in one panel.",
     variants: [
       { label: "1 Day License", price: "2.99 USD" },
       { label: "7 Days License", price: "7.99 USD" },
@@ -1886,7 +1613,7 @@ const checkoutProducts = [
 ];
 
 const productRequirements = [
-  { label: "Operating System", value: "Windows 10 & 11", icon: Monitor },
+  operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
   { label: "Anti-Cheat", value: "Denuvo", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
@@ -1898,7 +1625,7 @@ const loaderProducts = [
   {
     slug: "fortnite-private",
     name: "Fortnite Private",
-    image: "/images/fortnite.png",
+    image: "/images/boxes-hd/fortnite.webp",
     featurePreviewCount: 3,
     version: "v2.5.1",
     updated: "24.06.2026",
@@ -1917,12 +1644,12 @@ const loaderProducts = [
   {
     slug: "rob-run",
     name: "Rob Run External",
-    image: "/images/rob-run.png",
+    image: "/images/boxes-hd/rob-run.webp",
     featurePreviewCount: 3,
     version: "v1.0.0",
     updated: "20.11.2026",
     compatibility: "Windows 10/11",
-    description: "External cheat for Rob Run with aimbot, full ESP, warnings, and config system in one panel.",
+    description: "External cheat for Rob Run with aimbot, full ESP, radar, warnings, loot, and vehicle ESP in one panel.",
     note: "Launch Rob Run before starting the loader and stay in the lobby before injecting.",
     subscription: "Redeem your Rob Run key to unlock loader access and sync the latest build.",
     steps: [
@@ -1931,12 +1658,12 @@ const loaderProducts = [
       "Start Rob Run, stay in the lobby, then return to the loader.",
       "Press Launch and wait for the in-game ready confirmation.",
     ],
-    modules: ["Aimbot", "ESP", "Warnings", "Crosshair", "Configs", "World ESP", "Vehicle State", "V-Sync"],
+    modules: ["Aimbot", "ESP", "Radar", "Warnings", "World ESP", "Vehicles", "Traces", "Configs"],
   },
   {
     slug: "apex-legends",
     name: "Apex Legends",
-    image: "/images/apex-legends.png",
+    image: "/images/boxes-hd/apex-legends.webp",
     featurePreviewCount: 3,
     version: "v1.2.0",
     updated: "15.07.2026",
@@ -1955,7 +1682,7 @@ const loaderProducts = [
   {
     slug: "permanent-spoofer",
     name: "Permanent Spoofer",
-    image: "/images/perm-spoofer.png",
+    image: "/images/boxes-hd/perm-spoofer.webp",
     featurePreviewCount: 2,
     version: "v3.1.0",
     updated: "28.06.2026",
@@ -1973,8 +1700,8 @@ const loaderProducts = [
   },
   {
     slug: "temporary-spoofer",
-    name: "Temporary Spoofer [UEFI]",
-    image: "/images/temp-spoofer.png",
+    name: "Temporary Spoofer",
+    image: "/images/boxes-hd/temp-spoofer.webp",
     featurePreviewCount: 2,
     version: "v1.4.2",
     updated: "15.07.2026",
@@ -1993,12 +1720,12 @@ const loaderProducts = [
   {
     slug: "call-of-duty",
     name: "Call of Duty",
-    image: "/images/cod.png",
+    image: "/images/boxes-hd/cod.webp",
     featurePreviewCount: 3,
     version: "v1.0.0",
     updated: "20.07.2026",
     compatibility: "Windows 10/11",
-    description: "Stable Call of Duty build with humanized aimbot, full visuals, radar, and lobby data in one panel.",
+    description: "Stable Call of Duty build with aimbot prediction, full visuals, radar, and lobby data in one panel.",
     note: "Launch Call of Duty in borderless or windowed mode and stay in the lobby before injecting.",
     subscription: "Redeem your Call of Duty key to unlock the loader subscription and sync the latest package.",
     steps: [
@@ -2174,11 +1901,11 @@ const fortniteLoaderFeatures = [
   },
   {
     title: "Aimbot",
-    items: ["Aimbot", "Humanization", "Aim prediction", "Customization", "Weapon configuration"],
+    items: ["Aimbot", "Target line", "FOV arrows", "Weapon configuration", "Crosshair"],
   },
   {
     title: "Visuals",
-    items: ["ESP", "Visuals Checks", "Sliders config", "Display options", "Other"],
+    items: ["ESP", "Labels", "Display options", "Radar", "WebRadar"],
   },
 ];
 
@@ -2216,7 +1943,7 @@ const callOfDutyLoaderFeatures = [
   },
   {
     title: "Aimbot",
-    items: ["Enable Aimbot", "Humanized Aim", "FOV", "Smooth", "Bone Selection", "Prediction"],
+    items: ["Enable Aimbot", "Target Line", "FOV", "Smooth", "Bone Selection", "Prediction"],
   },
   {
     title: "Visuals",
@@ -2275,7 +2002,7 @@ const temporarySpooferLoaderFeatures = [
   },
   {
     title: "Cleaner Support",
-    items: ["Rust", "FiveM", "Valorant", "Apex Legends", "Escape From Tarkov"],
+    items: ["Rust", "FiveM", "Apex Legends", "Escape From Tarkov"],
   },
 ];
 
@@ -2391,52 +2118,6 @@ function splitPriceLabel(price = "") {
   return [parts.slice(0, -1).join(" "), parts[parts.length - 1]];
 }
 
-function BestSellerCard({ product }) {
-  const [priceAmount, priceCurrency] = splitPriceLabel(product.price);
-  const [oldPriceAmount, oldPriceCurrency] = splitPriceLabel(product.oldPrice);
-  const href = productHref(product);
-
-  return (
-    <article className="best-product-card">
-      <h3>{product.name}</h3>
-      <Link className="best-product-visual" href={href}>
-        <img src={product.image || "/images/best-seller-product.png"} alt={product.name} />
-        <div className="best-product-tags">
-          {product.tags.map((tag) => (
-            <span key={`${product.name}-${tag}`}>
-              {tag.startsWith("ONLY") ? <TicketPercent size={14} /> : <Hash size={14} />}
-              {tag}
-            </span>
-          ))}
-        </div>
-      </Link>
-      <div className="best-product-bottom">
-        <Link className="button button-secondary best-product-buy" href={href}>
-          Buy now <CircleArrowUp size={18} />
-        </Link>
-        <div className="best-product-price">
-          <span className="best-product-price-lines">
-            {product.oldPrice ? (
-              <small className="best-product-old-price">
-                <span>{oldPriceAmount}</span>
-                <span>{oldPriceCurrency}</span>
-              </small>
-            ) : null}
-            <span className="best-product-price-row">
-              <span className="best-product-price-label">From</span>
-              <strong>{priceAmount}</strong>
-              <span className="best-product-price-currency">{priceCurrency}</span>
-            </span>
-          </span>
-          <span className="best-product-coin" aria-hidden="true">
-            <img src="/images/icon_pln.png" alt="" />
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function BestSellersSection() {
   return (
     <section className="section best-sellers-section" id="home-products" data-reveal-group data-reveal-base="70">
@@ -2447,40 +2128,12 @@ function BestSellersSection() {
             Browse Our Products
           </h2>
         </div>
-        <div className="best-products-grid" data-reveal-group data-reveal-base="130">
-          {bestSellerProducts.map((product) => (
-            <BestSellerCard product={product} key={product.name} />
-          ))}
+        <ProductShelf products={bestSellerProducts} />
+        {/* A group of its own, so it does not wait for all the product cards. */}
+        <div data-reveal-group data-reveal-base="70">
+          <DmcaNote />
         </div>
-      </div>
-    </section>
-  );
-}
-function WhyChooseUsSection() {
-  return (
-    <section className="section why-choose-section" data-reveal-group data-reveal-base="70">
-      <div className="container">
-        <div className="why-choose-head" data-reveal>
-          <h2>
-            <ShieldCheck size={26} strokeWidth={2.6} />
-            Why You Should Choose Us?
-          </h2>
-        </div>
-        <div className="why-choose-grid" data-reveal-group data-reveal-base="130">
-          {whyChooseUsBenefits.map((benefit) => {
-            const Icon = benefit.icon;
-
-            return (
-              <article className="why-choose-card" key={benefit.title}>
-                <div className="why-choose-card-icon" aria-hidden="true">
-                  <Icon size={22} strokeWidth={2.2} />
-                </div>
-                <h3>{benefit.title}</h3>
-                <p>{benefit.description}</p>
-              </article>
-            );
-          })}
-        </div>
+        <MenuShowcase />
       </div>
     </section>
   );
@@ -2699,12 +2352,18 @@ function HwidSpooferAutocompleteField({
   );
 }
 
+// The same signs as in the list of games above the table, see SpooferOverview.
 function HwidSpooferPlanCompareIcon({ included }) {
-  if (included) {
-    return <CircleCheck size={18} className="product-plan-compare-icon product-plan-compare-icon--yes" aria-hidden="true" />;
-  }
-
-  return <CircleX size={18} className="product-plan-compare-icon product-plan-compare-icon--no" aria-hidden="true" />;
+  const Icon = included ? Check : X;
+  const look = included ? "yes" : "no";
+  return (
+    <Icon
+      size={17}
+      strokeWidth={2.2}
+      className={`product-plan-compare-icon product-plan-compare-icon--${look}`}
+      aria-hidden="true"
+    />
+  );
 }
 
 function HwidSpooferPlanComparison() {
@@ -2713,7 +2372,7 @@ function HwidSpooferPlanComparison() {
   const infoCopy = infoKey ? hwidSpooferPlanInfoCopy[infoKey] || null : null;
 
   return (
-    <article className="product-plan-compare-card" data-reveal>
+    <>
       <div className="product-plan-compare-scroll">
         <table className="product-plan-compare-table">
           <thead>
@@ -2770,7 +2429,7 @@ function HwidSpooferPlanComparison() {
           </div>
         </div>
       ) : null}
-    </article>
+    </>
   );
 }
 
@@ -3060,24 +2719,6 @@ function HwidSpooferCompatibilityChecker() {
   );
 }
 
-const apexShowcaseChapters = [
-  { time: 1, label: "Aimbot" },
-  { time: 13, label: "Visuals" },
-  { time: 40, label: "Glow" },
-  { time: 93, label: "Radar" },
-  { time: 99, label: "Skinchanger" },
-  { time: 121, label: "World ESP" },
-  { time: 138, label: "Misc" },
-  { time: 171, label: "Configs" },
-  { time: 177, label: "Game" },
-];
-
-const callOfDutyShowcaseChapters = [
-  { time: 1, label: "Clip 1" },
-  { time: 72, label: "Clip 2" },
-  { time: 169, label: "Clip 3" },
-];
-
 const kbmAimAssistShowcaseChapters = [
   { time: 1, label: "Aim Assist" },
   { time: 77, label: "No Recoil" },
@@ -3086,19 +2727,11 @@ const kbmAimAssistShowcaseChapters = [
 
 const productShowcaseBySlug = {
   "call-of-duty": {
-    streamableId: "of6gbj",
-    chapters: callOfDutyShowcaseChapters,
-    legacyBranding: true,
-  },
-  "apex-legends": {
-    streamableId: "wvgyc8",
-    chapters: apexShowcaseChapters,
-    legacyBranding: true,
+    youtubeId: CALL_OF_DUTY_SHOWCASE_ID,
   },
   "fortnite-private": {
-    streamableId: "4l66yt",
+    src: FORTNITE_SHOWCASE_URL,
     chapters: [],
-    legacyBranding: true,
   },
   "kbm-aim-assist": {
     src: bioGalleryHeroVideo.src,
@@ -3106,12 +2739,40 @@ const productShowcaseBySlug = {
   },
 };
 
-function ProductShowcaseLegacyNotice() {
+/** Home/products/<slug>. There is no page for all products, so that step leads to them on the home page. */
+function ProductBreadcrumb({ slug }) {
   return (
-    <div className="loader-note product-showcase-legacy-notice" role="note">
-      <p>
-        This showcase uses our previous branding, but the product itself is unchanged and works exactly the same.
-      </p>
+    <nav className="product-breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <Link href="/">Home</Link>
+        </li>
+        <li>
+          <Link href="/#home-products">products</Link>
+        </li>
+        <li>
+          <Link href={`/product/${slug}`} aria-current="page">
+            {slug}
+          </Link>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+/** A showcase from YouTube, in its own player. The no-cookie address sets no cookies until the video is played. */
+function ProductShowcaseYouTube({ videoId, title }) {
+  return (
+    <div className="product-showcase-video-embed">
+      <iframe
+        className="product-showcase-youtube"
+        src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0`}
+        title={title}
+        loading="lazy"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+      />
     </div>
   );
 }
@@ -3570,6 +3231,7 @@ function ProductCheckout({ slug }) {
     return visible.slice(0, 3);
   }, [previewImages]);
   const morePreviewCount = Math.max(0, previewImages.length - thumbnailImages.length);
+  const mainImages = [{ src: product.image, alt: product.name }, ...previewImages.filter((image) => !image.video)];
   const [selectedVariant, setSelectedVariant] = useState(product.variants[0]);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [previewIndex, setPreviewIndex] = useState(null);
@@ -3650,16 +3312,28 @@ function ProductCheckout({ slug }) {
 
   return (
     <main className="product-page">
+      <div className="product-banner" aria-hidden="true">
+        <img src={`/images/product-banners/${product.slug}.webp`} alt="" draggable={false} />
+      </div>
       <section className="product-checkout-section" data-reveal-group data-reveal-base="70">
         <div className="container">
           <div className="product-checkout-grid">
             <div className="product-showcase" data-reveal>
               <div className="product-title-block">
-                <h1>{product.name}</h1>
+                <h1>
+                  {artwork[product.slug] ? (
+                    <img src={`/images/best-sellers/logos/${product.slug}.webp`} alt={product.name} />
+                  ) : (
+                    product.name
+                  )}
+                </h1>
+                <ProductBreadcrumb slug={product.slug} />
               </div>
-              <div className="product-main-image">
-                <img src={product.image} alt={product.name} />
-              </div>
+              <ProductMainImage
+                key={product.slug}
+                images={mainImages}
+                paused={previewIndex !== null || checkoutOpen}
+              />
               {thumbnailImages.length ? (
                 <div className="product-secondary-images">
                   {thumbnailImages.map((image, index) => {
@@ -3746,7 +3420,7 @@ function ProductCheckout({ slug }) {
 
             <aside className="product-purchase-panel" data-reveal data-reveal-group data-reveal-base="130">
               <div className="product-panel-head" data-reveal>
-                <span>Variants</span>
+                <span>Available variants</span>
               </div>
               <div className="product-variants" data-reveal-group data-reveal-base="180">
                 {product.variants.map((variant) => (
@@ -3803,13 +3477,9 @@ function ProductCheckout({ slug }) {
         </div>
       </section>
 
-      <ProductCheckoutModal
-        open={checkoutOpen}
-        onOpenChange={setCheckoutOpen}
-        product={product}
-        variant={selectedVariant}
-        showGatewayPicker
-      />
+      {checkoutOpen ? (
+        <CheckoutDialog product={product} variant={selectedVariant} onClose={() => setCheckoutOpen(false)} />
+      ) : null}
 
       <section className="product-info-section" data-reveal-group data-reveal-base="80">
         <div className="container">
@@ -3829,67 +3499,65 @@ function ProductCheckout({ slug }) {
                     </div>
                     <span>{requirement.label}</span>
                     <strong>{requirement.value}</strong>
+                    {requirement.href ? (
+                      <Link
+                        className="requirement-card-link"
+                        href={requirement.href}
+                        aria-label={requirement.hrefLabel}
+                        title={requirement.hrefLabel}
+                      >
+                        <ExternalLink size={30} strokeWidth={2} aria-hidden="true" />
+                        <span>Check</span>
+                      </Link>
+                    ) : null}
                   </div>
                 );
               })}
             </div>
-            {product.slug === "permanent-spoofer" ? <HwidSpooferPlanComparison /> : null}
           </div>
         </div>
       </section>
 
       <section className="product-features-section" id="product-features" data-reveal-group data-reveal-base="80">
         <div className="container">
-          <div className="product-section-title" data-reveal>
-            <span>Features</span>
-            <h2>Transparent modules, simple configuration.</h2>
-          </div>
-          <div className="product-feature-grid" data-reveal-group data-reveal-base="150">
-            {(product.features || productFeatures).map((section, sectionIndex) => (
-              <article className="product-feature-card" key={`${section.title || "section"}-${sectionIndex}`} data-reveal>
-                <h3>{section.title}</h3>
-                {section.groups?.length ? (
-                  section.groups.map((group, groupIndex) => (
-                    <div className="product-feature-group" key={`${group.title || "group"}-${groupIndex}`}>
-                      {group.title ? <h4 className="product-feature-group-title">{group.title}</h4> : null}
-                      <ul>
-                        {group.items.map((item, itemIndex) => (
-                          <li key={`${itemIndex}-${item}`}>
-                            <Check size={16} />
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))
-                ) : (
-                  <ul>
-                    {section.items.map((item, itemIndex) => (
-                      <li key={`${itemIndex}-${item}`}>
-                        <Check size={16} />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            ))}
-            {product.slug === "permanent-spoofer" ? (
-              <>
+          {product.slug === "temporary-spoofer" ? (
+            <>
+              <ProductFeaturesHeading />
+              <TemporarySpooferOverview games={temporarySpooferGameStatuses} />
+            </>
+          ) : null}
+          {product.slug !== "temporary-spoofer" && product.slug !== "permanent-spoofer" ? (
+            <ProductFeatures key={product.slug} sections={product.features || productFeatures} />
+          ) : null}
+          {product.slug === "permanent-spoofer" ? (
+            <>
+              <ProductFeaturesHeading />
+              <PermanentSpooferOverview games={hwidSpooferGameStatuses}>
+                <HwidSpooferPlanComparison />
+              </PermanentSpooferOverview>
+              <div
+                className="product-feature-grid product-feature-extras"
+                id="compatibility-check"
+                data-reveal-group
+                data-reveal-base="150"
+              >
                 <HwidSpooferCompatibilityChecker />
                 <HwidSpooferModuleInfoCards />
-              </>
-            ) : null}
-          </div>
+              </div>
+            </>
+          ) : null}
           {showcaseConfig ? (
             <div className="product-showcase-wrap product-features-video" id="showcase">
-              {showcaseConfig.legacyBranding ? <ProductShowcaseLegacyNotice /> : null}
-              <ProductShowcaseVideo
-                className="product-showcase-video-embed"
-                src={showcaseConfig.src || ""}
-                streamableId={showcaseConfig.streamableId || ""}
-                chapters={showcaseConfig.chapters || []}
-              />
+              {showcaseConfig.youtubeId ? (
+                <ProductShowcaseYouTube videoId={showcaseConfig.youtubeId} title={`${product.name} showcase`} />
+              ) : (
+                <ProductShowcaseVideo
+                  className="product-showcase-video-embed"
+                  src={showcaseConfig.src || ""}
+                  streamableId={showcaseConfig.streamableId || ""}
+                  chapters={showcaseConfig.chapters || []}
+                />
+              )}
             </div>
           ) : null}
         </div>
@@ -3901,13 +3569,17 @@ function ProductCheckout({ slug }) {
 function CartContent() {
   const [items, setItems] = useCartItems();
   const [promoCode, setPromoCode] = useState("");
+  const [isPromoApplied, setIsPromoApplied] = useState(false);
+  const promoInputRef = useRef(null);
   const [status, setStatus] = useState("");
   const [checkoutEmail, setCheckoutEmail] = useState("");
   const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   useEffect(() => {
     setCheckoutEmail(readCheckoutEmail());
-    setPromoCode(readCheckoutCoupon());
+    const savedCode = readDefaultCoupon();
+    setPromoCode(savedCode);
+    setIsPromoApplied(Boolean(savedCode));
   }, []);
 
   const totals = useMemo(() => {
@@ -3948,10 +3620,20 @@ function CartContent() {
 
     try {
       validateKomerzaCoupon(promoCode);
+      setIsPromoApplied(true);
       setStatus("Discount code will be applied at checkout.");
     } catch (error) {
       setStatus(error?.message || "Discount code is not valid.");
     }
+  }
+
+  function removePromo() {
+    setPromoCode("");
+    setIsPromoApplied(false);
+    // Otherwise the last used code would be back on the next visit.
+    persistCheckoutCoupon("");
+    setStatus("Discount code removed.");
+    promoInputRef.current?.focus();
   }
 
   async function continueCheckout() {
@@ -3969,12 +3651,7 @@ function CartContent() {
     setStatus("Preparing secure checkout...");
 
     try {
-      try {
-        window.sessionStorage.setItem(CHECKOUT_EMAIL_KEY, String(checkoutEmail || "").trim());
-      } catch {
-        // Ignore storage errors and keep checkout usable.
-      }
-
+      persistCheckoutEmail(checkoutEmail);
       await startKomerzaCheckout({
         items: items.map((item) => ({
           slug: item.slug,
@@ -4083,14 +3760,25 @@ function CartContent() {
                 <div>
                   <input
                     id="promo-code"
+                    ref={promoInputRef}
                     value={promoCode}
+                    readOnly={isPromoApplied}
                     onChange={(event) => setPromoCode(event.target.value)}
                     placeholder="Enter coupon code"
                     autoComplete="off"
                     spellCheck={false}
                     maxLength={KOMERZA_COUPON_MAX_LENGTH}
                   />
-                  <button type="submit">Apply</button>
+                  {isPromoApplied ? (
+                    <button key="remove" className="cart-promo-remove" type="button" onClick={removePromo}>
+                      <X size={14} strokeWidth={2.4} aria-hidden="true" />
+                      Remove
+                    </button>
+                  ) : (
+                    <button key="apply" type="submit">
+                      Apply
+                    </button>
+                  )}
                 </div>
               </form>
 
@@ -4557,6 +4245,28 @@ function VoucherContent() {
 function RulesContent() {
   const [active, setActive] = useState(siteData.pomoc.terms[0]?.slug || "regulamin");
   const selected = siteData.pomoc.terms.find((term) => term.slug === active) || siteData.pomoc.terms[0];
+  const articleRef = useRef(null);
+
+  // A link such as /terms#dmca opens that tab and scrolls to it.
+  useEffect(() => {
+    let frame = 0;
+    function openFromHash() {
+      const slug = window.location.hash.slice(1);
+      if (!siteData.pomoc.terms.some((term) => term.slug === slug)) return;
+      setActive(slug);
+      frame = requestAnimationFrame(() => {
+        const top = articleRef.current?.getBoundingClientRect().top;
+        if (top !== undefined) window.scrollTo({ top: top + window.scrollY - 110 });
+      });
+    }
+
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", openFromHash);
+    };
+  }, []);
 
   return (
     <section className="section rules-section fade-up" data-scroll-target>
@@ -4565,7 +4275,7 @@ function RulesContent() {
           <div>
             <h2>What do you want to know?</h2>
             <p>
-              The information below is current as of 02.07.2026. Any updates to the rules will be announced on our
+              The information below is current as of 23.12.2026. Any updates to the rules will be announced on our
               Discord.
             </p>
           </div>
@@ -4575,7 +4285,10 @@ function RulesContent() {
                 className={term.slug === active ? "active" : ""}
                 type="button"
                 key={term.slug}
-                onClick={() => setActive(term.slug)}
+                onClick={() => {
+                  setActive(term.slug);
+                  window.history.replaceState(null, "", `/terms#${term.slug}`);
+                }}
               >
                 {term.title}
               </button>
@@ -4585,7 +4298,7 @@ function RulesContent() {
         <div className="rules-note">
           Remember that you accepted the phantom-cheats.com rules when you created an account in the service.
         </div>
-        <article id={selected.slug} className="terms-content" dangerouslySetInnerHTML={{ __html: selected.content }} />
+        <article ref={articleRef} className="terms-content" dangerouslySetInnerHTML={{ __html: selected.content }} />
       </div>
     </section>
   );
@@ -6698,6 +6411,10 @@ function LoginContent() {
                 </div>
 
                 <div className="login-actions">
+                  <Link className="button button-secondary" href="/account">
+                    My account
+                    <ArrowRight size={16} strokeWidth={2.4} />
+                  </Link>
                   <Link className="button button-secondary" href="/loader">
                     Loader
                     <ArrowRight size={16} strokeWidth={2.4} />
@@ -6752,7 +6469,7 @@ export function HomePage({ reviewCount = 0, averageRating = null }) {
       <HeroStats reviewCount={reviewCount} averageRating={averageRating} />
       <ModesSection selectedGame={selectedGame} setSelectedGame={setSelectedGame} />
       {selectedGame ? null : <BestSellersSection />}
-      {selectedGame ? null : <WhyChooseUsSection />}
+      {selectedGame ? null : <Advantages reviewCount={reviewCount} averageRating={averageRating} />}
       <PurchasesSection />
     </PageChrome>
   );
@@ -7070,7 +6787,7 @@ export function LoaderPreview({ brand }) {
   const brandColor = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(brand?.color || ""))
     ? brand.color
     : "#9783d1";
-  const brandVars = { ...(buildBrandColorVars(brandColor) || {}), "--site-announce-height": "0px" };
+  const brandVars = buildBrandColorVars(brandColor) || {};
   const previewBrandSlug = brand?.slug || "preview";
   const brandName = brand?.brandName || "";
   const brandLogo = brand?.logo || "";
@@ -8715,7 +8432,7 @@ const ANNOUNCEMENT_PRODUCTS = [
   { slug: "apex-legends", name: "Apex Legends" },
   { slug: "rob-run", name: "Rob Run" },
   { slug: "permanent-spoofer", name: "Permanent Spoofer" },
-  { slug: "temporary-spoofer", name: "Temporary Spoofer [UEFI]" },
+  { slug: "temporary-spoofer", name: "Temporary Spoofer" },
 ];
 
 // Announcement markup, matched in this order:

@@ -1,0 +1,113 @@
+.frame {
+  position: relative;
+}
+
+/* The next slide fades in on top; the previous one stays solid underneath until the fade is over. */
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0s 0.45s;
+}
+
+.slideActive {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+
+.timer {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(13, 14, 18, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.timer svg {
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
+}
+
+.timer circle {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+.track {
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+.ring {
+  stroke: var(--brand-paint);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fill var(--slide-ms) linear forwards;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.arrowPrevious {
+  left: 8px;
+}
+
+.arrowNext {
+  right: 8px;
+}
+
+.arrow:hover {
+  transform: translateY(-50%) scale(1.15);
+}
+
+.frame:hover .arrow,
+.arrow:focus-visible {
+  opacity: 1;
+}
+
+/* Touch screens cannot hover, so the arrows are always visible there. */
+@media (hover: none) {
+  .arrow {
+    opacity: 1;
+  }
+}
+
+@keyframes fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slideActive {
+    transition: none;
+  }
+}

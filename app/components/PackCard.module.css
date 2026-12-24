@@ -1,0 +1,316 @@
+/* `--w` (pack width) and `--tint` (rarity colour) come from the overlay in PackDrop. */
+.scene {
+  --cw: calc(var(--w) * 1.02);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  perspective: 1300px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.scene[data-out] {
+  visibility: visible;
+}
+
+.rays {
+  position: absolute;
+  width: calc(var(--cw) * 3);
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(from 0deg, rgba(var(--tint), 0.24) 0deg 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(closest-side, #000 18%, transparent 92%);
+  mask: radial-gradient(closest-side, #000 18%, transparent 92%);
+  opacity: 0;
+}
+
+.scene[data-out] .rays {
+  animation:
+    spin 60s linear infinite,
+    raysIn 1.6s ease-out both;
+}
+
+.sparks {
+  position: absolute;
+  width: calc(var(--cw) * 1.5);
+  aspect-ratio: 1;
+}
+
+.sparks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+
+.sparks i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 12px 3px rgba(var(--tint), 0.95);
+}
+
+.scene[data-out] .sparks i {
+  animation: fly 1.15s cubic-bezier(0.12, 0.7, 0.3, 1) var(--delay) both;
+}
+
+.flight {
+  width: var(--cw);
+  aspect-ratio: 100 / 142;
+  transform-style: preserve-3d;
+}
+
+.scene[data-out] .flight {
+  animation: comeOut 1.35s cubic-bezier(0.18, 0.9, 0.25, 1) both;
+}
+
+.card {
+  --radius: calc(var(--cw) * 0.07);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+}
+
+.side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  backface-visibility: hidden;
+}
+
+.front {
+  transform: translateZ(4px);
+  transform-style: preserve-3d;
+  overflow: visible;
+  color: #ffffff;
+  background:
+    radial-gradient(85% 58% at 50% 40%, rgba(var(--tint), 0.62), transparent 100%),
+    radial-gradient(120% 60% at 50% 112%, rgba(var(--tint), 0.42), transparent 100%),
+    linear-gradient(165deg, #1b1f35, #0b0d18 62%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.26),
+    inset 0 0 42px rgba(var(--tint), 0.42),
+    0 30px 90px rgba(var(--tint), 0.36);
+}
+
+/* While the card spins, only its back may show. */
+.front > * {
+  backface-visibility: hidden;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  transform: rotateY(180deg) translateZ(4px);
+  background:
+    radial-gradient(70% 50% at 50% 50%, rgba(var(--tint), 0.6), transparent 100%),
+    linear-gradient(160deg, #20253f, #0c0e1a);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.26);
+}
+
+.back img {
+  width: 46%;
+}
+
+/* Stacked outlines give the card its thickness. */
+.edge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: #2a3050;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--tint));
+  transform: translateZ(calc(4px - var(--layer) * 1.15px));
+}
+
+.sky,
+.holo,
+.glare {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
+.sky {
+  fill: #ffffff;
+}
+
+.holo {
+  background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 120, 220, 0.3) 34%,
+      rgba(120, 200, 255, 0.36) 46%,
+      rgba(150, 255, 210, 0.28) 56%,
+      rgba(255, 225, 130, 0.26) 66%,
+      transparent 80%
+    )
+    calc(50% + var(--px, 0) * 55%) calc(50% + var(--py, 0) * 40%) / 240% 240%;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+
+.glare {
+  z-index: 3;
+  background: radial-gradient(
+    60% 45% at calc(50% + var(--px, 0) * 46%) calc(38% + var(--py, 0) * 46%),
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateZ(62px) scale(0.955);
+  mix-blend-mode: soft-light;
+}
+
+.top {
+  position: absolute;
+  top: 6.2%;
+  left: 7.5%;
+  right: 7.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateZ(26px);
+}
+
+.top > img {
+  width: calc(var(--cw) * 0.11);
+  opacity: 0.92;
+}
+
+.rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: color-mix(in srgb, rgb(var(--tint)) 48%, #ffffff);
+  font-size: calc(var(--cw) * 0.037);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rarity svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: currentColor;
+}
+
+.object {
+  position: absolute;
+  inset: 15% 11% 33%;
+  display: grid;
+  place-items: center;
+  transform: translate3d(calc(var(--px, 0) * 9px), calc(var(--py, 0) * 9px), 58px);
+}
+
+.object::before {
+  content: "";
+  position: absolute;
+  width: 92%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgba(var(--tint), 0.72), transparent 100%);
+}
+
+.object img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 22px rgba(0, 0, 0, 0.5));
+}
+
+.text {
+  position: absolute;
+  left: 7.5%;
+  right: 7.5%;
+  bottom: 14.6%;
+  text-align: left;
+  transform: translateZ(34px);
+}
+
+.text h2 {
+  margin: 0 0 6px;
+  font-size: calc(var(--cw) * 0.072);
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.text p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: calc(var(--cw) * 0.041);
+  line-height: 1.35;
+}
+
+.foot {
+  position: absolute;
+  left: 7.5%;
+  right: 7.5%;
+  bottom: 5.4%;
+  display: flex;
+  justify-content: space-between;
+  padding-top: calc(var(--cw) * 0.036);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.66);
+  font-size: calc(var(--cw) * 0.032);
+  line-height: 1.3;
+  transform: translateZ(20px);
+}
+
+@keyframes comeOut {
+  0% {
+    opacity: 0;
+    transform: translateY(16%) scale(0.42) rotateY(-560deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes raysIn {
+  from {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fly {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)));
+  }
+}

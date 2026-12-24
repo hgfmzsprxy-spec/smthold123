@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+export const PURCHASE_COUNT = "1542";
+
 const heroStatsBase = [
-  { value: "1542", label: "Purchases", icon: SolidCartIcon },
+  { value: PURCHASE_COUNT, label: "Purchases", icon: SolidCartIcon },
   { key: "reviews", label: "Reviews", icon: SolidReviewIcon },
   { key: "rating", label: "Our Rating", icon: SolidStarIcon, iconSize: 40 },
   { value: "384", label: "Online Users", icon: SolidUsersIcon },

@@ -6572,7 +6572,7 @@ export default function AdminPage() {
       ) : !signedIn ? (
         <div className={styles.loginGate}>
           <header className={styles.loginGateHero}>
-            <img className={styles.loginGateLogo} src="/images/phantom.png" alt="phantom-cheats.com" />
+            <img className={styles.loginGateLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
             <h1 className={styles.loginGateBrand}>Admin Panel</h1>
             <p className={styles.loginGateDesc}>
               Management panel for applications, licenses, and delivery packages.
@@ -6778,8 +6778,7 @@ export default function AdminPage() {
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
             <a href="/" className={styles.adminTopbarBrand}>
-              <img src="/images/phantom.png" alt="phantom-cheats.com" />
-              <span>phantom-cheats.com</span>
+              <img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
             </a>
             <div
               ref={adminSearchWrapRef}
@@ -7313,8 +7312,7 @@ export default function AdminPage() {
               {adminView === "welcome" ? (
                 <section className={styles.welcomeHub}>
                   <div className={styles.welcomeHero}>
-                    <img className={styles.welcomeLogo} src="/images/phantom.png" alt="phantom-cheats.com" />
-                    <h1 className={styles.welcomeTitle}>phantom-cheats.com</h1>
+                    <img className={styles.welcomeLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
                     <p className={styles.welcomeSubtitle}>
                       Management panel for applications, licenses, and delivery packages.
                     </p>

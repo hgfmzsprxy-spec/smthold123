@@ -21,11 +21,8 @@ const LOGIN_CSS = `
 @keyframes wrlIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .wrl-left{padding:36px 34px;border-right:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:24px}
 .wrl-brand{display:flex;align-items:center;gap:12px}
-.wrl-logo{height:40px;width:auto;flex-shrink:0;display:block}
+.wrl-logo{width:260px;max-width:100%;height:auto;display:block}
 @keyframes wrlSweep{to{transform:rotate(360deg)}}
-.wrl-brandtx{display:flex;flex-direction:column;line-height:1.1}
-.wrl-brandtx b{color:#fff;font-size:15px;font-weight:700;letter-spacing:.16em}
-.wrl-brandtx span{color:#7c83ff;font-size:10px;font-weight:600;letter-spacing:.3em;margin-top:3px}
 .wrl-h{color:#f3f4f6;font-size:22px;font-weight:650;line-height:1.32;letter-spacing:-0.015em;margin:0}
 .wrl-sub{color:#8a8c94;font-size:12.5px;line-height:1.65;margin:11px 0 0}
 .wrl-shield{display:flex;gap:13px;padding:15px 16px;background:rgba(124,131,255,0.06);border:1px solid rgba(124,131,255,0.16);border-radius:6px}
@@ -75,7 +72,7 @@ const LOGIN_CSS = `
 .wrl-wrap.light::after{background:radial-gradient(ellipse 90% 80% at center,rgba(255,255,255,0),rgba(226,228,232,0.4) 88%)}
 .wrl-wrap.light .wrl-card{background:rgba(255,255,255,0.86);border-color:rgba(0,0,0,0.1);box-shadow:0 30px 90px rgba(0,0,0,0.18)}
 .wrl-wrap.light .wrl-left{border-right-color:rgba(0,0,0,0.08)}
-.wrl-wrap.light .wrl-brandtx b{color:#1c1d21}
+.wrl-wrap.light .wrl-logo{content:url("/images/phantom-cheats-header-light.png")}
 .wrl-wrap.light .wrl-h{color:#14151a}
 .wrl-wrap.light .wrl-sub{color:#565b63}
 .wrl-wrap.light .wrl-shield{background:rgba(124,131,255,0.09);border-color:rgba(124,131,255,0.24)}
@@ -268,11 +265,7 @@ export default function WebRadarClient({ initialHash }) {
         <div className="wrl-card">
           <div className="wrl-left">
             <div className="wrl-brand">
-              <img className="wrl-logo" src="/images/phantom.png" alt="phantom-cheats.com" />
-              <div className="wrl-brandtx">
-                <b>PHANTOM</b>
-                <span>-CHEATS.COM</span>
-              </div>
+              <img className="wrl-logo" src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
             </div>
 
             <div>
@@ -366,11 +359,11 @@ function buildRadarHTML() {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#1A1A1A;--surface:rgba(23,24,29,0.92);--surface-2:#1e1f25;--border:rgba(255,255,255,0.05);--text:#e2e2e2;--muted:#9195a0;--muted-2:#50545c;--primary:#9783d1;--primary-rgb:151,131,209;--scheme-end:#8db4e2;--scheme-end-rgb:141,180,226;--accent-grad:linear-gradient(90deg,#9783d1,#8db4e2);--success:#17c964;--danger:#ef4444;--font:'Inter',sans-serif;--font-admin:'Plus Jakarta Sans',system-ui,sans-serif}
+:root{--bg:#1A1A1A;--surface:rgba(23,24,29,0.92);--surface-2:#1e1f25;--border:rgba(255,255,255,0.05);--text:#e2e2e2;--muted:#9195a0;--muted-2:#50545c;--primary:#919dda;--primary-rgb:145,157,218;--scheme-end:#8bb4dd;--scheme-end-rgb:139,180,221;--accent-grad:linear-gradient(90deg,#7c6fb2,#8bb4dd);--success:#17c964;--danger:#ef4444;--font:'Inter',sans-serif;--font-admin:'Plus Jakarta Sans',system-ui,sans-serif}
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);user-select:none}
 #nav{position:fixed;top:0;left:0;right:0;height:58px;background:rgba(18,18,18,0.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;padding:0 20px;z-index:100;gap:12px;font-family:var(--font-admin);font-weight:300}
 .nav-brand{display:flex;align-items:center;gap:8px;flex-shrink:0;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#fff;font-family:var(--font-admin)}
-.nav-brand img{height:38px;width:auto}
+.nav-brand img{height:28px;width:auto}
 .nav-pill{font-size:13px;padding:6px 10px;border-radius:6px;border:0;background:transparent;color:#bdbdbd;font-family:var(--font-admin);white-space:nowrap;transition:background 0.15s ease,color 0.15s ease}
 #pc{margin-left:auto}
 .nav-pill.status.on{color:var(--success)}
@@ -399,7 +392,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 html.light{--bg:#f2f3f5;--surface:#ffffff;--surface-2:#e9ebee;--surface-3:#dfe2e6;--text:#1c1d21;--muted:#5b616b;--muted-2:#9aa0a8;--border:rgba(0,0,0,0.08)}
 html.light body{background:var(--bg);color:var(--text)}
 html.light #nav{background:rgba(255,255,255,0.92);border-bottom-color:rgba(0,0,0,0.08)}
-html.light .nav-brand,html.light .nav-brand span{color:#1c1d21}
+html.light .nav-brand img{content:url("/images/phantom-cheats-header-light.png")}
 html.light .atb-link{color:#555}
 html.light .atb-link:hover{background:rgba(0,0,0,0.05);color:#111}
 html.light .atb-icon{color:#555}
@@ -451,7 +444,7 @@ html.light .pl{color:#000;text-shadow:0 1px 2px rgba(255,255,255,0.95),0 0 3px r
 .sp-rng-row{padding:6px 10px}
 .sp-rng-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
 .sp-rng-val{font-size:11px;color:var(--primary);font-weight:600;font-variant-numeric:tabular-nums}
-.sp-rng{width:100%;height:6px;-webkit-appearance:none;appearance:none;background-color:var(--surface-2);background-image:linear-gradient(90deg,var(--primary),var(--scheme-end));background-repeat:no-repeat;background-size:0% 100%;border-radius:4px;outline:none;cursor:pointer;transition:background-size .12s ease-out,box-shadow .2s ease}
+.sp-rng{width:100%;height:6px;-webkit-appearance:none;appearance:none;background-color:var(--surface-2);background-image:var(--accent-grad);background-repeat:no-repeat;background-size:0% 100%;border-radius:4px;outline:none;cursor:pointer;transition:background-size .12s ease-out,box-shadow .2s ease}
 .sp-rng:hover{box-shadow:0 0 0 3px rgba(var(--primary-rgb),0.08)}
 .sp-rng::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;cursor:pointer;box-shadow:0 0 0 3px rgba(var(--primary-rgb),0.25),0 2px 6px rgba(0,0,0,0.5);transition:box-shadow .15s ease,transform .15s ease}
 .sp-rng:hover::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(var(--primary-rgb),0.3),0 2px 8px rgba(0,0,0,0.55);transform:scale(1.08)}
@@ -629,7 +622,7 @@ html.light #wr-toast{background:rgba(252,252,253,0.94);border-color:rgba(0,0,0,0
 </head>
 <body>
 <div id="nav">
-<a href="/" class="nav-brand"><img src="/images/phantom.png" alt="phantom-cheats.com"><span>phantom-cheats.com</span></a>
+<a href="/" class="nav-brand"><img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com"></a>
 <nav class="atb-nav">
 <div class="nav-pill status off" id="ss">Waiting...</div>
 <a href="https://phantom-cheats.com" target="_blank" rel="noopener noreferrer" class="atb-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="atb-lbl">Website</span></a>

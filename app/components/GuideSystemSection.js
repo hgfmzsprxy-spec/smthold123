@@ -2,31 +2,9 @@
 
 import { ArrowRight, Cpu, Download, ExternalLink, KeyRound, Lock, Search, ShieldCheck, ShieldOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { SHOP_PRODUCTS } from "../../lib/shop-products";
+import { WINDOWS_10, WINDOWS_11 } from "../../lib/windows-versions";
 import styles from "./AdminPage.module.css";
-
-const WIN10_ROWS = [
-  { version: "22H2", build: "19045", supported: true },
-  { version: "21H2", build: "19044", supported: true },
-  { version: "21H1", build: "19043", supported: true },
-  { version: "20H2", build: "19042", supported: true },
-  { version: "2004", build: "19041", supported: true },
-  { version: "1909", build: "18363", supported: true },
-  { version: "1903", build: "18362", supported: true },
-  { version: "1809", build: "17763", supported: true },
-  { version: "1803", build: "17134", supported: true },
-  { version: "1709", build: "16299", supported: false },
-  { version: "1703", build: "15063", supported: false },
-  { version: "1607", build: "14393", supported: false },
-  { version: "1511", build: "10586", supported: false },
-];
-
-const WIN11_ROWS = [
-  { version: "25H2", build: "26200", supported: true },
-  { version: "24H2", build: "26100", supported: true },
-  { version: "23H2", build: "22631", supported: true },
-  { version: "22H2", build: "22621", supported: true },
-  { version: "21H2", build: "22000", supported: true },
-];
 
 const BIOS_OPTIONS = [
   {
@@ -86,6 +64,24 @@ const ANTI_CHEATS = [
   { name: "Ricochet", detail: "Call of Duty" },
 ];
 
+/** Works for everything, only for some products, or not at all. */
+function WindowsStatus({ supported }) {
+  if (!supported) return <span className={styles.guideWinDash}>—</span>;
+  if (Array.isArray(supported)) {
+    const names = SHOP_PRODUCTS.filter(({ slug }) => supported.includes(slug)).map(({ name }) => name);
+    return (
+      <span className={styles.guideWinSupported} style={{ color: "#f5c542" }}>
+        {names.length > 1 ? "Spoofers only" : `${names[0]} only`}
+      </span>
+    );
+  }
+  return (
+    <span className={styles.guideWinSupported}>
+      Supported <span aria-hidden="true">✓</span>
+    </span>
+  );
+}
+
 function WindowsTable({ title, rows }) {
   return (
     <div className={styles.guideWinTableCard}>
@@ -105,13 +101,7 @@ function WindowsTable({ title, rows }) {
                 <td>{row.version}</td>
                 <td>{row.build}</td>
                 <td>
-                  {row.supported ? (
-                    <span className={styles.guideWinSupported}>
-                      Supported <span aria-hidden="true">✓</span>
-                    </span>
-                  ) : (
-                    <span className={styles.guideWinDash}>—</span>
-                  )}
+                  <WindowsStatus supported={row.supported} />
                 </td>
               </tr>
             ))}
@@ -464,8 +454,8 @@ export default function GuideSystemSection({
               </p>
 
               <div className={styles.guideWinTables}>
-                <WindowsTable title="Windows 10" rows={WIN10_ROWS} />
-                <WindowsTable title="Windows 11" rows={WIN11_ROWS} />
+                <WindowsTable title="Windows 10" rows={WINDOWS_10} />
+                <WindowsTable title="Windows 11" rows={WINDOWS_11} />
               </div>
 
               <div className={styles.guideBiosPanel}>

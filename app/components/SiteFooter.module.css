@@ -1,0 +1,551 @@
+.footer {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  margin-top: 64px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: radial-gradient(
+    52% 46% at 100% 96%,
+    rgba(var(--primary-end-rgb), 0.13),
+    rgba(var(--primary-start-rgb), 0.1) 45%,
+    transparent 100%
+  );
+  color: #a5a8b4;
+  font-size: 14px;
+}
+
+.footer :is(h3, p, ul, dl, dd, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+
+.footer ul {
+  list-style: none;
+}
+
+.footer a,
+.footer button {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer a:focus-visible,
+.footer button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.footer svg[data-on] {
+  fill: #e5b04a;
+  stroke: #e5b04a;
+}
+
+/* About the shop and reviews */
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 580px);
+  align-items: center;
+  gap: 48px 72px;
+  padding-top: 72px;
+  padding-bottom: 52px;
+}
+
+.logo {
+  display: block;
+  width: 280px;
+}
+
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.about > p {
+  max-width: 430px;
+  margin-top: 22px;
+  line-height: 1.7;
+}
+
+.about dl {
+  display: flex;
+  margin-top: 28px;
+}
+
+.about dl > div {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.about dl > div + div {
+  margin-left: 26px;
+  padding-left: 26px;
+}
+
+/* The slanted line between two numbers */
+.about dl > div + div::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 1.5px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, var(--primary-end), var(--primary-start), transparent);
+  transform: rotate(14deg);
+}
+
+.about dt {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.about dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.reviews {
+  padding: 22px 24px 0;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  /* The same neutral tint as the other cards of the site */
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.reviews header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.reviews h3 {
+  color: #c3c6d2;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reviews header p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.reviews header strong {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* All reviews lie on top of each other, so the card never changes its height. */
+.slides {
+  position: relative;
+  height: 156px;
+}
+
+.slides figure {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 16px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.6s ease,
+    visibility 0s 0.6s;
+}
+
+.slides figure[data-current] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.5s ease 0.12s,
+    transform 0.6s ease 0.12s,
+    visibility 0s;
+}
+
+.stars {
+  display: flex;
+  gap: 3px;
+}
+
+.stars svg {
+  stroke: #4a4d59;
+}
+
+.slides blockquote {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 11px;
+  color: #ffffff;
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.slides figcaption {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 13px;
+}
+
+.slides figcaption img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #2a2c35;
+  object-fit: cover;
+}
+
+.slides figcaption span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.slides figcaption strong {
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slides figcaption small {
+  font-size: 11.5px;
+}
+
+.slides figcaption em {
+  margin-left: auto;
+  color: #57c99a;
+  font-size: 11.5px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.reviewsFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.dots {
+  display: flex;
+  margin-left: -4px;
+}
+
+.dots button {
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dots button::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #42454f;
+  transition:
+    width 0.35s ease,
+    background 0.35s ease;
+}
+
+.dots button:hover::before {
+  background: #7d8190;
+}
+
+.dots button[aria-current]::before {
+  width: 18px;
+  background: #ffffff;
+}
+
+.footer .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.more svg {
+  transition: transform 0.2s ease;
+}
+
+.more:hover svg {
+  transform: translateX(3px);
+}
+
+/* Links */
+
+.links {
+  display: grid;
+  grid-template-columns: 2.05fr 1fr 1fr 1fr;
+  gap: 40px 32px;
+  padding-top: 44px;
+  padding-bottom: 64px;
+}
+
+.links::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.column h3 {
+  margin-bottom: 18px !important;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.column ul {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.column li :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.column li :is(a, button):hover {
+  color: #ffffff;
+}
+
+.products ul {
+  grid-template-columns: repeat(2, max-content);
+  gap: 14px 56px;
+}
+
+.products li a {
+  gap: 10px;
+}
+
+.products li img {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.products > a {
+  margin-top: 24px;
+}
+
+/* The name in huge letters */
+
+/* The letters go on behind the bar, which blurs them. */
+.word {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.word text {
+  font-size: 150px;
+  font-weight: 800;
+}
+
+/* The bar at the bottom */
+
+.bar {
+  position: relative;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  /* Only the blur, no colour of its own */
+  background: transparent;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+
+.bar > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  min-height: 72px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.bar p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 12.5px;
+}
+
+.bar p > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bar a:hover {
+  color: #ffffff;
+}
+
+.payments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.payments li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 54px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  background: #0f1013;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* The logos are coloured on a white or black card: made grey, and the card itself disappears. */
+.payments img {
+  display: block;
+  height: 30px;
+  mix-blend-mode: screen;
+}
+
+/* Only the circles, without the tiny name below them. */
+.payments [data-look="circles"] img {
+  width: 45px;
+  height: 22px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.payments :is([data-look="white"], [data-look="circles"]) img {
+  filter: grayscale(1) invert(1) brightness(1.35);
+}
+
+/* Some of them have a thin frame around the card. */
+.payments [data-look="white"] img {
+  clip-path: inset(3px 4px);
+}
+
+.payments [data-look="black"] img {
+  filter: grayscale(1) brightness(1.2);
+}
+
+.payments [data-look="mark"] img {
+  height: 17px;
+  filter: brightness(0) invert(1);
+}
+
+.payments [data-look="coin"] img {
+  height: 16px;
+  filter: grayscale(1) brightness(1.7);
+}
+
+@media (max-width: 1100px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    gap: 40px;
+  }
+
+  .about dl > div + div {
+    margin-left: 18px;
+    padding-left: 18px;
+  }
+
+  .links {
+    gap: 40px 24px;
+  }
+
+  .products ul {
+    column-gap: 28px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 52px;
+  }
+
+  .links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-bottom: 48px;
+  }
+
+  .products {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .products ul {
+    gap: 14px 20px;
+  }
+
+  .about dl {
+    flex-wrap: wrap;
+    gap: 18px 0;
+  }
+
+  .slides figcaption em {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slides figure,
+  .slides figure[data-current] {
+    transition: none;
+  }
+}

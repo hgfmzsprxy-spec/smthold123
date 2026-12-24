@@ -1,0 +1,246 @@
+.note {
+  margin: 0;
+  color: #b4b7c4;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.note strong {
+  color: #ffffff;
+  font-weight: 560;
+}
+
+.note em {
+  background: linear-gradient(90deg, #a9d0f5, #8bb4dd 45%, #9a8dd0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: normal;
+  font-weight: 560;
+}
+
+.note svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  stroke: var(--brand-paint);
+}
+
+/* The free space next to the last two cards: a card in the same style, with a bag of money changing hands. */
+.frame {
+  --reveal-y: 42px; /* rises into view just like the product cards */
+  position: relative;
+  grid-column: span 2;
+}
+
+/* As on the product cards: half of the cap sits above the card, and it is slightly wider. */
+.snow {
+  position: absolute;
+  top: 0;
+  left: -1.1%;
+  width: 102.2%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.tile {
+  --x: 0;
+  --y: 0;
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 230px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #0d0e12;
+}
+
+/* The background lies furthest away, so it moves the other way. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  background: url("/images/deal/stripes.svg") center / cover no-repeat;
+  transform: translate(calc(var(--x) * -12px), calc(var(--y) * -10px));
+}
+
+/* Darkens the picture behind the text; the coins lie above it. */
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(24deg, #0d0e12 16%, rgba(13, 14, 18, 0.72) 36%, transparent 58%);
+}
+
+.deal {
+  position: absolute;
+  top: -14px;
+  right: -6px;
+  height: 108%;
+  aspect-ratio: 1;
+}
+
+/* The bag turns towards the cursor. It is a little too large, so the ends of the sleeves never show. */
+.deal:not(.coins) {
+  transform-origin: 54% 58%;
+  transform: perspective(800px) translate(calc(var(--x) * 9px), calc(var(--y) * 7px)) rotateX(calc(var(--y) * -10deg))
+    rotateY(calc(var(--x) * 12deg)) scale(1.09);
+}
+
+/* A soft light on the bag and the hands that stays under the cursor. */
+.light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at calc(50% + var(--x) * 45%) calc(50% + var(--y) * 45%),
+    rgba(214, 226, 255, 0.5),
+    transparent 46%
+  );
+  -webkit-mask: url("/images/deal/deal.webp") center / 100% 100% no-repeat;
+  mask: url("/images/deal/deal.webp") center / 100% 100% no-repeat;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.tile:hover .light {
+  opacity: 1;
+}
+
+.deal > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.coins {
+  z-index: 1;
+}
+
+.coins span {
+  position: absolute;
+  aspect-ratio: 1;
+  overflow: hidden;
+  translate: calc(-50% + var(--x) * var(--depth)) calc(-50% + var(--y) * var(--depth));
+}
+
+/* One strip of 72 pictures of the coin, half a turn in all. Both sides look the same, so it loops. */
+.coins img {
+  display: block;
+  width: 7200%;
+  max-width: none;
+  height: 100%;
+  animation: spin var(--time) steps(72) infinite;
+  will-change: transform;
+}
+
+@keyframes spin {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.text {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  padding: 30px 32px;
+  color: #c3c6d2;
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* The sign grows and shrinks with the title next to it. */
+.text svg {
+  width: 1em;
+  height: 1em;
+}
+
+.text strong {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+  margin-bottom: 7px;
+  font-size: 31px;
+  font-weight: 640;
+  line-height: 1.2;
+}
+
+/* The copyright line under the cards */
+.dmca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 40px;
+  text-align: center;
+}
+
+.dmca strong {
+  color: #d0d3dd;
+}
+
+.dmca a {
+  color: #a9c8ec;
+  font-weight: 560;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.dmca a:hover {
+  color: #ffffff;
+}
+
+.dmca a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* Four narrow columns */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .text {
+    padding: 20px 22px;
+    font-size: 11.5px;
+  }
+
+  .text strong {
+    margin-bottom: 4px;
+    font-size: 24px;
+  }
+}
+
+/* Keeps the title clear of the dollar sign on the bag. */
+@media (max-width: 560px) {
+  .text strong {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+  .frame {
+    grid-column: auto;
+  }
+
+  .text {
+    padding: 20px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .text strong {
+    font-size: 23px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coins img {
+    animation: none;
+  }
+}

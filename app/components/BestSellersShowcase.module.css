@@ -1,0 +1,441 @@
+.section {
+  padding-top: 90px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  margin-bottom: 36px;
+}
+
+.head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 38px;
+  line-height: 1.18;
+  font-weight: 600;
+}
+
+.head h2 span {
+  display: block;
+  color: var(--primary);
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.head p {
+  max-width: 380px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 300;
+}
+
+.viewport {
+  container-type: inline-size;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  height: 520px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.65s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+
+.active {
+  flex-grow: 2.6;
+}
+
+.link {
+  /* Width of the open card (2.6 of 7.6 shares). Its content is laid out at this size, so nothing reflows. */
+  --open: calc((100cqw - 60px) * 2.6 / 7.6);
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1b1c27 0%, #131318 62%, #101013 100%);
+  color: #fff;
+  outline: none;
+}
+
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color 0.4s ease;
+}
+
+.active .link::after {
+  border-color: rgba(var(--primary-rgb), 0.45);
+}
+
+.link:focus-visible::after {
+  border: 2px solid var(--primary);
+}
+
+.art {
+  --art-width: calc(var(--open) * 1.2);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--art-width);
+  max-width: none;
+  height: auto;
+  transform: translateX(calc(var(--focus) * -1%));
+  transform-origin: calc(var(--focus) * 1%) 0;
+  filter: brightness(0.72) saturate(0.55);
+  transition:
+    transform 0.8s cubic-bezier(0.22, 0.9, 0.28, 1),
+    filter 0.5s ease;
+}
+
+.active .art {
+  transform: translateX(calc(var(--focus) * -1%)) scale(1.05);
+  filter: brightness(1.12) saturate(1.1);
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 12, 15, 0.5) 0%, transparent 20%, transparent 45%, #101013 80%);
+}
+
+.index,
+.badge {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+}
+
+.index {
+  left: 20px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 600;
+  transition: color 0.4s ease;
+}
+
+.active .index {
+  color: #fff;
+}
+
+.badge {
+  right: 14px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--primary-gradient);
+  color: #14151c;
+  font-size: 11px;
+  line-height: 24px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.title,
+.collapsedTitle {
+  font-weight: 700;
+  line-height: 1.12;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.title em,
+.collapsedTitle em {
+  display: block;
+  color: var(--primary);
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-style: normal;
+}
+
+.collapsedTitle {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 28px;
+  font-size: min(14px, 1.15cqw);
+  text-align: center;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.35s ease 0.2s,
+    transform 0.5s cubic-bezier(0.22, 0.9, 0.28, 1) 0.15s;
+}
+
+.active .collapsedTitle {
+  opacity: 0;
+  transform: translate(-50%, 14px);
+  transition-delay: 0s;
+  transition-duration: 0.15s;
+}
+.logo {
+  display: block;
+  width: var(--logo);
+  max-width: none;
+  height: auto;
+}
+
+.collapsedTitle .logo {
+  /* Never wider than the collapsed card minus its side padding. */
+  width: min(var(--logo) * 0.54, (100cqw - 60px) / 7.6 - 28px);
+  opacity: 0.9;
+}
+
+.details {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  width: var(--open);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.3s ease;
+}
+
+.active .details {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s ease 0.22s,
+    transform 0.6s cubic-bezier(0.22, 0.9, 0.28, 1) 0.18s;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(14, 14, 17, 0.8);
+  font-size: 12px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+.status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 8px var(--tone);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.statusOk {
+  --tone: #17c964;
+}
+
+.statusWarn {
+  --tone: #f5a623;
+}
+
+.statusBad {
+  --tone: #ef4444;
+}
+
+.title {
+  font-size: 27px;
+}
+
+.footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.price small,
+.price strong {
+  display: block;
+}
+
+.price small {
+  margin-bottom: 4px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.price strong {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.go {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--primary-gradient);
+  color: #14151c;
+  transition: transform 0.3s ease;
+}
+
+.go svg {
+  transition: transform 0.3s ease;
+}
+
+.link:hover .go {
+  transform: scale(1.06);
+}
+
+.link:hover .go svg {
+  transform: translateX(3px);
+}
+
+.bottom {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.25s ease;
+}
+
+.browse:hover {
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.3), rgba(var(--primary-end-rgb), 0.3));
+}
+
+.browse span {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  line-height: 24px;
+}
+
+.browse svg {
+  transition: transform 0.25s ease;
+}
+
+.browse:hover svg {
+  transform: translateX(3px);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The product grid below was spaced for following the hero directly. */
+.section + :global(.best-sellers-section) {
+  padding-top: 64px;
+}
+
+/* Too narrow for six columns: fixed card widths and a horizontal scroll. */
+@media (max-width: 1023px) {
+  .section {
+    padding-top: 56px;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .head h2 {
+    font-size: 28px;
+  }
+
+  .row {
+    height: 460px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card {
+    flex: 0 0 140px;
+    transition: flex-basis 0.65s cubic-bezier(0.22, 0.9, 0.28, 1);
+  }
+
+  .active {
+    flex-basis: 320px;
+  }
+
+  .link {
+    --open: 320px;
+  }
+
+  .details {
+    padding: 22px;
+  }
+
+  .title {
+    font-size: 21px;
+  }
+
+  .collapsedTitle {
+    font-size: 12px;
+  }
+
+  .collapsedTitle .logo {
+    width: min(var(--logo) * 0.54, 112px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .art,
+  .details,
+  .collapsedTitle {
+    transition: none !important;
+  }
+
+  .status i {
+    animation: none;
+  }
+}

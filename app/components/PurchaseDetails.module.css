@@ -1,0 +1,444 @@
+/* The product on top, price and payment data below, side by side when they fit. */
+.details {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 22px 44px;
+  animation: appear 0.35s ease both;
+}
+
+.details p,
+.details h3,
+.details ul,
+.details dl,
+.details dd {
+  margin: 0;
+  padding: 0;
+}
+
+.product,
+.notice,
+.help {
+  grid-column: 1 / -1;
+}
+
+/* Delivered product */
+
+.product {
+  position: relative;
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgba(var(--primary-end-rgb), 0.28);
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 150% at 100% 0%, rgba(var(--primary-end-rgb), 0.17), transparent 58%),
+    radial-gradient(80% 140% at 24% 100%, rgba(var(--primary-start-rgb), 0.34), transparent 62%),
+    #101116;
+}
+
+.product:not(:has(.cover)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A light passes over the card once, when it opens. */
+.product::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(220, 232, 255, 0.13) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: shine 1.1s ease-out 0.25s;
+  pointer-events: none;
+}
+
+.cover {
+  position: relative;
+  min-height: 188px;
+}
+
+.cover img:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  -webkit-mask: linear-gradient(90deg, #000 58%, transparent);
+  mask: linear-gradient(90deg, #000 58%, transparent);
+}
+
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgba(12, 12, 17, 0.86));
+  -webkit-mask: linear-gradient(90deg, #000 58%, transparent);
+  mask: linear-gradient(90deg, #000 58%, transparent);
+}
+
+.cover img:last-child {
+  position: absolute;
+  bottom: 17px;
+  left: 45%;
+  z-index: 1;
+  width: calc(136px * var(--logo-scale, 1));
+  height: auto;
+  transform: translateX(-50%);
+}
+
+.productBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px 22px 20px 14px;
+}
+
+.product:not(:has(.cover)) .productBody {
+  padding-left: 22px;
+}
+
+.productBody header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.productBody h3 {
+  font-size: 19px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 999px;
+  background: rgba(84, 214, 140, 0.13);
+  color: rgb(104, 224, 156);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.productBody ul {
+  display: grid;
+  gap: 9px;
+  list-style: none;
+}
+
+.delivery {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 7px 7px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 13px;
+  background: rgba(6, 6, 10, 0.66);
+}
+
+.delivery > svg {
+  flex-shrink: 0;
+  color: var(--primary-end);
+}
+
+.delivery code {
+  flex: 1;
+  min-width: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  color: #ffffff;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.main {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 96px;
+  height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary-gradient);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.main:hover {
+  filter: brightness(1.1);
+}
+
+.redeem {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  color: #cfd8f0;
+  font-size: 13px;
+}
+
+.redeem svg {
+  transition: transform 0.2s ease;
+}
+
+.redeem:hover {
+  color: #ffffff;
+}
+
+.redeem:hover svg {
+  transform: translateX(3px);
+}
+
+.muted {
+  color: #b4b6c0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.muted button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.loading {
+  height: 54px;
+  border-radius: 13px;
+  background: rgba(6, 6, 10, 0.6);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+/* Every other status: one line, with the payment button while the order can be paid. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 13px 13px 13px 18px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #d3d5dd;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.remove:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.remove:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.notice p[role="alert"] {
+  width: 100%;
+  padding-top: 0;
+  color: #f8a3a3;
+}
+
+.notice p {
+  padding: 6px 0;
+}
+
+/* Price and payment data */
+
+.details dl {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+
+.details dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.details dt {
+  color: #a5a8b4;
+}
+
+.facts dt,
+.sums dd {
+  white-space: nowrap;
+}
+
+.facts dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.details .total {
+  margin-top: 3px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.total dt {
+  color: #ffffff;
+}
+
+.total dd {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.facts > div:last-child {
+  align-items: center;
+}
+
+.details .orderId {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -7px -7px -7px 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.copy {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.details .help {
+  padding: 0 6px;
+  color: #8b8e9a;
+  font-size: 12px;
+}
+
+.help a {
+  color: #d3d5dd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.main:focus-visible,
+.remove:focus-visible,
+.copy:focus-visible,
+.redeem:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@container (max-width: 640px) {
+  .product {
+    grid-template-columns: 138px minmax(0, 1fr);
+  }
+
+  .cover img:last-child {
+    width: calc(100px * var(--logo-scale, 1));
+  }
+
+  .productBody {
+    padding: 18px 16px 18px 6px;
+  }
+
+  .delivery {
+    flex-wrap: wrap;
+    padding: 11px 12px 12px;
+  }
+
+  .delivery code {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .delivery .main {
+    width: 100%;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details,
+  .product::after {
+    animation: none;
+  }
+}
+
+.variant {
+  font-weight: 400;
+  opacity: 0.55;
+}
+
+/* The spaces of this font are narrow, so the slash gets some extra room. */
+.variant i {
+  margin: 0 0.22em;
+  font-style: normal;
+}

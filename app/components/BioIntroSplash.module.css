@@ -100,7 +100,7 @@
   height: 20px;
   border: 2px solid rgba(184, 164, 232, 0.58);
   border-radius: 4px;
-  background: rgba(151, 131, 209, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
 }
 
 .gateTurnstile :global(.cf-turnstile-spinner),
@@ -119,7 +119,7 @@
 
 .gateTurnstile :global(.cf-turnstile-brand strong) {
   color: #e8ecff;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .gateTurnstile :global(.cf-turnstile-logo) {
@@ -128,7 +128,7 @@
 }
 
 .gateTurnstile :global(.cf-turnstile-links) {
-  font-size: 7px;
+  font-size: 8px;
   color: #c9d3f4;
 }
 

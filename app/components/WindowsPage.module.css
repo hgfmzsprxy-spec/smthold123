@@ -1,0 +1,317 @@
+.page {
+  position: relative;
+  z-index: 1;
+  padding-top: 136px;
+  padding-bottom: 100px;
+}
+
+.page :is(h1, h2, p, ol) {
+  margin: 0;
+}
+
+/* Heading */
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+  align-items: end;
+  gap: 24px 60px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.intro span {
+  display: inline-block;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.intro h1 {
+  margin-top: 12px;
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.intro p {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13.5px;
+  line-height: 1.7;
+  text-align: right;
+}
+
+.help a {
+  font-size: 13.5px;
+  color: #ffffff;
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.help a svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  display: inline-block;
+  vertical-align: -2px;
+  transition: transform 0.2s ease;
+}
+
+.help a:hover svg {
+  transform: translateX(3px);
+}
+
+.page a:focus-visible {
+  outline: 2px solid var(--primary-end);
+  outline-offset: 3px;
+}
+
+/* One table per system, next to each other */
+
+.systems {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 40px 28px;
+  margin-top: 44px;
+}
+
+.system header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 4px 14px;
+}
+
+.system h2,
+.help h2 {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+.system header p {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12.5px;
+}
+
+.system header strong {
+  color: #3ecf8e;
+  font-weight: 600;
+}
+
+.table {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table :is(th, td) {
+  height: 46px;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Lines between the columns; the products stand apart from the version. */
+.table :is(th, td) + :is(th, td) {
+  border-left: 1px solid rgba(255, 255, 255, 0.045);
+}
+
+.table .build + :is(th, td) {
+  border-left-color: rgba(255, 255, 255, 0.13);
+}
+
+.table th:first-child {
+  width: 14%;
+  padding-left: 20px;
+  text-align: left;
+}
+
+.table .build {
+  width: 13%;
+}
+
+.table thead th {
+  height: 58px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 10.5px;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.table thead a {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+
+.table thead a:hover {
+  opacity: 1;
+}
+
+/* The white logos of the products, as at the top of their pages */
+.table thead img {
+  display: block;
+  width: auto;
+  max-width: 62px;
+  height: auto;
+  max-height: 24px;
+}
+
+.table tbody th {
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 560;
+}
+
+.table tbody small {
+  display: none;
+}
+
+.table tbody .build {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.table tbody tr {
+  transition: background 0.15s ease;
+}
+
+.table tbody tr:hover {
+  background: rgba(var(--primary-end-rgb), 0.09);
+}
+
+.table [data-off] :is(th, .build) {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.table td svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin: 0 auto;
+}
+
+.yes {
+  stroke: #3ecf8e;
+}
+
+.no {
+  stroke: #ff5d6c;
+  opacity: 0.8;
+}
+
+/* The card below both tables: how to find the version */
+
+.help {
+  margin-top: 40px;
+  padding: 30px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.help p {
+  max-width: 760px;
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.help strong {
+  color: #ffffff;
+  font-weight: 560;
+}
+
+@media (max-width: 1100px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro p {
+    max-width: 560px;
+    text-align: left;
+  }
+
+  .systems {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .table thead img {
+    max-width: min(92px, 86%);
+    max-height: 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-top: 108px;
+    padding-bottom: 64px;
+  }
+
+  .intro h1 {
+    font-size: 25px;
+  }
+
+  .systems {
+    gap: 32px;
+    margin-top: 32px;
+  }
+
+  /* The build moves below the version. */
+  .table .build {
+    display: none;
+  }
+
+  .table th:first-child {
+    width: 21%;
+    padding-left: 14px;
+  }
+
+  .table tbody small {
+    display: block;
+    margin-top: 1px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 10px;
+    font-weight: 400;
+  }
+
+  .table thead img {
+    max-width: 88%;
+    max-height: 22px;
+  }
+
+  .help {
+    margin-top: 32px;
+    padding: 24px 20px;
+  }
+}

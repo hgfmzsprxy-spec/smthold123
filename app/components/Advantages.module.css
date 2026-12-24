@@ -1,0 +1,402 @@
+.section {
+  padding-top: 72px;
+}
+
+.section h2,
+.section h3,
+.section p,
+.section dl,
+.section dd {
+  margin: 0;
+}
+
+/* Title and numbers */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  margin-bottom: 34px;
+}
+
+.head h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 560;
+  line-height: 1.2;
+}
+
+.head h2 svg {
+  flex-shrink: 0;
+  stroke: var(--brand-paint);
+}
+
+.head em,
+.gifts h2 span {
+  background: linear-gradient(90deg, #a9d0f5, #8bb4dd 40%, #7c6fb2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: normal;
+}
+
+.head dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 52px;
+}
+
+.head dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.head dt {
+  color: #a9adbb;
+  font-size: 13px;
+}
+
+.head dd {
+  color: #ffffff;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Cards */
+
+.main,
+.details {
+  display: grid;
+  gap: 20px;
+}
+
+.main {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 20px;
+}
+
+.main article,
+.details article,
+.gifts {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #1a1b1f;
+}
+
+.main article {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 244px;
+  padding: 30px 48% 30px 32px;
+  background:
+    radial-gradient(circle at 80% 50%, rgba(var(--primary-end-rgb), 0.26), rgba(var(--primary-start-rgb), 0.17) 26%, transparent 62%),
+    #1a1b1f;
+}
+
+.main h3 {
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.section article p {
+  color: #b4b7c4;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.main p {
+  margin-top: 12px !important;
+}
+
+.art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+}
+
+.rings circle {
+  fill: none;
+  stroke: rgba(var(--primary-end-rgb), 0.13);
+  stroke-width: 1.2;
+}
+
+.speed path {
+  fill: none;
+  stroke: rgba(var(--primary-end-rgb), 0.5);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+.details article {
+  padding: 28px 32px 32px;
+  background: linear-gradient(120deg, #1c1d21, #1a1a22);
+}
+
+.details svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+}
+
+.details h3 {
+  margin: 22px 0 10px;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Banner */
+
+.gifts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: 350px;
+  margin-top: 56px;
+  background:
+    radial-gradient(circle at 76% 50%, rgba(var(--primary-end-rgb), 0.27), rgba(var(--primary-start-rgb), 0.2) 28%, transparent 60%),
+    #1a1b1f;
+}
+
+.giftsText {
+  padding: 44px 0 44px 56px;
+}
+
+.gifts h2 {
+  color: #ffffff;
+  font-size: 33px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.giftsText p {
+  margin-top: 14px;
+  color: #c3c6d2;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.giftsText strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.gifts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin-top: 28px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--primary-gradient);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+.gifts button:hover {
+  filter: brightness(1.1);
+}
+
+.gifts button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.prize {
+  position: relative;
+  align-self: stretch;
+}
+
+.prize svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.prize p {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #e3e6f0;
+  font-size: 14.5px;
+}
+
+.prize strong {
+  /* The number sits in the middle of the wings, its label below them. */
+  margin: 78px 0 58px;
+  color: #ffffff;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 34px rgba(var(--primary-end-rgb), 0.75);
+}
+
+/* Takes no height, so the number stays in the middle of the wings. */
+.prize span {
+  height: 0;
+  margin: 7px 0 -7px;
+  color: #a9d0f5;
+}
+
+/* Movement. Every drawing has its middle at 0 0, so it grows and shrinks from there. */
+
+.rings {
+  animation: ripple 5s ease-in-out infinite;
+}
+
+.flash {
+  animation: flash 4.2s ease-in-out infinite;
+}
+
+.bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sound 2.8s ease-in-out infinite;
+}
+
+.bar[data-pace="1"] {
+  animation-duration: 3.2s;
+  animation-delay: -1.5s;
+}
+
+.bar[data-pace="2"] {
+  animation-duration: 3.6s;
+  animation-delay: -0.75s;
+}
+
+.wing {
+  /* The inner end of the wing. */
+  transform-origin: -56px 46px;
+  animation: flap 5.2s ease-in-out infinite;
+}
+
+.crown {
+  animation: float 5.2s ease-in-out -0.3s infinite;
+}
+
+@keyframes ripple {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes flash {
+  0% {
+    transform: rotate(24deg) translateX(-95px);
+  }
+  60%,
+  100% {
+    transform: rotate(24deg) translateX(95px);
+  }
+}
+
+@keyframes sound {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scaleY(0.65);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1.12);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scaleY(0.48);
+  }
+  75% {
+    opacity: 0.95;
+    transform: scaleY(0.92);
+  }
+}
+
+@keyframes flap {
+  50% {
+    transform: rotate(4deg) translateY(-5px);
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rings,
+  .flash,
+  .bar,
+  .wing,
+  .crown {
+    animation: none;
+  }
+
+  .flash {
+    display: none;
+  }
+}
+
+/* Two narrow cards: the drawings move towards the edge and leave room for the text. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .main article {
+    padding-right: 46%;
+    padding-left: 26px;
+  }
+
+  .main h3 {
+    font-size: 20px;
+  }
+
+  .art {
+    right: -78px;
+  }
+}
+
+@media (max-width: 900px) {
+  .main,
+  .details,
+  .gifts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .giftsText {
+    padding: 36px 28px 0;
+  }
+
+  .prize {
+    min-height: 330px;
+  }
+}

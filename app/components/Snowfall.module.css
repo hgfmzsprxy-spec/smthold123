@@ -1,0 +1,15 @@
+/* Above the page content, below the navbar (40), menus and dialogs. */
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Behind the blurred pack screen or calendar the snow would only be redrawn for nothing. */
+:global(html[data-pack-open]) .canvas,
+:global(html[data-calendar-open]) .canvas {
+  visibility: hidden;
+}

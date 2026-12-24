@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BookOpen, Bot, FileText, Loader, ShoppingBag, Star } from "lucide-react";
+import { BookOpen, FileText, Star } from "lucide-react";
 import { bioSocialLinks } from "../../lib/bio-data";
 import styles from "./BioSocialRail.module.css";
 
-function DiscordIcon({ size = 16 }) {
+export function DiscordIcon({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -19,11 +19,8 @@ function DiscordIcon({ size = 16 }) {
 
 const socialIcons = {
   discord: DiscordIcon,
-  shop: ShoppingBag,
-  loader: Loader,
   reviews: Star,
   guide: BookOpen,
-  "ai-support": Bot,
   terms: FileText,
 };
 
@@ -37,10 +34,10 @@ export default function BioSocialRail() {
       aria-label="Quick links"
     >
       {bioSocialLinks.map((link) => {
-        const Icon = socialIcons[link.id] || ShoppingBag;
+        const Icon = socialIcons[link.id] || FileText;
 
         return (
-          <li key={link.id} className={`${styles.railItem} ${styles[link.tone]}`}>
+          <li key={link.id} className={styles.railItem}>
             <Link
               href={link.href}
               className={styles.railLink}

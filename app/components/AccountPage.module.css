@@ -1,0 +1,1117 @@
+.page {
+  position: relative;
+  z-index: 1;
+  min-height: 86vh;
+  padding: 132px 0 96px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.content {
+  display: grid;
+  gap: 20px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sidebar,
+.panel,
+.hero,
+.guest {
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 18px;
+  background: rgba(24, 24, 26, 0.82);
+}
+
+/* Side menu */
+
+.sidebar {
+  padding: 10px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 14px;
+  color: #fff;
+}
+
+.person > span:not(.avatar) {
+  flex: 1;
+  min-width: 0;
+}
+
+.person strong,
+.person small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person strong {
+  font-size: 14px;
+}
+
+.person small {
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+}
+
+.person svg,
+.item svg {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.45);
+  transition: transform 0.2s ease;
+}
+
+.person:hover svg,
+.item:hover svg {
+  transform: translateX(2px);
+}
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--primary-gradient);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  object-fit: cover;
+}
+
+.balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+  font-size: 13px;
+  transition: background 0.2s ease;
+}
+
+.balance > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.balance svg {
+  color: var(--primary);
+}
+
+.group {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.group h2 {
+  margin: 0;
+  padding: 8px 14px 4px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: rgba(255, 255, 255, 0.86);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.item:hover,
+.balance:hover {
+  background: rgba(255, 255, 255, 0.075);
+  color: #fff;
+}
+
+.item[aria-current] {
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.34), rgba(var(--primary-end-rgb), 0.12));
+  color: #fff;
+}
+
+.signOut {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Welcome banner */
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 262px;
+  overflow: hidden;
+  padding: 34px 36px;
+  background:
+    radial-gradient(70% 120% at 0% 100%, rgba(var(--primary-start-rgb), 0.3), transparent 70%),
+    radial-gradient(46% 90% at 52% 0%, rgba(255, 255, 255, 0.09), transparent 72%),
+    rgba(24, 24, 26, 0.82);
+}
+
+.hero > div {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 470px);
+}
+
+.hero h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.hero p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+.hero p strong {
+  color: #fff;
+}
+
+.hero p i {
+  margin: 0 3px;
+  font-style: normal;
+}
+
+.winter {
+  position: absolute;
+  right: 18px;
+  bottom: -8px;
+  width: max(0px, min(100% - 450px, 420px));
+  pointer-events: none;
+}
+
+.packTile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 390px);
+  margin-top: 26px;
+  padding: 13px 18px 13px 14px;
+  border: 1px solid rgba(var(--primary-end-rgb), 0.38);
+  border-radius: 15px;
+  background: linear-gradient(100deg, rgba(var(--primary-start-rgb), 0.34), rgba(20, 20, 26, 0.7) 62%);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.packTile:hover {
+  border-color: rgba(var(--primary-end-rgb), 0.75);
+  transform: translateY(-2px);
+}
+
+.packTile > img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.packTile > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.packTile strong,
+.packTile small,
+.gift strong,
+.gift small,
+.rowText strong,
+.rowText small,
+.switch strong,
+.switch small {
+  display: block;
+}
+
+.packTile strong {
+  font-size: 14px;
+}
+
+.packTile small {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
+.packTile > svg {
+  color: var(--primary-end);
+}
+
+.bar {
+  display: flex;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.bar i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.bar i[data-status="opened"] {
+  background: var(--primary-end);
+}
+
+.bar i[data-status="missed"] {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.bar i[data-status="today"] {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Panels and rows */
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: 20px;
+}
+
+.panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.panel > header a,
+.empty a,
+.empty button {
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.panel > header a:hover,
+.empty a:hover,
+.empty button:hover {
+  color: var(--primary-end);
+}
+
+.gift {
+  display: flex;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: linear-gradient(100deg, rgba(var(--rarity, var(--primary-rgb)), 0.16), rgba(255, 255, 255, 0.04) 46%);
+  transition: border-color 0.2s ease;
+}
+
+/* The second column is as wide as the widest code, so the separators stay in line. */
+.gifts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gifts .gift {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.gifts .giftOpen:last-child {
+  grid-column: 1 / -1;
+}
+
+.giftOpen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 9px 6px 9px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The right part of the gift, behind a separator. All of it copies the code. */
+.giftCode {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 12px 0 22px;
+  border: 0;
+  border-radius: 0 13px 13px 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.giftCode::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.giftCode span {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.giftCode code {
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: filter 0.2s ease;
+}
+
+/* Hidden from people looking over the shoulder; touch screens cannot hover, so there it stays readable. */
+@media (hover: hover) {
+  .giftCode:not(:hover, :focus-visible) code {
+    filter: blur(5px);
+  }
+}
+
+.giftCode i {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.75);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.giftCode:hover i {
+  background: rgba(var(--rarity, var(--primary-rgb)), 0.28);
+  color: #fff;
+}
+
+.giftCode i[data-copied] {
+  background: rgba(84, 214, 140, 0.16);
+  color: rgb(104, 224, 156);
+}
+
+.giftOpen:focus-visible,
+.giftCode:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.gift:hover {
+  border-color: rgba(var(--rarity, var(--primary-rgb)), 0.7);
+}
+
+.gift[data-rarity="common"] {
+  --rarity: 95, 208, 196;
+}
+
+.gift[data-rarity="rare"] {
+  --rarity: 96, 138, 245;
+}
+
+.gift[data-rarity="epic"] {
+  --rarity: 158, 104, 245;
+}
+
+.gift[data-rarity="legendary"] {
+  --rarity: 245, 172, 72;
+}
+
+.giftOpen > span:last-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.gift strong {
+  font-size: 13px;
+}
+
+.gift small {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+}
+
+.giftOpen > svg {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.giftCard {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 52px;
+  border: 1px solid rgba(var(--rarity, var(--primary-rgb)), 0.8);
+  border-radius: 6px;
+  background: linear-gradient(150deg, rgba(var(--rarity, var(--primary-rgb)), 0.65), #15131f 85%);
+  transform: rotate(-5deg);
+  transition: transform 0.25s ease;
+}
+
+.gift:hover .giftCard {
+  transform: rotate(0deg) scale(1.06);
+}
+
+.giftCard img {
+  width: 30px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.row:last-child {
+  padding-bottom: 0;
+}
+
+/* An order is one big link; its hover reaches a little past the text. */
+.order {
+  padding: 4px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Same height as a row of keys, also at the end of the list. */
+.order:last-child {
+  margin-bottom: -8px;
+  padding-bottom: 0;
+}
+
+.order > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  color: inherit;
+  transition: background 0.2s ease;
+}
+
+.order > a:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* An expired order has a button to remove it where the others have their arrow. */
+.order[data-removable] {
+  display: flex;
+  align-items: center;
+}
+
+.order[data-removable] > a {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0;
+  padding-right: 4px;
+}
+
+.order[data-removable] .thumb,
+.order[data-removable] .rowText,
+.order[data-removable] .amount {
+  opacity: 0.55;
+}
+
+.order small[role="alert"] {
+  color: #f8a3a3;
+}
+
+.order > button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.order > button:hover {
+  background: rgba(248, 113, 113, 0.14);
+  color: #f8a3a3;
+}
+
+.order > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.order > button:focus-visible {
+  outline: 2px solid var(--primary);
+}
+
+.order > a > svg {
+  flex-shrink: 0;
+  margin-left: -4px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.thumb {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--primary);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowText strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowText small {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.facts span {
+  white-space: nowrap;
+}
+
+.facts span + span {
+  margin-left: 14px;
+}
+
+.amount {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.status {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(var(--tone), 0.13);
+  color: rgb(var(--tone));
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.status,
+.redeem p {
+  --tone: 176, 180, 196;
+}
+
+/* The same width in every row, so the statuses before it stay in line. */
+.orderId {
+  min-width: 88px;
+  text-align: center;
+}
+
+[data-tone="good"].status,
+.redeem p[data-tone="good"] {
+  --tone: 84, 214, 140;
+}
+
+[data-tone="wait"].status {
+  --tone: 240, 184, 92;
+}
+
+[data-tone="bad"].status,
+.redeem p[data-tone="bad"] {
+  --tone: 248, 113, 113;
+}
+
+.keyBox {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 4px 3px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.keyBox code {
+  overflow: hidden;
+  margin-right: 6px;
+  color: rgba(255, 255, 255, 0.82);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: filter 0.2s ease;
+}
+
+/* The eye next to the key shows it. */
+.keyBox code[data-hidden] {
+  filter: blur(5px);
+  user-select: none;
+}
+
+.keyBox button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+}
+
+.keyBox button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.panel > .empty:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.empty p,
+.note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+}
+
+.note {
+  padding: 30px 12px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.panel .hint {
+  margin-top: 16px;
+}
+
+/* Before React runs both versions are in the page, see FirstPaintScript. */
+:global(html:not([data-signed-in])) .firstUser,
+:global(html[data-signed-in]) .firstGuest {
+  display: none;
+}
+
+.firstAvatar {
+  background: var(--first-avatar, var(--primary-gradient)) center / cover;
+}
+
+.firstAvatar::before {
+  content: var(--first-initials, "");
+}
+
+/* Grey shapes with a light running over all of them together, in the place of what is still loading. */
+.bone {
+  display: inline-block;
+  height: 0.8em;
+  border-radius: 5px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 60%) 0 0 / 100vw 100% fixed;
+  vertical-align: middle;
+  animation: shine 1.5s linear infinite;
+}
+
+.bone.thumb {
+  height: 44px;
+  border-radius: 10px;
+}
+
+.bonePill {
+  width: 62px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.boneBar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 2px;
+}
+
+.boneCard {
+  flex-shrink: 0;
+  width: 38px;
+  height: 52px;
+  border-radius: 6px;
+}
+
+.packTile[data-loading],
+.giftOpen[data-loading] {
+  pointer-events: none;
+}
+
+@keyframes shine {
+  from {
+    background-position: -60vw 0;
+  }
+  to {
+    background-position: 60vw 0;
+  }
+}
+
+/* Keys and settings */
+
+.title {
+  margin: 6px 0 2px;
+  font-size: 26px;
+}
+
+/* Page of one order: way back, number and status */
+
+.orderHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.orderHead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 13px;
+  transition: background 0.2s ease;
+}
+
+.orderHead a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.orderHead a svg {
+  transition: transform 0.2s ease;
+}
+
+.orderHead a:hover svg {
+  transform: translateX(-3px);
+}
+
+.orderHead .title {
+  margin: 0;
+  font-size: 23px;
+}
+
+.orderHead .status {
+  margin-left: auto;
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+.redeem label {
+  display: block;
+  margin-bottom: 9px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+
+.redeem > div {
+  display: flex;
+  gap: 10px;
+}
+
+.redeem input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.redeem input:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.redeem button {
+  height: 48px;
+}
+
+.redeem button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.redeem p {
+  margin: 11px 0 0;
+  color: rgb(var(--tone));
+  font-size: 12px;
+}
+
+.details {
+  margin: 0;
+}
+
+.details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+
+.details dt {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  cursor: pointer;
+}
+
+.switch strong {
+  font-size: 13px;
+}
+
+.switch small {
+  margin-top: 5px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+}
+
+.switch input {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 25px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.switch input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.switch input:checked {
+  background: var(--primary-gradient);
+}
+
+.switch input:checked::after {
+  transform: translateX(19px);
+}
+
+.guest {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  max-width: 560px;
+  margin: 60px auto 0;
+  padding: 56px 32px;
+  text-align: center;
+}
+
+.guest h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.guest p {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.page a:focus-visible,
+.page button:focus-visible,
+.switch input:focus-visible {
+  outline: 2px solid var(--primary-end);
+  outline-offset: 2px;
+}
+
+/* Too narrow for one line: status and number of an order move below the name and the price. */
+@media (max-width: 640px) {
+  .order > a:has(.orderId) {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 10px 14px;
+  }
+
+  .order > a:has(.orderId) .amount {
+    justify-self: end;
+  }
+
+  .order > a:has(.orderId) .status:not(.orderId) {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .order > a:has(.orderId) > svg {
+    display: none;
+  }
+
+  /* The key gets a line of its own. */
+  .keyBox {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  .keyBox code {
+    flex: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+
+  .packTile:hover,
+  .gift:hover .giftCard {
+    transform: none;
+  }
+}

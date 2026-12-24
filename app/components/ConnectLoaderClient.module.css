@@ -167,7 +167,7 @@
   letter-spacing: 0.06em;
   color: #fff;
   cursor: pointer;
-  background: linear-gradient(90deg, #9783d1, #8db4e2);
+  background: var(--primary-gradient);
   transition: filter 0.15s ease;
   display: inline-flex;
   align-items: center;
@@ -265,7 +265,7 @@
   height: 6px;
   margin-top: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   box-shadow: 0 0 8px rgba(151, 131, 209, 0.35);
 }
 

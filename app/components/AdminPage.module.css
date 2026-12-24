@@ -82,8 +82,9 @@
 }
 
 .loginGateLogo {
-  height: 52px;
-  width: auto;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
 }
 
@@ -174,7 +175,7 @@
 }
 
 .loginGateCardSlot :global(.redeem-button-primary) {
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
 }
 
 .loginGateFaqHead {
@@ -346,7 +347,7 @@
 .themeLight :global(.checkout-terms.is-checked .checkout-terms-box),
 .themeLight :global(.checkout-terms:has(input:checked) .checkout-terms-box) {
   border-color: #9783d1;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   color: #ffffff;
 }
 
@@ -843,14 +844,14 @@
 }
 
 .primaryButton {
-  background: linear-gradient(135deg, #7568a8 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   color: #fff;
   box-shadow: none;
   transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
 }
 
 .primaryButton:hover:not(:disabled) {
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   box-shadow: var(--primary-glow);
 }
 
@@ -862,7 +863,7 @@
 }
 
 .secondaryButton:hover:not(:disabled) {
-  background: rgba(var(--primary-rgb), 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   border-color: rgba(var(--primary-rgb), 0.28);
   color: #fff;
 }
@@ -899,7 +900,7 @@
   min-width: 31px;
   padding: 0;
   border-radius: 6px;
-  background: linear-gradient(135deg, #7568a8 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   color: #fff;
   box-shadow: none;
   transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
@@ -913,7 +914,7 @@
 }
 
 .rowActionButton:hover:not(:disabled) {
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   color: #fff;
   box-shadow: var(--primary-glow);
 }
@@ -957,7 +958,7 @@
   width: 44px;
   height: 44px;
   border-radius: 9px;
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #a5b8e8;
   flex: 0 0 auto;
 }
@@ -1058,7 +1059,7 @@
 }
 
 .tableRowActive {
-  background: rgba(151, 131, 209, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .tableTitle {
@@ -1091,7 +1092,7 @@
 .appThumbPlaceholder {
   display: grid;
   place-items: center;
-  background: rgba(151, 131, 209, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #a5b8e8;
   border: 1px solid rgba(151, 131, 209, 0.2);
 }
@@ -1190,7 +1191,7 @@
 .licenseStaffGenButton:hover,
 .licenseStaffGenButtonOpen {
   color: #a5b8e8;
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
 }
 
 .licenseStaffGenCard {
@@ -1246,7 +1247,7 @@
 .licenseStaffGenAvatarFallback {
   display: grid;
   place-items: center;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a5b8e8;
 }
 
@@ -1350,7 +1351,7 @@
   padding: 0 8px;
   border-radius: var(--panel-radius);
   border: 1px solid rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   color: #a5b8e8;
   font-size: 11.5px;
   font-weight: 650;
@@ -1359,7 +1360,7 @@
 
 .themeLight .appAccessDeniedLabel {
   border-color: rgba(151, 131, 209, 0.28);
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   color: #9783d1;
 }
 
@@ -1468,7 +1469,7 @@
 }
 
 .tonered {
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
 }
 
 .tonewhite {
@@ -1523,7 +1524,7 @@
   width: 54px;
   align-self: stretch;
   border-radius: 10px;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a5b8e8;
   flex: 0 0 auto;
 }
@@ -1705,7 +1706,7 @@
 }
 
 .customSelectOptionActive {
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #ffffff;
 }
 
@@ -2184,7 +2185,7 @@
   padding: 14px 14px;
   border-radius: var(--panel-radius);
   border: 1px solid rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #d4e4f7;
 }
 
@@ -2231,7 +2232,7 @@
 
 .themeLight .teamMemberLiabilityAlert {
   color: #5c2a30;
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   border-color: rgba(151, 131, 209, 0.28);
 }
 
@@ -2669,7 +2670,7 @@
 
 .uploadDropZoneActive {
   border-color: rgba(var(--primary-rgb), 0.55);
-  background: rgba(var(--primary-rgb), 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   transform: translateY(-1px);
   box-shadow: var(--primary-glow-soft);
 }
@@ -3286,7 +3287,7 @@
 .resellingTabActive:hover {
   color: #f3f4f6;
   border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
 }
 
 .storeProductTableHeaders,
@@ -3356,7 +3357,7 @@
 
 .themeLight .resellingTabActive,
 .themeLight .resellingTabActive:hover {
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   border-color: rgba(151, 131, 209, 0.28);
   color: #121417;
 }
@@ -3499,11 +3500,7 @@
 }
 
 .compactMode .adminTopbarBrand img {
-  height: 30px;
-}
-
-.compactMode .adminTopbarBrand span {
-  font-size: 13px;
+  height: 24px;
 }
 
 .compactMode .adminTopbarSearch {
@@ -3636,7 +3633,7 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   box-shadow: 0 0 0 2px #121212;
   pointer-events: none;
 }
@@ -3651,7 +3648,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #fff;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   border: 1px solid rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
 }
@@ -3734,17 +3731,18 @@
 .adminNavItemActive {
   color: #ffffff;
   font-weight: 500;
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   border-left: 2px solid #919dda;
 }
 
 .adminNavItemActive:hover {
   color: #ffffff;
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
 }
 
 .adminNavItemActive svg {
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .adminNavItemLabel {
@@ -3777,7 +3775,7 @@
 }
 
 .guideNavParent.adminNavItemActive {
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   border-left-color: #919dda;
   color: #ffffff;
 }
@@ -3857,7 +3855,7 @@
 }
 
 .themeLight .guideNavParent.adminNavItemActive {
-  background: rgba(145, 157, 218, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #121417;
 }
 
@@ -3889,7 +3887,7 @@
   padding: 8px 10px;
   border-radius: var(--panel-radius);
   border: 1px solid rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a8c4ed;
   font-size: 11.5px;
   font-weight: 600;
@@ -4009,13 +4007,13 @@
 
 .teamPermItemOn {
   border-color: rgba(151, 131, 209, 0.55);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .teamPermItem:hover,
 .teamPermItemOn:hover {
   border-color: rgba(151, 131, 209, 0.55);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .teamPermCheck {
@@ -4033,7 +4031,7 @@
 
 .teamPermItemOn .teamPermCheck {
   border-color: #9783d1;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
 }
 
 .teamLimitRow {
@@ -4086,7 +4084,7 @@
 .teamFaqBlock .faqItemOpen,
 .teamFaqBlock .faqItemOpen:hover {
   border-color: rgba(165, 184, 232, 0.38);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   box-shadow: 0 0 0 1px rgba(151, 131, 209, 0.12);
 }
 
@@ -4103,7 +4101,7 @@
 .themeLight .teamFaqBlock .faqItemOpen,
 .themeLight .teamFaqBlock .faqItemOpen:hover {
   border-color: rgba(151, 131, 209, 0.25);
-  background: rgba(151, 131, 209, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .teamTableWrap {
@@ -4161,7 +4159,7 @@
 .teamInfoAvatarFallback {
   display: grid;
   place-items: center;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a5b8e8;
 }
 
@@ -4244,7 +4242,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a5b8e8;
   flex-shrink: 0;
 }
@@ -4360,7 +4358,7 @@
 
 .teamMetaChipWarn {
   border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
 }
 
 .teamMetaChipWarn svg,
@@ -4495,7 +4493,7 @@
 
 .themeLight .permissionDeniedToast {
   color: #9783d1;
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .themeLight .adminNavItemDenied,
@@ -4567,7 +4565,7 @@
 
 .themeLight .teamMetaChipWarn {
   border-color: rgba(151, 131, 209, 0.22);
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .teamMetaChipOwner {
@@ -4661,7 +4659,7 @@
   padding: 3px 8px;
   border-radius: var(--panel-radius);
   border: 1px solid rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a5b8e8;
   font-size: 9.5px;
   font-weight: 800;
@@ -4684,7 +4682,7 @@
 .sidebarUserAvatarFallback {
   display: grid;
   place-items: center;
-  background: rgba(145, 157, 218, 0.18);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.18), rgba(var(--primary-end-rgb), 0.18));
   color: #a5b8e8;
 }
 
@@ -4742,7 +4740,7 @@
 
 .themeLight .sidebarStaffRibbon {
   border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #9783d1;
 }
 
@@ -4764,7 +4762,7 @@
 }
 
 .themeLight .sidebarUserAvatarFallback {
-  background: rgba(145, 157, 218, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #919dda;
 }
 
@@ -4841,7 +4839,7 @@
 }
 
 .adminMobileNavBtn[aria-expanded="true"] {
-  background: rgba(151, 131, 209, 0.18);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.18), rgba(var(--primary-end-rgb), 0.18));
   border-color: rgba(151, 131, 209, 0.45);
   color: #9bb5e8;
 }
@@ -4863,15 +4861,14 @@
 }
 
 .adminTopbarBrand img {
-  height: 38px;
+  height: 28px;
   width: auto;
 }
 
-.adminTopbarBrand span {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: #ffffff;
+.themeLight .adminTopbarBrand img,
+.themeLight .loginGateLogo,
+.themeLight .welcomeLogo {
+  content: url("/images/phantom-cheats-header-light.png");
 }
 
 .adminTopbarSearchWrap {
@@ -5168,11 +5165,11 @@
 }
 
 .topbarNotifItemUnread {
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .topbarNotifItemUnread:hover {
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
 }
 
 .topbarNotifItemIcon {
@@ -5287,7 +5284,7 @@
 }
 
 .themeLight .topbarNotifItemUnread {
-  background: rgba(151, 131, 209, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .themeLight .topbarNotifItemIcon {
@@ -5361,8 +5358,9 @@
 }
 
 .welcomeLogo {
-  height: 56px;
-  width: auto;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
 }
 
@@ -5500,7 +5498,7 @@
   width: 36px;
   height: 36px;
   border-radius: 9px;
-  background: rgba(151, 131, 209, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #a5b8e8;
   flex: 0 0 auto;
 }
@@ -5581,12 +5579,8 @@
     height: 48px;
   }
 
-  .adminTopbarBrand span {
-    display: none;
-  }
-
   .adminTopbarBrand img {
-    height: 32px;
+    height: 20px;
   }
 
   .adminTopbarNav {
@@ -6110,6 +6104,7 @@
   flex-shrink: 0;
   margin-top: 1px;
   color: #9783d1;
+  --icon-paint: var(--brand-paint);
 }
 
 .licenseFormatHint p {
@@ -6262,7 +6257,7 @@
 .licenseFormatOptionCard:hover,
 .licenseFormatOptionCardOn {
   border-color: rgba(151, 131, 209, 0.55);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .licenseFormatOptionCard input {
@@ -6287,7 +6282,7 @@
 
 .licenseFormatOptionCardOn .licenseFormatOptionCheck {
   border-color: rgba(151, 131, 209, 0.8);
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
 }
 
 .licenseFormatOptionCopy {
@@ -6395,7 +6390,7 @@
 .themeLight .licenseFormatOptionCard:hover,
 .themeLight .licenseFormatOptionCardOn {
   border-color: rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .licenseFormatOptionCheck {
@@ -6406,7 +6401,7 @@
 
 .themeLight .licenseFormatOptionCardOn .licenseFormatOptionCheck {
   border-color: #9783d1;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
 }
 
 .themeLight .licenseFormatMetaStatusOn {
@@ -6879,7 +6874,7 @@
   height: 100%;
   width: 0;
   border-radius: inherit;
-  background: var(--primary-gradient, linear-gradient(135deg, #9783d1 0%, #8db4e2 100%));
+  background: var(--primary-gradient);
   transition: width 0.12s linear;
 }
 
@@ -6976,7 +6971,7 @@
   padding: 4px 10px;
   border-radius: var(--panel-radius);
   border: 1px solid rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #c5dbf5;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -7132,7 +7127,7 @@
 }
 
 .themeLight .loaderGenerateFill {
-  background: var(--primary-gradient, linear-gradient(135deg, #9783d1 0%, #8db4e2 100%));
+  background: var(--primary-gradient);
 }
 
 .loaderOptionHelpText {
@@ -8067,7 +8062,7 @@
 
 .protectionLogDensityBtnActive {
   color: #f3f5f7;
-  background: rgba(151, 131, 209, 0.35);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.35), rgba(var(--primary-end-rgb), 0.35));
 }
 
 .themeLight .protectionLogDensity {
@@ -8086,7 +8081,7 @@
 
 .themeLight .protectionLogDensityBtnActive {
   color: #fff;
-  background: rgba(151, 131, 209, 0.85);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.85), rgba(var(--primary-end-rgb), 0.85));
 }
 
 @media (max-width: 1280px) {
@@ -8217,7 +8212,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #fff;
-  background: linear-gradient(135deg, #9783d1 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -8870,7 +8865,7 @@
 .settingsHelpTip:hover,
 .settingsHelpTip:focus-visible {
   color: #a5b8e8;
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
 }
 
 .settingsHelpTipBubble {
@@ -9028,7 +9023,7 @@
 }
 
 .themeLight .adminMobileNavBtn[aria-expanded="true"] {
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   border-color: rgba(151, 131, 209, 0.4);
   color: #9783d1;
 }
@@ -9037,7 +9032,6 @@
   background: rgba(15, 18, 22, 0.42);
 }
 
-.themeLight .adminTopbarBrand span,
 .themeLight .adminTopbarLink:hover,
 .themeLight .welcomeTitle,
 .themeLight .welcomeAccountEmail,
@@ -9068,7 +9062,7 @@
 .themeLight .licenseStaffGenButton:hover,
 .themeLight .licenseStaffGenButtonOpen {
   color: #9783d1;
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .themeLight .licenseStaffGenCard {
@@ -9143,7 +9137,7 @@
 
 .themeLight .adminNavItemActive,
 .themeLight .adminNavItemActive:hover {
-  background: rgba(145, 157, 218, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #121417;
 }
 
@@ -9223,7 +9217,7 @@
 
 .themeLight .sideDrawerPanel::-webkit-scrollbar-thumb,
 .themeLight .licenseDrawerPanel::-webkit-scrollbar-thumb {
-  background: rgba(151, 131, 209, 0.4);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.4), rgba(var(--primary-end-rgb), 0.4));
 }
 
 .themeLight .welcomeQuickLinksHead {
@@ -9266,7 +9260,7 @@
 .themeLight .settingsHelpTip:hover,
 .themeLight .settingsHelpTip:focus-visible {
   color: #9783d1;
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .themeLight .settingsHelpTipBubble {
@@ -9349,7 +9343,7 @@
 }
 
 .themeLight .tableRowActive {
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .tableRow > div,
@@ -9376,7 +9370,7 @@
 }
 
 .themeLight .secondaryButton:hover {
-  background: rgba(var(--primary-rgb), 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   border-color: rgba(var(--primary-rgb), 0.22);
   color: #121417;
 }
@@ -9657,7 +9651,7 @@
   justify-content: center;
   border-style: dashed;
   border-color: rgba(151, 131, 209, 0.4);
-  background: rgba(151, 131, 209, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .depositCardInfoIcon {
@@ -9666,7 +9660,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #a8c4ed;
 }
 
@@ -9713,7 +9707,7 @@
 
 .depositCardPopular {
   border-color: rgba(151, 131, 209, 0.45);
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .depositPopularBadge {
@@ -9722,7 +9716,7 @@
   right: 10px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #7568a8 0%, #8db4e2 100%);
+  background: var(--primary-gradient);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -9784,7 +9778,7 @@
 
 .themeLight .depositCardPopular {
   border-color: rgba(151, 131, 209, 0.35);
-  background: rgba(151, 131, 209, 0.05);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.05), rgba(var(--primary-end-rgb), 0.05));
 }
 
 .themeLight .depositCardTop h3,
@@ -9804,7 +9798,7 @@
 
 .themeLight .depositCardInfo {
   border-color: rgba(151, 131, 209, 0.3);
-  background: rgba(151, 131, 209, 0.04);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.04), rgba(var(--primary-end-rgb), 0.04));
 }
 
 .themeLight .depositCardInfoText {
@@ -9816,7 +9810,7 @@
 }
 
 .themeLight .depositCardInfoIcon {
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   color: #9783d1;
 }
 
@@ -10094,7 +10088,7 @@
 /* Same look as site .loader-note — sits outside the title/table card */
 .transactionsAnnounce {
   border-radius: var(--panel-radius);
-  background: rgba(151, 131, 209, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   border: 1px dashed rgba(151, 131, 209, 0.45);
   color: var(--primary);
   padding: 18px;
@@ -10111,7 +10105,7 @@
 }
 
 .themeLight .transactionsAnnounce {
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   border-color: rgba(151, 131, 209, 0.35);
   color: var(--primary);
 }
@@ -10227,7 +10221,7 @@
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid rgba(165, 184, 232, 0.35);
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   color: #c5dbf5;
   font-size: 11px;
   font-weight: 650;
@@ -10273,7 +10267,7 @@
 .faqItemOpen,
 .faqItemOpen:hover {
   border-color: rgba(165, 184, 232, 0.4);
-  background: rgba(151, 131, 209, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   box-shadow: 0 0 0 1px rgba(151, 131, 209, 0.12);
 }
 
@@ -10306,13 +10300,13 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: rgba(151, 131, 209, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #a5b8e8;
   flex: 0 0 auto;
 }
 
 .faqItemOpen .faqIconWrap {
-  background: rgba(151, 131, 209, 0.24);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.24), rgba(var(--primary-end-rgb), 0.24));
   color: #c5dbf5;
 }
 
@@ -10447,7 +10441,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid rgba(165, 184, 232, 0.45);
-  background: rgba(151, 131, 209, 0.85);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.85), rgba(var(--primary-end-rgb), 0.85));
   color: #fff;
   font-size: 13px;
   font-weight: 650;
@@ -10457,7 +10451,7 @@
 }
 
 .faqSupportButton:hover {
-  background: rgba(151, 131, 209, 1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 1), rgba(var(--primary-end-rgb), 1));
   border-color: rgba(var(--primary-rgb), 0.55);
 }
 
@@ -10490,7 +10484,7 @@
 
 .themeLight .faqItemOpen,
 .themeLight .faqItemOpen:hover {
-  background: rgba(151, 131, 209, 0.05);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.05), rgba(var(--primary-end-rgb), 0.05));
   border-color: rgba(151, 131, 209, 0.28);
   box-shadow: none;
 }
@@ -12319,7 +12313,7 @@
   left: 0;
   top: 0;
   width: 2px;
-  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
+  background: var(--primary-gradient);
   transition: height 0.08s linear;
 }
 
@@ -12474,7 +12468,7 @@
   display: grid;
   place-items: center;
   border-radius: 7px;
-  background: rgba(145, 157, 218, 0.18);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.18), rgba(var(--primary-end-rgb), 0.18));
   color: #a8c4ed;
   font-size: 12px;
   font-weight: 700;
@@ -12523,7 +12517,7 @@
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid rgba(145, 157, 218, 0.22);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   color: rgba(255, 255, 255, 0.82);
   font-size: 13px;
   font-weight: 500;
@@ -12533,6 +12527,7 @@
 .guideToggleChip svg {
   flex-shrink: 0;
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .guideStepMedia {
@@ -12615,7 +12610,7 @@
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid rgba(145, 157, 218, 0.22);
-  background: rgba(145, 157, 218, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
   color: rgba(255, 255, 255, 0.58);
   font-size: 12.5px;
   line-height: 1.3;
@@ -12631,7 +12626,7 @@
 .themeLight .guideTipNote {
   color: rgba(15, 18, 22, 0.62);
   border-color: rgba(145, 157, 218, 0.2);
-  background: rgba(145, 157, 218, 0.05);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.05), rgba(var(--primary-end-rgb), 0.05));
 }
 
 .guideTipCards {
@@ -12658,6 +12653,7 @@
   flex-shrink: 0;
   margin-top: 2px;
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .guideTipCard strong {
@@ -12724,7 +12720,7 @@
   padding: 14px 16px;
   border-radius: 10px;
   border: 1px solid rgba(145, 157, 218, 0.22);
-  background: rgba(145, 157, 218, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
   color: rgba(255, 255, 255, 0.58);
   font-size: 13.5px;
   line-height: 1.55;
@@ -12734,6 +12730,10 @@
   display: inline;
   margin-right: 6px;
   color: #919dda;
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -12753,7 +12753,7 @@
   height: 100%;
   width: 100%;
   transform-origin: left center;
-  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
+  background: var(--primary-gradient);
   transition: transform 0.12s linear;
 }
 
@@ -12776,7 +12776,7 @@
 .themeLight .guideStepNote {
   color: rgba(15, 18, 22, 0.62);
   border-color: rgba(145, 157, 218, 0.2);
-  background: rgba(145, 157, 218, 0.05);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.05), rgba(var(--primary-end-rgb), 0.05));
 }
 
 .themeLight .guideWarningBanner {
@@ -12809,7 +12809,7 @@
 .themeLight .guideStepActive .guideStepIndex,
 .themeLight .guideStepDone .guideStepIndex,
 .themeLight .guideStepDone.guideStepActive .guideStepIndex {
-  background: rgba(145, 157, 218, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
   border-color: #919dda;
   color: #919dda;
   box-shadow: 0 0 0 4px rgba(145, 157, 218, 0.1);
@@ -12822,7 +12822,7 @@
 }
 
 .themeLight .guideToggleChip {
-  background: rgba(145, 157, 218, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
   border-color: rgba(145, 157, 218, 0.18);
   color: #121417;
 }
@@ -13101,6 +13101,7 @@
 .guideProductPickBtn svg {
   flex-shrink: 0;
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .guideProductPickBtn .guideContinueArrow {
@@ -13111,7 +13112,7 @@
 .guideProductPickBtn:hover {
   transform: translateY(-1px);
   border-color: rgba(145, 157, 218, 0.4);
-  background: rgba(145, 157, 218, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .themeLight .guideContinueRule {
@@ -13140,7 +13141,7 @@
 
 .themeLight .guideProductPickBtn:hover {
   border-color: rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .guideStepBodySingle {
@@ -13162,7 +13163,7 @@
 
 .guideTipCardButton:hover {
   border-color: rgba(145, 157, 218, 0.4);
-  background: rgba(145, 157, 218, 0.1);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.1), rgba(var(--primary-end-rgb), 0.1));
 }
 
 .guideTipCardButton .guideContinueArrow {
@@ -13224,7 +13225,7 @@
   padding: 7px 11px;
   border-radius: 8px;
   border: 1px solid rgba(145, 157, 218, 0.5);
-  background: rgba(145, 157, 218, 0.2);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.2), rgba(var(--primary-end-rgb), 0.2));
   color: #fff;
   font: inherit;
   font-size: 12.5px;
@@ -13237,14 +13238,14 @@
 .guideErrorHelpBtn:hover,
 .guideErrorHelpBtnPrimary:hover {
   border-color: rgba(145, 157, 218, 0.7);
-  background: rgba(145, 157, 218, 0.32);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.32), rgba(var(--primary-end-rgb), 0.32));
   color: #fff;
 }
 
 .guideErrorHelpBtnPrimary {
   color: #fff;
   border-color: rgba(145, 157, 218, 0.5);
-  background: rgba(145, 157, 218, 0.2);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.2), rgba(var(--primary-end-rgb), 0.2));
 }
 
 .guideErrorSearch {
@@ -13298,7 +13299,7 @@
 .guideErrorFilterActive {
   color: #fff;
   border-color: rgba(145, 157, 218, 0.45);
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
 }
 
 .guideErrorCount {
@@ -13365,7 +13366,7 @@
   border: 0;
   border-radius: 0 8px 8px 0;
   border-left: 2px solid #919dda;
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
 }
 
 .guideErrorBadges {
@@ -13532,14 +13533,14 @@
 .themeLight .guideErrorHelpBtnPrimary {
   color: #919dda;
   border-color: rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .guideErrorHelpBtn:hover,
 .themeLight .guideErrorHelpBtnPrimary:hover {
   color: #8a2531;
   border-color: rgba(145, 157, 218, 0.5);
-  background: rgba(145, 157, 218, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
 }
 
 .themeLight .guideErrorSearch {
@@ -13565,7 +13566,7 @@
 .themeLight .guideErrorFilterActive {
   color: #919dda;
   border-color: rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .guideErrorCount {
@@ -13665,6 +13666,7 @@
 .guideExpandCardSummary svg:first-child {
   flex-shrink: 0;
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .guideExpandCardTitle {
@@ -13788,7 +13790,7 @@
 
 .guideProductNavCardActive {
   color: #ffffff;
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   border-left: 2px solid #919dda;
 }
 
@@ -13888,7 +13890,7 @@
 .themeLight .guideProductNavCardActive,
 .themeLight .guideProductNavCardActive:hover {
   color: #121417;
-  background: rgba(145, 157, 218, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   border-left-color: #919dda;
 }
 
@@ -13914,7 +13916,7 @@
 
 .themeLight .guideTipCardButton:hover {
   border-color: rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.06);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.06), rgba(var(--primary-end-rgb), 0.06));
 }
 
 .themeLight .guideStepList a,
@@ -14089,6 +14091,10 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #919dda;
+  background-image: var(--primary-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .guideBiosHeading {
@@ -14140,7 +14146,7 @@
 }
 
 .guideBiosLegendRequired i {
-  background: linear-gradient(135deg, #919dda 0%, #91a0db 100%);
+  background: var(--primary-gradient);
   box-shadow: 0 0 0 3px rgba(145, 157, 218, 0.2);
 }
 
@@ -14172,7 +14178,7 @@
   font-style: normal;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(145, 157, 218, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   border: 1px solid rgba(145, 157, 218, 0.28);
   color: #a8c4ed;
 }
@@ -14238,8 +14244,9 @@
 
 .guideBiosRowRequired .guideBiosRowIcon {
   border-color: rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #919dda;
+  --icon-paint: var(--brand-paint);
 }
 
 .guideBiosRowBody {
@@ -14325,7 +14332,7 @@
 
 .guideBiosStateOff {
   border-color: rgba(145, 157, 218, 0.4);
-  background: rgba(145, 157, 218, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #919dda;
 }
 
@@ -14349,7 +14356,7 @@
 
 .guideBiosBadgeRequired {
   border: 1px solid rgba(145, 157, 218, 0.4);
-  background: rgba(145, 157, 218, 0.14);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.14), rgba(var(--primary-end-rgb), 0.14));
   color: #919dda;
 }
 
@@ -14404,7 +14411,7 @@
 .themeLight .guideDownloadLink {
   color: #919dda;
   border-color: rgba(145, 157, 218, 0.28);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
 }
 
 .themeLight .guideSubheading,
@@ -14457,14 +14464,14 @@
 
 .themeLight .guideBiosRowRequired .guideBiosRowIcon {
   border-color: rgba(145, 157, 218, 0.28);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   color: #919dda;
 }
 
 .themeLight .guideBiosBadgeRequired,
 .themeLight .guideBiosStateOff {
   border-color: rgba(145, 157, 218, 0.3);
-  background: rgba(145, 157, 218, 0.08);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.08), rgba(var(--primary-end-rgb), 0.08));
   color: #919dda;
 }
 
@@ -14620,7 +14627,7 @@
   border-radius: 0;
   border: 0;
   border-bottom: 1px solid rgba(145, 157, 218, 0.35);
-  background: rgba(145, 157, 218, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #d7def7;
   font-size: 12px;
   font-weight: 600;
@@ -14704,7 +14711,7 @@
 
 .threatTypeIcon[data-type="ntdll-hook"] {
   color: #b7a4ee;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
   border-color: rgba(151, 131, 209, 0.3);
 }
 
@@ -14716,6 +14723,7 @@
 
 .threatTypeIcon[data-type="virtual-machine"] {
   color: #8db4e2;
+  --icon-paint: var(--brand-paint);
   background: rgba(141, 180, 226, 0.14);
   border-color: rgba(141, 180, 226, 0.26);
 }
@@ -14805,7 +14813,7 @@
   font-size: 12px;
   font-weight: 600;
   color: #a5b8e8;
-  background: rgba(151, 131, 209, 0.16);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.16), rgba(var(--primary-end-rgb), 0.16));
 }
 
 .bannedInfo {
@@ -15045,7 +15053,7 @@
 .loaderUpDrop:hover,
 .loaderUpDropActive {
   border-color: rgba(141, 180, 226, 0.5);
-  background: rgba(151, 131, 209, 0.04);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.04), rgba(var(--primary-end-rgb), 0.04));
 }
 
 .loaderUpDropFilled {
@@ -15060,7 +15068,7 @@
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: rgba(151, 131, 209, 0.12);
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.12), rgba(var(--primary-end-rgb), 0.12));
   color: #a5b8e8;
   flex: 0 0 auto;
 }

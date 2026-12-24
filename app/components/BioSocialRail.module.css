@@ -45,7 +45,8 @@
   overflow: hidden;
   width: 100%;
   height: 100%;
-  padding: 0 30px 0 64px;
+  padding: 0 8px 0 60px;
+  white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-right: 0;
   border-top-left-radius: 5px;
@@ -69,6 +70,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  background: var(--primary-gradient);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -104,32 +106,6 @@
 
 .railIcon svg {
   display: block;
-}
-
-.discord .railLink::after {
-  background: rgba(114, 137, 218, 0.42);
-}
-
-.shop .railLink::after {
-  background: linear-gradient(to left, rgba(145, 157, 218, 0.4), rgba(145, 160, 219, 0.4));
-  box-shadow: 1px 1px 40px 0 rgba(145, 157, 218, 0.12);
-}
-
-.loader .railLink::after {
-  background: linear-gradient(to left, rgba(47, 168, 102, 0.4), rgba(70, 208, 127, 0.4));
-  box-shadow: 1px 1px 40px 0 rgba(70, 208, 127, 0.12);
-}
-
-.reviews .railLink::after {
-  background: rgba(245, 183, 64, 0.42);
-}
-
-.guide .railLink::after {
-  background: rgba(145, 160, 219, 0.42);
-}
-
-.terms .railLink::after {
-  background: rgba(57, 78, 255, 0.42);
 }
 
 .toggleItem {

@@ -1,0 +1,297 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* The rows need room for the snow that sticks out above each card. */
+  gap: 46px 22px;
+  padding-top: 14px;
+}
+
+.frame {
+  position: relative;
+}
+
+/* Half of the cap (24 of 48 units) sits above the card; it is slightly wider than the card. */
+.snow {
+  position: absolute;
+  top: 0;
+  left: -2.3%;
+  width: 104.6%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.card {
+  --pad: 20px;
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0d0e12;
+  color: #fff;
+  outline: none;
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color 0.3s ease;
+}
+
+.card:hover::after {
+  border-color: rgba(var(--primary-rgb), 0.5);
+}
+
+.card:focus-visible::after {
+  border: 2px solid var(--primary);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 48%, rgba(13, 14, 18, 0.88) 76%, #0d0e12 100%);
+}
+
+.badge {
+  position: absolute;
+  top: 28px;
+  right: 18px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: #14151c;
+  font-size: 11px;
+  line-height: 26px;
+  white-space: nowrap;
+  font-weight: 400;
+  font-variation-settings: "wght" 450;
+}
+
+.info {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  transition: transform 0.35s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+
+.logo {
+  display: block;
+  width: calc(min(var(--logo) * 0.9, 84%) * var(--logo-scale, 1));
+  height: auto;
+}
+
+.name {
+  font-size: 21px;
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.price small {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.price strong {
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 400;
+}
+
+.more {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  white-space: nowrap;
+}
+
+.status {
+  --tone: #2fd67b;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(13, 14, 18, 0.8);
+  font-size: 11px;
+  line-height: 26px;
+  font-weight: 400;
+}
+
+.status i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 8px var(--tone);
+}
+
+.statusWarn {
+  --tone: #f5a623;
+}
+
+.statusBad {
+  --tone: #ef4444;
+}
+
+.count {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  font-weight: 300;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  border-radius: 8px;
+  background: #fff;
+  color: #14151c;
+  font-size: 13px;
+  font-weight: 400;
+  font-variation-settings: "wght" 450;
+}
+
+.button svg {
+  transition: transform 0.25s ease;
+}
+
+/* Logo and price move up by the height of the block that appears below them. */
+.card:focus-visible .info {
+  transform: translateY(-88px);
+}
+
+.card:focus-visible .more {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .card:hover .art {
+    transform: scale(1.04);
+  }
+
+  .card:hover .info {
+    transform: translateY(-88px);
+  }
+
+  .card:hover .more {
+    opacity: 1;
+    transform: none;
+  }
+
+  .card:hover .button svg {
+    transform: translateX(3px);
+  }
+}
+
+/* Touch screens cannot hover, so the button is always visible there. */
+@media (hover: none) {
+  .info {
+    transform: translateY(-88px);
+  }
+
+  .more {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  .grid {
+    gap: 38px 14px;
+  }
+
+  .card {
+    --pad: 14px;
+  }
+
+  .stats {
+    gap: 7px;
+  }
+
+  .status {
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .status,
+  .count {
+    font-size: 10px;
+  }
+
+  .price strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 899px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art,
+  .info,
+  .more,
+  .button svg {
+    transition: none;
+  }
+
+  .card:hover .art {
+    transform: none;
+  }
+}

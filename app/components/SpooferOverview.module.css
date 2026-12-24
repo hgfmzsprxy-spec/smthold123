@@ -1,0 +1,354 @@
+.overview {
+  display: grid;
+  gap: 16px;
+}
+
+.changes,
+.games {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.overview :is(h3, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+
+.overview ul {
+  list-style: none;
+}
+
+.overview h3 {
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+/* A line above the cards, in the same look */
+
+.overview .label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.label svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  stroke: #3ecf8e;
+}
+
+/* What it changes */
+
+.changes {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.changes {
+  --x: 0;
+  --y: 0;
+}
+
+.stage {
+  display: grid;
+  align-items: center;
+  padding: 34px;
+}
+
+.parts {
+  position: relative;
+  aspect-ratio: 738 / 505;
+  perspective: 1000px;
+}
+
+/* A part turns towards the cursor and moves with it; the nearer it is, the further. */
+.part {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: translate3d(
+      calc(var(--x) * var(--depth) * 1px),
+      calc(var(--y) * var(--depth) * 0.8px),
+      calc(var(--depth) * 1px)
+    )
+    rotateX(calc(var(--y) * -17deg)) rotateY(calc(var(--x) * 21deg));
+}
+
+.part img,
+.part i {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.part .side {
+  filter: brightness(0.34);
+  transform: translateZ(calc(var(--slice) * -2.2px));
+}
+
+.part .shadow {
+  filter: brightness(0) blur(12px);
+  opacity: 0.55;
+  transform: translate3d(calc(var(--x) * -10px), calc(16px + var(--y) * -10px), -46px);
+}
+
+/* A light on the parts that stays under the cursor */
+.part i {
+  background: radial-gradient(
+    circle at calc(50% + var(--x) * 55%) calc(50% + var(--y) * 55%),
+    rgba(190, 210, 255, 0.17),
+    transparent 62%
+  );
+  mask-size: 100% 100%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translateZ(0.5px);
+  transition: opacity 0.4s ease;
+}
+
+.changes:hover .part i {
+  opacity: 1;
+}
+
+.changesText {
+  align-self: center;
+  padding: 36px 40px;
+}
+
+.changes h3 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.changes h3 svg {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  stroke: var(--brand-paint);
+}
+
+.changesText > p {
+  margin: 18px 0 20px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.changesText ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 24px;
+}
+
+.changesText li {
+  position: relative;
+  padding-left: 16px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.changesText li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--primary-end);
+}
+
+.games a:focus-visible {
+  outline: 2px solid var(--primary-end);
+  outline-offset: 2px;
+}
+
+/* Where it works */
+
+.games {
+  padding: 30px 32px 28px;
+}
+
+.games header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.games header h3 {
+  grid-column: 1 / -1;
+}
+
+.games header p,
+.games small,
+.games footer {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.games header strong {
+  color: #ffffff;
+  font-weight: 560;
+}
+
+.games header span + span::before {
+  content: " · ";
+}
+
+/* The names run down the columns, in alphabetical order. */
+.games ul {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  column-gap: 44px;
+}
+
+.games li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13.5px;
+}
+
+.games li svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+
+.yes {
+  stroke: #3ecf8e;
+}
+
+.no {
+  stroke: #ff5d6c;
+}
+
+.some {
+  stroke: #f5c542;
+}
+
+.games li em {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #f5c542;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.games footer {
+  margin-top: 24px;
+}
+
+.plans {
+  margin-top: 46px;
+}
+
+.plans > p {
+  margin: 8px 0 26px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.games a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #ffffff;
+  font-weight: 560;
+  text-decoration: none;
+}
+
+.games a svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 1000px) {
+  .changes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 560px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding-bottom: 0;
+  }
+
+  .games ul {
+    grid-template-rows: repeat(var(--rows-narrow), auto);
+  }
+}
+
+@media (max-width: 767px) {
+  .changesText {
+    padding: 24px 20px;
+  }
+
+  .games {
+    padding: 24px 20px;
+  }
+
+  .games ul {
+    display: block;
+  }
+
+  /* Both licenses fit next to each other, without scrolling sideways. */
+  .plans table {
+    min-width: 0;
+  }
+
+  .plans :is(th, td) {
+    padding-right: 6px !important;
+  }
+
+  .games header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview h3 {
+    font-size: 17px;
+  }
+
+  .changes h3 {
+    gap: 12px;
+  }
+
+  .changes h3 svg {
+    width: 30px;
+    height: 30px;
+  }
+}

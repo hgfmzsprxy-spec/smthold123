@@ -713,8 +713,7 @@ export default function GuidePage({ initialView }) {
             {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
           <a href="/" className={styles.adminTopbarBrand}>
-            <img src="/images/phantom.png" alt="phantom-cheats.com" />
-            <span>phantom-cheats.com</span>
+            <img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
           </a>
           <div className={styles.adminTopbarSearchWrap}>
             <button type="button" className={styles.adminTopbarSearch} aria-label="Search">

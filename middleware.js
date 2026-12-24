@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PACK_RETURN_COOKIE } from "./lib/pack-return.js";
 import { VERIFY_COOKIE } from "./lib/site-access.js";
 
 const SCRAPER_UA_PATTERN =
@@ -85,6 +86,13 @@ export function middleware(request) {
     if (!isVerified && isHtmlDocumentRequest(request)) {
       return buildAccessRedirect(request);
     }
+  }
+
+  // Back from Discord after picking a pack: straight to the packs on the home page, which also finishes the login.
+  if (pathname !== "/" && request.nextUrl.searchParams.has("code") && request.cookies.has(PACK_RETURN_COOKIE)) {
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    return applySecurityHeaders(NextResponse.redirect(home));
   }
 
   const response = NextResponse.next();
