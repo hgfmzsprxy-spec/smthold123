@@ -3,7 +3,7 @@
 import { Eye, EyeOff, GripVertical, Maximize2, Minimize2 } from "lucide-react";
 import { Geist } from "next/font/google";
 import { useEffect, useRef, useState } from "react";
-import { CALL_OF_DUTY_SHOWCASE_ID, CALL_OF_DUTY_SHOWCASE_START, FORTNITE_SHOWCASE_URL } from "../../lib/showcase-videos";
+import { CALL_OF_DUTY_SHOWCASE_ID, CALL_OF_DUTY_SHOWCASE_START } from "../../lib/showcase-videos";
 import { useCursorDepth } from "../../lib/use-cursor-depth";
 import GameMenu from "./GameMenu";
 import { GAMES } from "./game-menus";
@@ -62,11 +62,8 @@ function Overlay({ values, game }) {
   );
 }
 
-// A short piece of the same film that lives on our site; plays when the link does not work.
-const SPARE_FILM = "/images/video/fortnite-loop.webm";
-
-/** The Fortnite film. It loads when it is first played. */
-function LinkedFilm({ isPlaying }) {
+/** A film from a link (see `film` in game-menus). It loads when it is first played. */
+function LinkedFilm({ film: { src, spare, poster }, name, isPlaying }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -77,15 +74,15 @@ function LinkedFilm({ isPlaying }) {
     }
     const play = () => video.play().catch(() => {}); // Without permission to play the poster stays.
     const handleError = () => {
-      if (video.src.endsWith(SPARE_FILM)) return;
-      video.src = SPARE_FILM;
+      if (video.src.endsWith(spare)) return;
+      video.src = spare;
       play();
     };
     video.addEventListener("error", handleError);
-    if (!video.src) video.src = FORTNITE_SHOWCASE_URL;
+    if (!video.src) video.src = src;
     play();
     return () => video.removeEventListener("error", handleError);
-  }, [isPlaying]);
+  }, [src, spare, isPlaying]);
 
   return (
     <video
@@ -94,8 +91,8 @@ function LinkedFilm({ isPlaying }) {
       loop
       playsInline
       preload="none"
-      poster="/images/video/fortnite-loop.webp"
-      aria-label="Fortnite Private running in a match"
+      poster={poster}
+      aria-label={`${name} running in a match`}
     />
   );
 }
@@ -280,7 +277,11 @@ export default function MenuShowcase() {
     <section className={styles.showcase} aria-label="Menu preview" data-reveal>
       <div className={styles.stage} ref={stageRef}>
         <div className={styles.screen}>
-          <LinkedFilm isPlaying={isNear && gameId === "fortnite"} />
+          {GAMES.filter(({ id, film }) => film && opened.includes(id)).map(({ id, name, film }) => (
+            <div key={id} className={styles.film} hidden={id !== gameId}>
+              <LinkedFilm film={film} name={name} isPlaying={isNear && gameId === id} />
+            </div>
+          ))}
           {opened.includes("call-of-duty") ? (
             <div className={styles.film} hidden={gameId !== "call-of-duty"}>
               <YouTubeFilm
@@ -333,6 +334,8 @@ export default function MenuShowcase() {
                       key={id}
                       type="button"
                       aria-pressed={id === gameId}
+                      aria-label={name}
+                      title={name}
                       onPointerEnter={() => openGame(id)}
                       onFocus={() => openGame(id)}
                       onClick={() => {
@@ -340,8 +343,8 @@ export default function MenuShowcase() {
                         setGameId(id);
                       }}
                     >
-                      <img src={icon} alt="" width={18} height={18} draggable={false} />
-                      {name}
+                      <img src={icon} alt="" width={20} height={20} draggable={false} />
+                      <span aria-hidden="true">{name}</span>
                     </button>
                   ))}
                 </div>

@@ -10,9 +10,10 @@ import styles from "./BestSellersShowcase.module.css";
 // `logo` is the width (px) of the product logo in an open card; products without one show their title as text.
 export const artwork = {
   "fortnite-private": { title: ["Fortnite", "Private"], focus: 53, logo: 205, logoScale: 0.76 },
-  "rob-run": { title: ["Rob Run", "External"], focus: 50, logo: 215, logoScale: 0.95, badge: "NEW" },
+  "rob-run": { title: ["Rob Run", "External"], focus: 50, logo: 215, logoScale: 0.95 },
   "call-of-duty": { title: ["Call of Duty", "External"], focus: 49, logo: 225 },
   "apex-legends": { title: ["Apex", "Legends"], focus: 51, logo: 140, logoScale: 0.72 },
+  "arc-raiders": { title: ["Arc", "Raiders"], focus: 50, logo: 160, logoScale: 0.86, badge: "NEW" },
   "permanent-spoofer": { title: ["Spoofer", "Permanent"], focus: 40, logo: 205, logoScale: 0.68, badge: "BEST SELLER" },
   "temporary-spoofer": { title: ["Spoofer", "Temporary"], focus: 40, logo: 205, logoScale: 0.68 },
 };

@@ -11,6 +11,7 @@ const GUIDE_PRODUCT_ORDER = [
   "call-of-duty",
   "apex-legends",
   "rob-run",
+  "arc-raiders",
   "kbm-aim-assist",
   "permanent-spoofer",
   "temporary-spoofer",

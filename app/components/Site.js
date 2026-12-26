@@ -84,6 +84,7 @@ import { bioGalleryHeroVideo } from "../../lib/bio-data";
 import resellStyles from "./ResellProgramPage.module.css";
 import {
   apexLegendsFeatures,
+  arcRaidersFeatures,
   callOfDutyFeatures,
   fortniteFeatures,
   hwidSpooferFeatures,
@@ -908,7 +909,7 @@ const bestSellerProducts = [
     slug: "rob-run",
     name: "Rob Run External",
     price: "2.99 USD",
-    oldPrice: "5.99 USD",
+    crossedPrice: "4.99 USD", // shown struck through next to the price
     image: "/images/boxes-hd/rob-run.webp",
     tags: ["ONLY 2.99$", "NEW"],
   },
@@ -927,6 +928,14 @@ const bestSellerProducts = [
     oldPrice: "9.99 USD",
     image: "/images/boxes-hd/apex-legends.webp",
     tags: ["UNDETECTED"],
+  },
+  {
+    slug: "arc-raiders",
+    name: "Arc Raiders",
+    price: "4.99 USD",
+    oldPrice: "9.99 USD",
+    image: "/images/boxes-hd/arc-raiders.webp",
+    tags: ["NEW"],
   },
   {
     slug: "permanent-spoofer",
@@ -1201,6 +1210,15 @@ const callOfDutyRequirements = [
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
   { label: "Spoofer Included", value: "No", icon: ShieldCheck },
   { label: "Platform", value: "Steam & Battle.net", icon: Layers },
+];
+
+const arcRaidersRequirements = [
+  operatingSystemRequirement,
+  { label: "Processors", value: "AMD & Intel", icon: Cpu },
+  { label: "Anti-Cheat", value: "Denuvo Anti-Cheat", icon: ShieldCheck },
+  { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
+  { label: "Spoofer Included", value: "No", icon: ShieldCheck },
+  { label: "Platform", value: "Steam", icon: Layers },
 ];
 
 const robRunRequirements = [
@@ -1610,6 +1628,28 @@ const checkoutProducts = [
     requirements: robRunRequirements,
     features: robRunFeatures,
   },
+  {
+    slug: "arc-raiders",
+    name: "Arc Raiders",
+    shortName: "Arc Raiders",
+    price: "4.99 USD",
+    image: "/images/boxes-hd/arc-raiders.webp",
+    description:
+      "External cheat for Arc Raiders with aimbot for players and ARCs, full ESP, radar, world ESP, and crosshair in one panel.",
+    variants: [
+      { label: "1 Day License", price: "4.99 USD" },
+      { label: "7 Days License", price: "14.99 USD" },
+      { label: "30 Days License", price: "39.99 USD" },
+      { label: "Lifetime License", price: "99.99 USD" },
+    ],
+    requirements: arcRaidersRequirements,
+    features: arcRaidersFeatures,
+    secondaryImages: [
+      { src: "/images/secondary-images/arc-raiders1.webp", alt: "Arc Raiders 1" },
+      { src: "/images/secondary-images/arc-raiders2.webp", alt: "Arc Raiders 2" },
+      { src: "/images/secondary-images/arc-raiders3.webp", alt: "Arc Raiders 3" },
+    ],
+  },
 ];
 
 const productRequirements = [
@@ -1678,6 +1718,25 @@ const loaderProducts = [
       "Press Launch and wait for the in-game ready confirmation.",
     ],
     modules: ["Aimbot", "Visuals", "Radar", "Skinchanger", "World ESP", "Configs", "Spectators", "V-Sync"],
+  },
+  {
+    slug: "arc-raiders",
+    name: "Arc Raiders",
+    image: "/images/boxes-hd/arc-raiders.webp",
+    featurePreviewCount: 3,
+    version: "v1.0.0",
+    updated: "26.12.2026",
+    compatibility: "Windows 10/11",
+    description: "External cheat for Arc Raiders with aimbot for players and ARCs, full ESP, radar, world ESP, and crosshair in one panel.",
+    note: "Launch Arc Raiders in borderless or windowed mode and stay in the lobby before injecting.",
+    subscription: "Redeem your Arc Raiders key to unlock loader access and sync the latest build.",
+    steps: [
+      "Open the phantom-cheats.com loader and select Arc Raiders.",
+      "Let the loader verify your license and sync the current build.",
+      "Start Arc Raiders, stay in the lobby, then return to the loader.",
+      "Press Launch and wait for the in-game ready confirmation.",
+    ],
+    modules: ["Aimbot", "ARC Aimbot", "Visuals", "Radar", "World ESP", "Warnings", "Crosshair", "Configs"],
   },
   {
     slug: "permanent-spoofer",
@@ -1930,6 +1989,27 @@ const apexLegendsLoaderFeatures = [
   },
 ];
 
+const arcRaidersLoaderFeatures = [
+  {
+    title: "Information",
+    items: [
+      "Windows 10 & 11",
+      "Processors: AMD & Intel",
+      "Anti-cheat: Denuvo Anti-Cheat",
+      "Spoofer Included: No",
+      "Platform: Steam",
+    ],
+  },
+  {
+    title: "Aimbot",
+    items: ["Enable Aimbot", "ARC Aimbot", "Target Line", "FOV", "Smoothing", "Target Bone"],
+  },
+  {
+    title: "Visuals",
+    items: ["Box", "Skeleton", "Health & Armor Bar", "Held Item", "World ESP", "Radar"],
+  },
+];
+
 const callOfDutyLoaderFeatures = [
   {
     title: "Information",
@@ -2013,6 +2093,7 @@ const loaderFeatureSectionsBySlug = {
   "call-of-duty": () => callOfDutyLoaderFeatures,
   "fortnite-private": () => fortniteLoaderFeatures,
   "apex-legends": () => apexLegendsLoaderFeatures,
+  "arc-raiders": () => arcRaidersLoaderFeatures,
 };
 
 function productSlug(name = "") {
@@ -4458,6 +4539,7 @@ const LOADER_GAME_FILTERS = [
   { key: "call-of-duty", label: "Call of Duty", iconSlug: "call-of-duty", slugs: ["call-of-duty"] },
   { key: "apex-legends", label: "Apex Legends", iconSlug: "apex-legends", slugs: ["apex-legends"] },
   { key: "rob-run", label: "Rob Run", iconSlug: "rob-run", slugs: ["rob-run"] },
+  { key: "arc-raiders", label: "Arc Raiders", iconSlug: "arc-raiders", slugs: ["arc-raiders"] },
   { key: "spoofers", label: "HWID Spoofers", iconSlug: "permanent-spoofer", slugs: ["permanent-spoofer", "temporary-spoofer"] },
 ];
 
@@ -6990,6 +7072,7 @@ const RECENT_CHANGES_PRODUCT_ICONS = {
   "call-of-duty": { image: "/images/guide-icons/call-of-duty.png" },
   "apex-legends": { image: "/images/guide-icons/apex-legends.png" },
   "rob-run": { image: "/images/guide-icons/rob-run.png" },
+  "arc-raiders": { image: "/images/guide-icons/arc-raiders.png" },
   "kbm-aim-assist": { image: "/images/guide-icons/xbox.png" },
   "permanent-spoofer": { image: "/images/guide-icons/motherboard.png" },
   "temporary-spoofer": { image: "/images/guide-icons/motherboard.png" },
@@ -8322,10 +8405,10 @@ function LoaderCurrentStatus() {
           <span className="lx-card-title">
             <strong>Current status</strong>
           </span>
-          <span className="lx-chip lx-ghost" aria-hidden="true">0/6 online</span>
+          <span className="lx-chip lx-ghost" aria-hidden="true">0/7 online</span>
         </div>
         <ul className="loader-status-list" aria-hidden="true">
-          {["Fortnite Private", "Call of Duty [MW4]", "Apex Legends", "RobRun", "Permanent Spoofer", "Temporary Spoofer"].map(
+          {["Fortnite Private", "Call of Duty [MW4]", "Apex Legends", "RobRun", "Arc Raiders", "Permanent Spoofer", "Temporary Spoofer"].map(
             (name, index) => (
               <li className="loader-status-item is-neutral" key={`current-ghost-${index}`}>
                 <div className="loader-status-head">
@@ -8431,6 +8514,7 @@ const ANNOUNCEMENT_PRODUCTS = [
   { slug: "call-of-duty", name: "Call of Duty" },
   { slug: "apex-legends", name: "Apex Legends" },
   { slug: "rob-run", name: "Rob Run" },
+  { slug: "arc-raiders", name: "Arc Raiders" },
   { slug: "permanent-spoofer", name: "Permanent Spoofer" },
   { slug: "temporary-spoofer", name: "Temporary Spoofer" },
 ];

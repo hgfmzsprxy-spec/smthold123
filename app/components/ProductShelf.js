@@ -45,6 +45,7 @@ function ShelfCard({ product, statuses, snowCap }) {
             <span className={styles.price}>
               <small>From</small>
               <strong>{product.price}</strong>
+              {product.crossedPrice ? <s>{product.crossedPrice}</s> : null}
             </span>
           </span>
 
@@ -91,7 +92,8 @@ export default function ProductShelf({ products }) {
       {products.map((product, index) => (
         <ShelfCard key={product.slug} product={product} statuses={statuses} snowCap={index} />
       ))}
-      <ShelfNote />
+      {/* Wide or as narrow as a product, whichever fills the last row. */}
+      <ShelfNote narrowCap={products.length % 2 ? products.length : null} />
     </div>
   );
 }

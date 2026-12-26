@@ -6,6 +6,8 @@ import {
   VehicleFilter, vehicleStart, WeaponConfig, WEAPONS,
 } from "./GameMenuParts";
 
+import { ARC_RAIDERS_SHOWCASE_URL, FORTNITE_SHOWCASE_URL } from "../../lib/showcase-videos";
+
 const WHITE = "#e4e4e8";
 const BLUE = "#7d8fd0";
 
@@ -854,6 +856,196 @@ const ROB_RUN_PAGES = [
   },
 ];
 
+const SNOW = "#ffffff";
+const IRIS = "#9d9dff";
+const SAND = "#cfcf75";
+const PIXELS = { unit: "px" };
+
+const ARC_RAIDERS_PAGES = [
+  {
+    group: "General",
+    name: "Aimbot",
+    icon: ArrowIcon,
+    tabs: [
+      {
+        name: "General",
+        icon: ArrowIcon,
+        columns: [
+          [
+            card(
+              "Aimbot Configuration",
+              toggle("Enable Aimbot", "aimbot", true, [], { keyId: "aimKey" }),
+              slider("FOV", "fovSize", 175, 10, 600),
+              slider("Smoothing", "smoothness", 5, 0, 30, TENTH),
+              toggle("Show FOV", "showFov", true, [SNOW]),
+              toggle("Fill FOV", "fillFov", false, [IRIS]),
+              toggle("Stick to Target", "stick", true),
+              choice("Target Bone", "target", "Head", ["Head", "Neck", "Chest", "Pelvis", "Closest"]),
+              choice("Aim Priority", "priority", "Distance + Crosshair", ["Distance", "Crosshair", "Distance + Crosshair"]),
+              slider("Max Distance", "maxDistance", 200, 10, 1000, METERS)
+            ),
+          ],
+          [
+            card(
+              "ARCs",
+              toggle("Aimbot at ARCs", "arcAimbot", true, [], { keyId: "arcKey" }),
+              toggle("Target Line", "arcLine", true, [SAND]),
+              slider("Line Thickness", "arcLineThickness", 1.5, 0.5, 6, TENTH),
+              slider("Max Distance", "arcDistance", 150, 10, 1000, METERS)
+            ),
+            card("Target Line", toggle("Target Line", "line", true, [SNOW]), slider("Thickness", "lineThickness", 1.5, 0.5, 6, TENTH)),
+            card(
+              "Indicators",
+              toggle("FOV Arrows", "arrows", true, [SNOW]),
+              toggle("Close Range Warning", "closeWarning", true, [IRIS]),
+              slider("Close Range Distance", "closeRange", 40, 1, 100, METERS)
+            ),
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    group: "General",
+    name: "Visuals",
+    icon: Eye,
+    tabs: [
+      {
+        name: "ESP",
+        icon: Eye,
+        columns: [
+          [
+            card(
+              "ESP Style",
+              toggle("Box", "box", false, ["#8c8cff"]),
+              only(ON("box"), toggle("Fill", "boxFill", false, ["#00ff78"])),
+              toggle("Skeleton", "skeleton", true, [SNOW]),
+              toggle("Box Outline", "boxOutline", true),
+              toggle("Skeleton Outline", "skeletonOutline", true),
+              slider("Box Thickness", "boxThickness", 2, 0.5, 5, TENTH),
+              slider("Skeleton Thickness", "skeletonThickness", 2, 0.5, 5, TENTH),
+              slider("Box Width Scale", "boxWidth", 1.25, 0.5, 2, HUNDREDTH),
+              slider("ESP Render Distance", "espDistance", 350, 10, 1000, METERS)
+            ),
+            card(
+              "Display Options",
+              choice("Box Type", "boxType", "Corner", ["2D", "Corner"]),
+              choice("Skeleton Type", "skeletonType", "Normal", ["Normal"])
+            ),
+          ],
+          [
+            card(
+              "Main Configuration",
+              toggle("Name", "name", true, [SNOW]),
+              toggle("Distance", "distance", true, [SNOW]),
+              toggle("Held Item", "heldItem", true, [SNOW]),
+              toggle("Show ARCs", "showArcs", true, [SAND])
+            ),
+            card(
+              "HP Configuration",
+              only((values) => !values.hpSummary, toggle("Health", "health", true), toggle("Shield", "shield", true)),
+              toggle("Summarize both", "hpSummary", false, [SNOW]),
+              choice("HP Type", "hpType", "Bars", ["Bars", "Text"])
+            ),
+            card("Filters", toggle("Ignore Team", "ignoreTeam", true)),
+          ],
+        ],
+      },
+      {
+        name: "Radar",
+        icon: Compass,
+        columns: [
+          [
+            card(
+              "Radar Configuration",
+              toggle("Enabled", "radar", true),
+              toggle("Show Distance", "radarDistance", true),
+              toggle("Show Players", "radarPlayers", true, [IRIS]),
+              toggle("Show ARCs", "radarArcs", true, ["#cece74"]),
+              toggle("Show FOV", "radarFov", true, ["#b8b8ff"]),
+              choice("Shape", "radarShape", "Circle", ["Square", "Circle"])
+            ),
+          ],
+          [
+            card("Radar Sliders", slider("Range", "radarRange", 350, 1, 1000, METERS), slider("Size", "radarSize", 250, 100, 500)),
+            card("Radar Position", slider("Position X", "radarX", 25, 0, 1500, PIXELS), slider("Position Y", "radarY", 75, 0, 1200, PIXELS)),
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    group: "Other",
+    name: "World",
+    icon: Globe,
+    tabs: [
+      {
+        name: "Main",
+        icon: Ellipsis,
+        columns: [
+          [
+            card(
+              "World",
+              toggle("Enable World", "world", true),
+              toggle("Dropped Items", "droppedItems", false, [SNOW]),
+              toggle("Raider Stock", "raiderStock", true, [SNOW]),
+              toggle("Show Dead Players", "deadPlayers", true, ["#00ff85"]),
+              slider("World Distance", "worldDistance", 250, 10, 1000, METERS)
+            ),
+          ],
+          [],
+        ],
+      },
+    ],
+  },
+  {
+    group: "Settings",
+    name: "Misc",
+    icon: Ellipsis,
+    tabs: [
+      {
+        name: "Settings",
+        icon: Ellipsis,
+        columns: [
+          [
+            card(
+              "Misc",
+              toggle("VSync", "vsync", true),
+              toggle("Performance Mode", "performance", true),
+              toggle("Overlay Information", "overlayInfo", true),
+              toggle("Text Outline", "textOutline", true),
+              slider("Font Size", "fontSize", 15, 10, 32)
+            ),
+          ],
+          [
+            card(
+              "Crosshair",
+              toggle("Enabled", "crosshair", true, [IRIS]),
+              toggle("Outline", "crosshairOutline", true),
+              choice("Type", "crosshairType", "Cross", ["Cross", "Dot", "Circle", "Cross + Dot"]),
+              slider("Size", "crosshairLength", 4, 2, 30),
+              slider("Thickness", "crosshairWidth", 1.5, 0.5, 5, TENTH),
+              slider("Gap", "crosshairGap", 2, 0, 20)
+            ),
+          ],
+        ],
+      },
+    ],
+  },
+  {
+    group: "Settings",
+    name: "Configs",
+    icon: Folder,
+    tabs: [
+      {
+        name: "Config",
+        icon: Folder,
+        columns: [[card("Config Actions", own(ConfigActions))], [card("Config List", own(ConfigList))]],
+      },
+    ],
+  },
+];
+
 /** The values a menu starts with, by option. */
 function collectStart(pages, extra) {
   const start = { ...extra };
@@ -871,12 +1063,25 @@ const weaponStart = Object.fromEntries(
   WEAPONS.flatMap((name) => [[`${name}Smoothness`, 3], [`${name}Fov`, 100], [`${name}Bone`, "Closest"]])
 );
 
+// `film`: a link, and a short piece of it that lives on our site and plays when the link does not work.
+// The first one is shown first.
 export const GAMES = [
+  {
+    id: "arc-raiders",
+    name: "Arc Raiders",
+    icon: "/images/guide-icons/arc-raiders.png",
+    build: "Steam SDK:27291732 December 15 2026",
+    film: { src: ARC_RAIDERS_SHOWCASE_URL, spare: "/images/video/arc-raiders-loop.webm", poster: "/images/video/arc-raiders-loop.webp" },
+    fovUnit: 0.669, // measured in the film
+    pages: ARC_RAIDERS_PAGES,
+    start: collectStart(ARC_RAIDERS_PAGES, { aimKey: "M5", arcKey: "M4" }),
+  },
   {
     id: "fortnite",
     name: "Fortnite",
     icon: "/images/guide-icons/fortnite.png",
     build: "++Fortnite+Release-44.00CL-61084164",
+    film: { src: FORTNITE_SHOWCASE_URL, spare: "/images/video/fortnite-loop.webm", poster: "/images/video/fortnite-loop.webp" },
     pages: FORTNITE_PAGES,
     start: collectStart(FORTNITE_PAGES, { aimKey: "M5", menuKey: "INS", weaponConfig: false, weaponPicked: WEAPONS[0], ...weaponStart }),
   },

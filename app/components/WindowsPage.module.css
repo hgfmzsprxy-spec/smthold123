@@ -176,7 +176,7 @@
 .table thead img {
   display: block;
   width: auto;
-  max-width: 62px;
+  max-width: min(62px, 82%);
   height: auto;
   max-height: 24px;
 }

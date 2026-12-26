@@ -18,10 +18,11 @@ const COINS = [
  * "Everything is our own work": the card with the bag of money at the end of the product shelf.
  * The bag, the coins and the background move at different depths under the cursor.
  */
-export default function ShelfNote() {
+export default function ShelfNote({ narrowCap = null }) {
+  const isNarrow = narrowCap !== null;
   const tileRef = useCursorDepth();
   return (
-    <div className={styles.frame} data-reveal>
+    <div className={`${styles.frame} ${isNarrow ? styles.narrow : ""}`} data-reveal>
       <div className={styles.tile} ref={tileRef}>
         <div className={styles.deal} aria-hidden="true">
           <img src="/images/deal/deal.webp" alt="" draggable={false} />
@@ -50,13 +51,13 @@ export default function ShelfNote() {
             No resold bullsh*t
           </strong>
           <span>
-            Every product is <em>private</em> and <em>built right here</em>
+            Every product is <em>private</em> and <em>built right here</em>{" "}
             <br />
-            by our developer team! We <em>care</em> about our customers.
+            by our developer team!
           </span>
         </p>
       </div>
-      <SnowCap className={styles.snow} variant="wide" />
+      <SnowCap className={styles.snow} variant={isNarrow ? narrowCap : "wide"} />
     </div>
   );
 }

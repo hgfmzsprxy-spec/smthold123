@@ -171,6 +171,39 @@
   line-height: 1.2;
 }
 
+/* As narrow as a product card: the bag on top, the text below it. */
+.narrow {
+  grid-column: auto;
+  container-type: inline-size;
+}
+
+.narrow .tile::after {
+  background: linear-gradient(0deg, #0d0e12 24%, rgba(13, 14, 18, 0.8) 40%, transparent 62%);
+}
+
+.narrow .deal {
+  top: -3%;
+  right: auto;
+  left: -17%;
+  width: 128%;
+  height: auto;
+}
+
+.narrow .text {
+  padding: 20px 18px;
+  font-size: 12.5px;
+  white-space: normal;
+}
+
+.narrow .text strong {
+  font-size: clamp(14px, 7cqw, 24px);
+  white-space: nowrap;
+}
+
+.narrow .text br {
+  display: none;
+}
+
 /* The copyright line under the cards */
 .dmca {
   display: flex;
@@ -226,6 +259,10 @@
 @media (max-width: 480px) {
   .frame {
     grid-column: auto;
+  }
+
+  .narrow .tile {
+    aspect-ratio: 3 / 4;
   }
 
   .text {

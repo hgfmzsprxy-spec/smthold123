@@ -58,6 +58,7 @@ const PRODUCTS_WITH_BOX = new Set([
   "rob-run",
   "call-of-duty",
   "apex-legends",
+  "arc-raiders",
   "permanent-spoofer",
   "temporary-spoofer",
   "kbm-aim-assist",
