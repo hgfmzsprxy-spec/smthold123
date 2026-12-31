@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>phantom-cheats.com video</title>
+<style>
+@font-face{font-family:Unbounded;src:url("/public/font/Unbounded-Variable.ttf");font-weight:200 900}
+body{margin:0;background:#000}
+</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { muxMp4 } from "./mp4.js";
+
+const COLOR = "#919EDA", RGB = "145,158,218", SOFT = "#cfd4ee", BG = "#0d0e15";
+const W = 1080, H = 1920, FPS = 30, RATE = 48000;
+const LEAD = 0.3, TAIL = 0.3, FADE = 0.45, SWAP = 0.42;
+const still = new URLSearchParams(location.search).get("stills");
+
+const canvas = document.querySelector("#c");
+const g = canvas.getContext("2d", { alpha: false });
+const layer = new OffscreenCanvas(W, H);
+const L = layer.getContext("2d");
+L.imageSmoothingQuality = g.imageSmoothingQuality = "high";
+
+const names = {
+  logo: "/public/images/phantom-cheats-logo.png", art: "../assets/art.webp",
+  home: "shots/home.jpg", product: "shots/product.jpg", guide: "shots/guide.jpg",
+  aimbot: "../assets/menu-aimbot.webp", visuals: "../assets/menu-visuals.webp",
+  fortnite: "../assets/box-fortnite.webp", cod: "../assets/box-cod.webp", apex: "../assets/box-apex-legends.webp",
+  arc: "../assets/box-arc-raiders.webp", rob: "../assets/box-rob-run.webp",
+  perm: "../assets/box-perm-spoofer.webp", temp: "../assets/box-temp-spoofer.webp", kbm: "../assets/box-aim-assist.webp",
+};
+const img = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, u]) => [k, await createImageBitmap(await (await fetch(u)).blob())])));
+await Promise.all(["400", "500", "600", "700", "800"].map((w) => document.fonts.load(`${w} 40px Unbounded`)));
+
+/* ---------- helpers ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+const out = (x) => 1 - (1 - clamp(x)) ** 4;
+const mix = (a, b, t) => a + (b - a) * t;
+const font = (weight, size) => `${weight} ${size}px Unbounded`;
+let seed = 7;
+const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+function text(c, value, x, y, f, color = "#fff", align = "center") {
+  c.font = f; c.fillStyle = color; c.textAlign = align; c.textBaseline = "middle"; c.fillText(value, x, y);
+}
+function round(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+/** Draws with its own opacity, moved up from below while it appears. */
+function appear(a, rise, paint) {
+  if (a <= 0) return;
+  L.save(); L.globalAlpha *= clamp(a * 1.5); L.translate(0, (1 - out(a)) * rise); paint(); L.restore();
+}
+
+/* ---------- the voice and when each phrase is said ---------- */
+const audio = new OfflineAudioContext(2, RATE, RATE);
+const script = await (await fetch("script.json")).json();
+const STEP = RATE / 100;
+function loudness(buffer) {
+  const d = buffer.getChannelData(0), list = [];
+  for (let at = 0; at < d.length; at += STEP) {
+    let sum = 0; const end = Math.min(d.length, at + STEP);
+    for (let i = at; i < end; i++) sum += d[i] * d[i];
+    list.push(Math.sqrt(sum / (end - at)));
+  }
+  return list;
+}
+/**
+ * Start of every phrase in seconds. Tries all the ways to cut the recording and takes the one where the parts are
+ * about as long as the phrases are on their own, and where the cuts fall in quiet moments.
+ */
+function phraseStarts(levels, from, to, phrases, lengths) {
+  const loud = Math.max(...levels), first = Math.round(from * 100), last = Math.round(to * 100);
+  const quiet = levels.map((_, k) => { const near = levels.slice(Math.max(0, k - 3), k + 4); return near.reduce((a, b) => a + b, 0) / near.length / loud; });
+  const scale = (to - from) / lengths.reduce((a, b) => a + b);
+  let ways = new Map([[first, { cost: 0, cuts: [first] }]]);
+  phrases.forEach((phrase, i) => {
+    const want = lengths[i] * scale * 100, next = new Map(), isEnd = i === phrases.length - 1;
+    for (const [at, way] of ways) for (let k = at + 20; k <= last; k++) {
+      if (isEnd && k !== last) continue;
+      const cost = way.cost + ((k - at - want) / (want * 0.3 + 12)) ** 2 + (isEnd ? 0 : quiet[k] * (/[.,:]$/.test(phrase) ? 14 : 5));
+      if (cost < (next.get(k)?.cost ?? Infinity)) next.set(k, { cost, cuts: [...way.cuts, k] });
+    }
+    ways = next;
+  });
+  return ways.get(last).cuts.slice(0, -1).map((k, i) => {
+    // The cut is somewhere in the pause: the phrase starts where the sound comes back.
+    let j = k; while (i && j < k + 40 && quiet[j] < 0.07) j++;
+    return j / 100;
+  });
+}
+
+const timing = await (await fetch("voice/timing.json")).json();let clock = 0;
+const scenes = [], captions = [];
+for (const line of script) {
+  const voice = await audio.decodeAudioData(await (await fetch(`voice/${line.scene}.wav`)).arrayBuffer());
+  const levels = loudness(voice), quiet = Math.max(...levels) * 0.04;
+  const from = Math.max(0, levels.findIndex((v) => v > quiet) / 100 - 0.03), to = Math.min(voice.duration, levels.findLastIndex((v) => v > quiet) / 100 + 0.08);
+  const phrases = line.text.split("|"), said = (line.say || line.text).split("|");
+  if (phrases.length !== said.length) throw new Error(`"${line.scene}" has a different number of phrases in "text" and "say"`);
+  const at = clock + LEAD - from;
+  const starts = phraseStarts(levels, from, to, said, timing[line.scene]).map((s) => at + s);
+  const length = LEAD + (to - from) + TAIL + (line.scene === "outro" ? 1.9 : line.scene === "intro" ? 0.35 : 0);
+  scenes.push({ ...line, voice, levels, from, to, at, start: clock, length, cues: starts.map((s) => s - clock) });
+  starts.forEach((start, i) => captions.push({ text: phrases[i], start, end: starts[i + 1] ?? at + to }));
+  clock += length;
+}
+const frames = Math.ceil(clock * FPS);
+function voiceLevel(time) {
+  const s = scenes.findLast((x) => time >= x.at + x.from);
+  return s ? s.levels[Math.round((time - s.at) * 100)] ?? 0 : 0;
+}
+const loudest = Math.max(...scenes.flatMap((s) => s.levels));
+
+/* ---------- background ---------- */
+const dust = Array.from({ length: 90 }, () => ({ x: random() * W, y: random() * H, z: 0.25 + random() ** 2 * 1.2, p: random() * 7 }));
+const ghosts = Array.from({ length: 5 }, (_, i) => ({ x: [140, 930, 220, 880, 520][i], y: [520, 300, 1500, 1330, 1780][i], s: [150, 110, 120, 190, 100][i], p: i * 1.7 }));
+const glowDot = new OffscreenCanvas(64, 64);
+{
+  const c = glowDot.getContext("2d"), f = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, "rgba(225,230,255,1)"); f.addColorStop(0.25, `rgba(${RGB},.75)`); f.addColorStop(1, `rgba(${RGB},0)`);
+  c.fillStyle = f; c.fillRect(0, 0, 64, 64);
+}
+function background(time) {
+  g.globalAlpha = 1; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  // The marble artwork of the store, slowly drifting.
+  const zoom = 1.28 + 0.05 * Math.sin(time * 0.17), w = W * zoom, h = (w * img.art.height) / img.art.width;
+  g.save(); g.globalAlpha = 0.62; g.translate(W / 2 + 60 * Math.sin(time * 0.21), H / 2 + 50 * Math.cos(time * 0.16)); g.rotate(0.05 * Math.sin(time * 0.13));
+  g.drawImage(img.art, -w / 2, -h / 2, w, h); g.restore();
+  const shade = g.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, "rgba(13,14,21,.45)"); shade.addColorStop(0.45, "rgba(13,14,21,.72)"); shade.addColorStop(1, "rgba(13,14,21,.62)");
+  g.fillStyle = shade; g.fillRect(0, 0, W, H);
+  const glow = (x, y, r, color) => { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, color); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.fillRect(0, 0, W, H); };
+  g.globalCompositeOperation = "lighter";
+  glow(180 + 160 * Math.sin(time * 0.37), 260, 780, `rgba(${RGB},.34)`);
+  glow(900 + 130 * Math.cos(time * 0.31), 1560, 860, "rgba(116,104,196,.36)");
+  glow(540, 820 + 90 * Math.sin(time * 0.5), 620, "rgba(110,150,220,.16)");
+  // Flowing lines.
+  g.lineWidth = 1.6;
+  for (let i = 0; i < 16; i++) {
+    g.beginPath();
+    for (let x = -20; x <= W + 20; x += 36) {
+      const y = 1500 + i * 21 + Math.sin(x * 0.0052 + time * 0.55 + i * 0.16) * (78 - i * 2) + Math.sin(x * 0.0118 - time * 0.38 + i * 0.1) * 26;
+      if (x < 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.strokeStyle = `rgba(${RGB},${0.05 + 0.2 * Math.sin((i / 15) * Math.PI)})`; g.stroke();
+  }
+  for (const d of dust) {
+    const y = (((d.y - time * 34 * d.z) % (H + 60)) + H + 60) % (H + 60) - 30, x = d.x + 24 * Math.sin(time * 0.6 + d.p), s = 9 + 17 * d.z;
+    g.globalAlpha = clamp((0.25 + 0.5 * d.z) * (0.65 + 0.35 * Math.sin(time * 1.7 + d.p * 3)), 0, 0.9);
+    g.drawImage(glowDot, x - s / 2, y - s / 2, s, s);
+  }
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  for (const o of ghosts) {
+    g.save(); g.globalAlpha = 0.09; g.translate(o.x + 22 * Math.sin(time * 0.5 + o.p), o.y + 34 * Math.sin(time * 0.7 + o.p)); g.rotate(0.16 * Math.sin(time * 0.6 + o.p));
+    g.drawImage(img.logo, -o.s / 2, -o.s / 2, o.s, o.s); g.restore();
+  }
+  // Outlined name running along the bottom.
+  g.save(); g.globalAlpha = 0.2; g.font = font(800, 118); g.textAlign = "left"; g.textBaseline = "middle"; g.strokeStyle = COLOR; g.lineWidth = 2;
+  const word = "PHANTOM-CHEATS  •  ", wide = g.measureText(word).width;
+  for (let x = -((time * 60) % wide); x < W; x += wide) g.strokeText(word, x, 1772);
+  g.restore();
+}
+
+/* ---------- parts of the scenes ---------- */
+const TITLES = { home: "The store", games: "Game cheats", tools: "Spoofers & aim assist", menu: "In-game menu", product: "Product pages", pay: "Prices & payment", key: "Delivery", guide: "Guides & support" };
+const WIN = { x: 80, y: 356, w: 920, bar: 58, h: 850 };
+
+/** Browser window with a camera that moves between places of the page. Stops: { at, shot, x, y, w } in page pixels. */
+function browser(url, stops, t) {
+  const { x, y, w, bar, h } = WIN;
+  L.save();
+  L.translate(W / 2, y + (bar + h) / 2 + 7 * Math.sin(t * 1.3)); L.rotate(0.008 * Math.sin(t * 0.9)); L.translate(-W / 2, -(y + (bar + h) / 2));
+  L.save(); L.shadowColor = `rgba(${RGB},.6)`; L.shadowBlur = 60; round(L, x, y, w, bar + h, 26); L.fillStyle = "#171923"; L.fill(); L.restore();
+  L.save(); round(L, x, y, w, bar + h, 26); L.clip();
+  for (let i = 0; i < 3; i++) { L.beginPath(); L.arc(x + 34 + i * 27, y + bar / 2, 8, 0, 7); L.fillStyle = `rgba(${RGB},${1 - i * 0.28})`; L.fill(); }
+  round(L, x + 130, y + 11, w - 170, bar - 22, 18); L.fillStyle = "#0c0d13"; L.fill();
+  text(L, url, x + 130 + (w - 170) / 2, y + bar / 2 + 1, "500 21px 'Segoe UI'", SOFT);
+  const i = stops.findLastIndex((s) => t >= s.at - 0.25), to = stops[Math.max(0, i)], from = stops[Math.max(0, i - 1)];
+  const m = i < 1 ? 1 : ease((t - to.at + 0.25) / 0.95);
+  const paint = (s, p) => {
+    const image = img[s.shot], k = image.width / 1440, drift = 1 - 0.03 * clamp((t - to.at) / 3), pw = p.w * drift, ph = (pw * h) / w;
+    L.drawImage(image, (p.x + (p.w - pw) / 2) * k, clamp(p.y * k, 0, image.height - ph * k), pw * k, ph * k, x, y + bar, w, h);
+  };
+  const same = from.shot === to.shot, view = same ? { x: mix(from.x, to.x, m), y: mix(from.y, to.y, m), w: mix(from.w, to.w, m) } : to;
+  L.fillStyle = "#121212"; L.fillRect(x, y + bar, w, h);
+  if (!same && m < 1) { paint(from, from); L.globalAlpha *= m; }
+  paint(to, view);
+  L.restore();
+  round(L, x, y, w, bar + h, 26); L.strokeStyle = COLOR; L.lineWidth = 3; L.stroke();
+  L.restore();
+}
+function chip(label, x, y, a, icon) {
+  appear(a, 46, () => {
+    L.font = font(600, 28); const w = L.measureText(label).width + (icon ? 108 : 64), h = 74;
+    L.shadowColor = "rgba(0,0,0,.6)"; L.shadowBlur = 30; const f = L.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    f.addColorStop(0, "#6f6bb8"); f.addColorStop(1, "#8bb0dd"); round(L, x - w / 2, y - h / 2, w, h, 37); L.fillStyle = f; L.fill(); L.shadowBlur = 0;
+    L.strokeStyle = "rgba(255,255,255,.4)"; L.lineWidth = 1.5; L.stroke();
+    if (icon) { L.save(); L.translate(x - w / 2 + 46, y); L.strokeStyle = "#fff"; L.lineWidth = 4; L.lineCap = L.lineJoin = "round"; L.stroke(new Path2D(icon)); L.restore(); }
+    text(L, label, x + (icon ? 22 : 0), y + 2, L.font);
+  });
+}
+const CHECK = "M-12 0 L-3 9 L13 -9", BOLT = "M3 -15 L-10 3 H0 L-3 15 L10 -3 H0 Z", CODE = "M-6 -11 L-16 0 L-6 11 M6 -11 L16 0 L6 11", TALK = "M-14 -10 H14 V7 H-2 L-9 14 V7 H-14 Z";
+
+/** Row of product boxes. The one being talked about stands in the middle. */
+function boxes(items, cues, t) {
+  let focus = 0;
+  for (let i = 1; i < items.length; i++) focus += ease((t - cues[i] + 0.2) / 0.55);
+  const cy = 730;
+  L.save(); L.globalAlpha *= 0.9; const f = L.createRadialGradient(540, 0, 0, 540, 0, 420); f.addColorStop(0, `rgba(${RGB},.6)`); f.addColorStop(1, `rgba(${RGB},0)`);
+  L.translate(0, 1118); L.scale(1, 0.16); L.fillStyle = f; L.fillRect(0, -440, W, 880); L.restore();
+  L.save(); L.translate(540, cy); L.strokeStyle = `rgba(${RGB},.35)`; L.lineWidth = 2;
+  for (const [r, dash, speed] of [[400, [4, 18], 0.12], [448, [120, 60], -0.09]]) { L.save(); L.rotate(t * speed); L.setLineDash(dash); L.beginPath(); L.arc(0, 0, r, 0, 7); L.stroke(); L.restore(); }
+  L.restore();
+  items.map((item, i) => ({ ...item, i, d: i - focus })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).forEach(({ box, i, d }) => {
+    const far = Math.abs(d), s = 1 / (1 + 0.6 * far), a = clamp(2.5 - far);
+    if (a <= 0) return;
+    appear((t - 0.08 * i) / 0.7, 120, () => {
+      const image = img[box], h = 740 * s, w = (h * image.width) / image.height, x = 540 + Math.sign(d) * 305 * far ** 0.82, y = cy + 9 * Math.sin(t * 1.6 + i);
+      L.globalAlpha *= a; L.shadowColor = far < 0.5 ? `rgba(${RGB},.65)` : "rgba(0,0,0,.7)"; L.shadowBlur = 60;
+      L.drawImage(image, x - w / 2, y - h / 2, w, h); L.shadowBlur = 0;
+    });
+  });
+  items.forEach((item, i) => {
+    const near = 1 - clamp(Math.abs(i - focus) * 1.8);
+    if (near <= 0) return;
+    L.save(); L.globalAlpha *= near * clamp(t / 0.5); const dx = (i - focus) * 160;
+    text(L, item.name, 540 + dx, 1180, font(700, 46)); L.font = font(500, 32);
+    const a = "from ", b = item.price, wa = L.measureText(a).width; L.font = font(700, 36); const x = 540 + dx - (wa + L.measureText(b).width) / 2;
+    text(L, a, x, 1244, font(500, 32), SOFT, "left"); text(L, b, x + wa, 1242, font(700, 36), COLOR, "left"); L.restore();
+  });
+}
+function panel(x, y, w, h, r = 26) {
+  const f = L.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, "rgba(40,43,64,.94)"); f.addColorStop(1, "rgba(74,81,124,.94)");
+  L.shadowColor = `rgba(${RGB},.4)`; L.shadowBlur = 34; round(L, x, y, w, h, r); L.fillStyle = f; L.fill(); L.shadowBlur = 0; L.strokeStyle = COLOR; L.lineWidth = 2.5; L.stroke();
+}
+function logo(y, size, t) {
+  L.save(); L.translate(540, y); L.strokeStyle = COLOR; L.lineCap = "round";
+  [[0.66, [90, 40], 0.5, 4], [0.78, [3, 22], -0.35, 5], [0.92, [260, 120], 0.22, 2]].forEach(([r, dash, speed, width], i) => {
+    const a = out((t - 0.1 - i * 0.12) / 0.8); L.save(); L.globalAlpha *= a * (0.85 - i * 0.2); L.rotate(t * speed); L.scale(mix(0.7, 1, a), mix(0.7, 1, a)); L.setLineDash(dash); L.lineWidth = width; L.beginPath(); L.arc(0, 0, size * r, 0, 7); L.stroke(); L.restore();
+  });
+  const s = size * mix(0.6, 1, out(t / 0.7)); L.globalAlpha *= clamp(t / 0.35); L.shadowColor = COLOR; L.shadowBlur = 80; L.rotate(0.05 * Math.sin(t * 1.5));
+  L.drawImage(img.logo, -s / 2, -s / 2, s, s); L.restore();
+}
+function name(y, t) {
+  appear(t / 0.7, 60, () => { L.shadowColor = "rgba(0,0,0,.6)"; L.shadowBlur = 30; text(L, "phantom-", 540, y, font(800, 118)); text(L, "cheats.com", 540, y + 128, font(800, 118), COLOR); });
+}
+
+const draw = {
+  intro(t) { logo(620, 360, t); name(1060, t - 0.2); },
+  home(t, q) {
+    browser("phantom-cheats.com", [
+      { at: 0, shot: "home", x: 0, y: 40, w: 1440 }, { at: q[1] - 0.5, shot: "home", x: 105, y: 130, w: 660 },
+      { at: q[2], shot: "home", x: 600, y: 60, w: 760 }, { at: q[3], shot: "home", x: 910, y: 1370, w: 500 }], t);
+    chip("Private products", 300, 1290, (t - q[0] - 0.3) / 0.6, CHECK); chip("Own developers", 770, 1290, (t - q[2]) / 0.6, CODE);
+  },
+  games(t, q) {
+    boxes([{ box: "fortnite", name: "Fortnite Private", price: "$5.99" }, { box: "cod", name: "Call of Duty", price: "$4.99" }, { box: "apex", name: "Apex Legends", price: "$4.99" },
+      { box: "arc", name: "Arc Raiders", price: "$4.99" }, { box: "rob", name: "Rob Run External", price: "$2.99" }], q.slice(1), t);
+  },
+  tools(t, q) {
+    boxes([{ box: "perm", name: "Permanent Spoofer", price: "$14.99" }, { box: "temp", name: "Temporary Spoofer", price: "$4.99" }, { box: "kbm", name: "KBM Aim Assist", price: "$19.99" }], [0, q[1] + 0.55, q[2] + 0.25], t);
+  },
+  menu(t, q) {
+    [["aimbot", 90, 352, -1], ["visuals", 230, 820, 1]].forEach(([k, x, y, side], i) => appear((t - 0.05 - i * 0.35) / 0.75, 110, () => {
+      const w = 760, h = (w * img[k].height) / img[k].width;
+      L.translate(x + w / 2, y + h / 2 + 8 * Math.sin(t * 1.3 + i * 2)); L.rotate(side * 0.022 + 0.006 * Math.sin(t + i)); L.translate(-w / 2, -h / 2);
+      L.save(); L.shadowColor = `rgba(${RGB},.65)`; L.shadowBlur = 55; round(L, 0, 0, w, h, 20); L.fillStyle = "#111"; L.fill(); L.shadowBlur = 0; L.clip(); L.drawImage(img[k], 0, 0, w, h); L.restore();
+      round(L, 0, 0, w, h, 20); L.strokeStyle = COLOR; L.lineWidth = 3; L.stroke();
+    }));
+    chip("Aimbot", 210, 800, (t - q[1]) / 0.5); chip("Visuals & radar", 800, 1322, (t - q[1] - 0.55) / 0.5);
+  },
+  product(t, q) {
+    browser("phantom-cheats.com/product/fortnite-private", [
+      { at: 0, shot: "product", x: 0, y: 0, w: 1440 }, { at: q[1], shot: "product", x: 800, y: 205, w: 600 },
+      { at: q[2], shot: "product", x: 50, y: 1370, w: 760 }, { at: q[3], shot: "product", x: 40, y: 830, w: 900 }, { at: q[4], shot: "product", x: 810, y: 430, w: 580 }], t);
+    ["Licenses", "Features", "Requirements"].forEach((v, i) => chip(v, [217, 494, 816][i], 1290, (t - q[i + 1]) / 0.5, CHECK));
+  },
+  pay(t, q) {
+    appear(t / 0.6, 50, () => { text(L, "from", 540, 392, font(500, 44), SOFT); L.shadowColor = COLOR; L.shadowBlur = 70; text(L, "$" + (2.99 * out(t / 1.1)).toFixed(2), 540, 530, font(800, 190), "#fff"); });
+    [["1 Day", "$2.99"], ["7 Days", "$7.99"], ["30 Days", "$19.99"], ["Lifetime", "$49.99"]].forEach(([a, b], i) => appear((t - 0.35 - i * 0.12) / 0.6, 60, () => {
+      const x = 90 + (i % 2) * 465, y = 690 + (i >> 1) * 190; panel(x, y, 435, 160); text(L, a, x + 217, y + 50, font(500, 30), SOFT); text(L, b, x + 217, y + 108, font(700, 50));
+    }));
+    [["Card", 1, 230], ["PayPal", 2, 540], ["Crypto", 3, 850]].forEach(([v, i, x]) => chip(v, x, 1180, (t - q[i] + 0.1) / 0.5, CHECK));
+  },
+  key(t, q) {
+    browser("phantom-cheats.com", [{ at: 0, shot: "home", x: 0, y: 2560, w: 1440 }, { at: q[0] + 0.5, shot: "home", x: 60, y: 2730, w: 680 }], t);
+    [["Your key is in your account", "PHANTOM-••••-••••-••••", q[1], 905], ["We also sent it by e-mail", "New message: your license key", q[2], 1085]].forEach(([a, b, at, y], i) => appear((t - at + 0.1) / 0.6, 90, () => {
+      const x = 130; panel(x, y, 820, 156, 30); L.save(); L.translate(x + 84, y + 78); round(L, -46, -46, 92, 92, 24); L.fillStyle = COLOR; L.fill(); L.strokeStyle = "#14151f"; L.lineWidth = 6; L.lineCap = L.lineJoin = "round";
+      L.stroke(new Path2D(i ? "M-24 -17 H24 V17 H-24 Z M-24 -15 L0 4 L24 -15" : "M-24 0 A11 11 0 1 0 -2 0 A11 11 0 1 0 -24 0 M-2 0 H25 V11 M13 0 V8")); L.restore();
+      text(L, a, x + 156, y + 56, font(600, 31), "#fff", "left"); text(L, b, x + 156, y + 106, "600 28px 'Segoe UI'", SOFT, "left");
+    }));
+  },
+  guide(t, q) {
+    browser("phantom-cheats.com/guide", [{ at: 0, shot: "guide", x: 0, y: 0, w: 460 }, { at: q[1], shot: "guide", x: 0, y: 40, w: 420 }, { at: q[2], shot: "home", x: 700, y: 2730, w: 680 }], t);
+    chip("Step-by-step guides", 330, 1290, (t - q[0] - 0.2) / 0.6, CHECK); chip("24/7 support", 795, 1290, (t - q[2]) / 0.6, TALK);
+  },
+  outro(t, q) {
+    logo(560, 320, t); name(960, t - 0.15);
+    appear((t - q[1]) / 0.7, 60, () => { const s = 1 + 0.012 * Math.sin(t * 4); L.translate(540, 1240); L.scale(s, s); panel(-400, -58, 800, 116, 58); text(L, "discord.gg/phantom-cheats", 0, 3, font(600, 38)); });
+  },
+};
+
+/* ---------- things that stay on top ---------- */
+function header(time, index) {
+  const s = scenes[index], gap = 9, x0 = 74, w = (W - x0 * 2 - gap * (scenes.length - 1)) / scenes.length;
+  scenes.forEach((v, i) => {
+    round(g, x0 + i * (w + gap), 74, w, 7, 4); g.fillStyle = "rgba(255,255,255,.2)"; g.fill();
+    const p = clamp((time - v.start) / v.length); if (p > 0) { round(g, x0 + i * (w + gap), 74, Math.max(7, w * p), 7, 4); g.fillStyle = COLOR; g.fill(); }
+  });
+  const inner = (i) => TITLES[scenes[i]?.scene];
+  const t = time - s.start, a = clamp(t / FADE), was = inner(index - 1), now = inner(index);
+  const brand = now ? (was ? 1 : a) : was ? 1 - a : 0;
+  if (brand > 0) {
+    g.save(); g.globalAlpha = brand; g.drawImage(img.logo, 74, 112, 76, 76); g.font = font(700, 27); const wa = g.measureText("phantom-").width;
+    text(g, "phantom-", 164, 152, font(700, 27), "#fff", "left"); text(g, "cheats.com", 164 + wa, 152, font(700, 27), COLOR, "left"); g.restore();
+  }
+  const title = (v, alpha, dy) => { if (!v || alpha <= 0) return; g.save(); g.globalAlpha = alpha; g.shadowColor = "rgba(0,0,0,.7)"; g.shadowBlur = 24; text(g, v, 540, 272 + dy, font(700, 52)); g.restore(); };
+  title(was, 1 - a * 2, -30 * a); title(now, clamp(a * 2 - 0.6), 34 * (1 - out(a)));
+}
+
+const CAPTION = { y: 1450, line: 62, max: 850, font: font(600, 43) };
+for (const c of captions) {
+  g.font = CAPTION.font; const words = c.text.split(" "), size = (l) => g.measureText(l.join(" ")).width;
+  c.lines = [words];
+  if (size(words) > CAPTION.max) c.lines = words.slice(1).map((_, i) => [words.slice(0, i + 1), words.slice(i + 1)]).reduce((a, b) => (Math.max(...b.map(size)) < Math.max(...a.map(size)) ? b : a));
+  c.w = Math.max(...c.lines.map(size)) + 84; c.h = c.lines.length * CAPTION.line + 46;
+}
+/** One caption turns into the next: the plate changes its size while the old words leave upwards and the new ones come from below. */
+function subtitle(time) {
+  const i = captions.findLastIndex((c) => time >= c.start - SWAP * 0.6);
+  if (i < 0) return;
+  const now = captions[i], was = captions[i - 1], m = ease((time - now.start + SWAP * 0.6) / SWAP), last = captions.at(-1);
+  const gone = clamp((time - last.end - 0.5) / 0.35), w = was ? mix(was.w, now.w, m) : now.w, h = was ? mix(was.h, now.h, m) : now.h, top = CAPTION.y - h / 2;
+  g.save(); g.globalAlpha = (was ? 1 : m) * (1 - gone); g.translate(0, was ? 0 : 30 * (1 - m));
+  g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 34; round(g, W / 2 - w / 2, top, w, h, 30); g.fillStyle = "rgba(11,12,19,.9)"; g.fill(); g.shadowBlur = 0;
+  g.strokeStyle = `rgba(${RGB},.75)`; g.lineWidth = 2.5; g.stroke(); g.clip();
+  const base = g.globalAlpha;
+  const paint = (c, alpha, dy, spoken) => {
+    if (alpha <= 0) return;
+    g.font = CAPTION.font; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+    const total = c.text.length; let count = 0;
+    c.lines.forEach((words, k) => {
+      let x = W / 2 - g.measureText(words.join(" ")).width / 2; const y = CAPTION.y + (k - (c.lines.length - 1) / 2) * CAPTION.line + 3 + dy;
+      for (const word of words) { g.globalAlpha = base * alpha * mix(0.42, 1, clamp((spoken * total - count) / 3 + 0.4)); g.fillText(word, x, y); x += g.measureText(word + " ").width; count += word.length + 1; }
+    });
+  };
+  if (was) paint(was, 1 - m * 1.35, -58 * m, 1);
+  paint(now, clamp(m * 1.35 - 0.35), 58 * (1 - m), (time - now.start) / (now.end - now.start));
+  g.restore();
+}
+function wave(time) {
+  const n = 41, step = 15;
+  for (let i = 0; i < n; i++) {
+    const d = Math.abs(i - (n - 1) / 2), level = clamp(voiceLevel(time - d * 0.018) / loudest) ** 0.7, shape = (1 - (d / (n / 2)) ** 1.6) * (0.6 + 0.4 * Math.sin(i * 1.9 + time * 9));
+    const h = 7 + 84 * level * shape; round(g, W / 2 + (i - (n - 1) / 2) * step - 3.5, 1614 - h / 2, 7, h, 4); g.fillStyle = `rgba(${RGB},${0.95 - (d / n) * 1.3})`; g.fill();
+  }
+}
+const IN = 20, R = 46, frameLayer = new OffscreenCanvas(W, H);
+{
+  const c = frameLayer.getContext("2d"), v = c.createRadialGradient(W / 2, H / 2, 700, W / 2, H / 2, 1200);
+  v.addColorStop(0, "rgba(5,6,10,0)"); v.addColorStop(1, "rgba(5,6,10,.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  c.shadowColor = COLOR; c.shadowBlur = 34; round(c, IN, IN, W - IN * 2, H - IN * 2, R); c.strokeStyle = COLOR; c.lineWidth = 9; c.stroke(); c.stroke(); c.shadowBlur = 0;
+  c.beginPath(); c.rect(0, 0, W, H); c.roundRect(IN, IN, W - IN * 2, H - IN * 2, R); c.fillStyle = "#090a0f"; c.fill("evenodd");
+  round(c, IN, IN, W - IN * 2, H - IN * 2, R); c.stroke();
+  // Thin corner marks inside the border.
+  c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = `rgba(${RGB},.7)`;
+  for (const [x, y, sx, sy] of [[48, 1872, 1, -1], [1032, 1872, -1, -1]]) { c.beginPath(); c.moveTo(x, y + sy * 70); c.lineTo(x, y + sy * 26); c.quadraticCurveTo(x, y, x + sx * 26, y); c.lineTo(x + sx * 70, y); c.stroke(); }
+}
+function border(time) {
+  g.drawImage(frameLayer, 0, 0);
+  const f = g.createConicGradient(time * 1.15, W / 2, H / 2);
+  for (const o of [0, 0.5]) { f.addColorStop(o, "rgba(255,255,255,0)"); f.addColorStop(o + 0.07, "rgba(240,243,255,.95)"); f.addColorStop(o + 0.14, "rgba(255,255,255,0)"); }
+  round(g, IN, IN, W - IN * 2, H - IN * 2, R); g.strokeStyle = f; g.lineWidth = 5; g.stroke();
+}
+
+function render(time) {
+  background(time);
+  const index = Math.max(0, scenes.findLastIndex((s) => time >= s.start));
+  // The scene that leaves grows and fades, the next one rises into its place.
+  for (const i of [index - 1, index]) {
+    const s = scenes[i]; if (!s) continue;
+    const t = time - s.start, leave = clamp((t - s.length) / FADE), enter = i ? clamp(t / FADE) : 1;
+    if (leave >= 1) continue;
+    L.clearRect(0, 0, W, H); L.save(); draw[s.scene](t, s.cues); L.restore();
+    const k = i === index ? mix(0.94, 1, out(enter)) : 1 + 0.07 * ease(leave);
+    g.save(); g.globalAlpha = i === index ? ease(enter) : 1 - ease(leave * 1.3); g.translate(W / 2, 800 + (i === index ? 70 * (1 - out(enter)) : 0)); g.scale(k, k); g.drawImage(layer, -W / 2, -800); g.restore();
+  }
+  header(time, index); wave(time); subtitle(time); border(time);
+  const black = Math.max(1 - time / 0.35, (time - (clock - 0.6)) / 0.55);
+  if (black > 0) { g.globalAlpha = clamp(black); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+}
+
+/* ---------- sound: the voice, quiet music and a soft whoosh between scenes ---------- */
+async function mixSound() {
+  const ctx = new OfflineAudioContext(2, Math.ceil(clock * RATE), RATE);
+  const master = ctx.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 3; master.connect(ctx.destination);
+  const lift = 0.62 / Math.max(...scenes.map((s) => s.voice.getChannelData(0).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+  for (const s of scenes) {
+    const src = ctx.createBufferSource(), gain = ctx.createGain(); src.buffer = s.voice; gain.gain.value = lift;
+    src.connect(gain).connect(master); src.start(s.at + s.from, s.from, s.to - s.from + 0.15);
+  }
+  const music = ctx.createGain(); music.gain.setValueAtTime(0, 0); music.gain.linearRampToValueAtTime(0.03, 1.2);
+  music.gain.setValueAtTime(0.03, clock - 1.8); music.gain.linearRampToValueAtTime(0, clock); music.connect(ctx.destination);
+  const low = ctx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 1100; low.connect(music);
+  const note = (f, at, length, peak, type, attack) => {
+    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = type; o.frequency.value = f;
+    e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(peak, at + attack); e.gain.exponentialRampToValueAtTime(0.001, at + length);
+    o.connect(e).connect(low); o.start(at); o.stop(at + length);
+  };
+  const chords = [[110, 164.81, 220, 261.63], [87.31, 130.81, 174.61, 220], [130.81, 196, 261.63, 329.63], [98, 146.83, 196, 246.94]], beat = 0.3;
+  for (let at = 0, i = 0; at < clock; at += beat, i++) {
+    const chord = chords[Math.floor(i / 16) % 4];
+    if (i % 16 === 0) for (const f of chord) { note(f, at, 5.6, 0.42, "triangle", 1); note(f * 1.004, at, 5.6, 0.42, "triangle", 1); }
+    note(chord[[0, 2, 3, 1, 2, 3, 1, 2][i % 8]] * 2, at, 0.6, 0.4, "triangle", 0.01);
+    if (i % 4 === 0) note(55, at, 0.35, 1.3, "sine", 0.008);
+  }
+  const noise = ctx.createBuffer(1, RATE, RATE), n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = random() * 2 - 1;
+  for (const s of scenes.slice(1)) {
+    const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), e = ctx.createGain(), at = s.start - 0.12; src.buffer = noise; band.type = "bandpass"; band.Q.value = 0.9;
+    band.frequency.setValueAtTime(350, at); band.frequency.exponentialRampToValueAtTime(2600, at + 0.3); band.frequency.exponentialRampToValueAtTime(500, at + 0.6);
+    e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(0.045, at + 0.25); e.gain.linearRampToValueAtTime(0, at + 0.6); src.connect(band).connect(e).connect(ctx.destination); src.start(at, 0, 0.6);
+  }
+  return ctx.startRendering();
+}
+
+const post = (path, body) => fetch(path, { method: "POST", body });
+const stamp = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace(".", ",");
+const srt = captions.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(captions[i + 1]?.start ?? c.end + 0.5)}\n${c.text}\n`).join("\n");
+const jpeg = () => new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.88));
+
+async function stills() {
+  const swap = captions[2].start;
+  const times = [...scenes.map((s) => [s.scene, s.start + s.length * 0.8]), ...[-0.14, -0.06, 0.02, 0.1].map((d, i) => [`swap${i}`, swap + d])];
+  for (const [file, time] of times) { render(time); await post(`/save/${file}.jpg`, await jpeg()); }
+  await post("/done", `stills ${clock.toFixed(2)}s\n` + scenes.map((s) => `${s.scene} ${s.length.toFixed(2)}s cues ${s.cues.map((c) => c.toFixed(2)).join(" ")}`).join("\n"));
+}
+
+async function movie() {
+  const video = [], sound = []; let videoConfig, soundConfig, failed;
+  const keep = (list, chunk) => { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); list.push({ data, key: chunk.type === "key", time: chunk.timestamp }); };
+  const ve = new VideoEncoder({ output: (c, m) => { videoConfig ??= m.decoderConfig; keep(video, c); }, error: (e) => (failed = e) });
+  ve.configure({ codec: "avc1.640028", width: W, height: H, framerate: FPS, bitrate: 4e6, avc: { format: "avc" } });
+  const ae = new AudioEncoder({ output: (c, m) => { soundConfig ??= m.decoderConfig; keep(sound, c); }, error: (e) => (failed = e) });
+  ae.configure({ codec: "mp4a.40.2", sampleRate: RATE, numberOfChannels: 2, bitrate: 160000 });
+
+  const pcm = await mixSound();
+  for (let at = 0; at < pcm.length; at += RATE) {
+    const n = Math.min(RATE, pcm.length - at), data = new Float32Array(n * 2);
+    data.set(pcm.getChannelData(0).subarray(at, at + n)); data.set(pcm.getChannelData(1).subarray(at, at + n), n);
+    const d = new AudioData({ format: "f32-planar", sampleRate: RATE, numberOfChannels: 2, numberOfFrames: n, timestamp: (at / RATE) * 1e6, data });
+    ae.encode(d); d.close();
+  }
+  for (let i = 0; i < frames; i++) {
+    if (failed) throw failed;
+    render(i / FPS);
+    const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+    ve.encode(frame, { keyFrame: i % (FPS * 2) === 0 }); frame.close();
+    while (ve.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 1));
+  }
+  await Promise.all([ve.flush(), ae.flush()]);
+  if (failed) throw failed;
+  if (video.some((c, i) => i && c.time <= video[i - 1].time)) throw new Error("Frames came out of order");
+  let peak = 0; for (const v of pcm.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
+  await post("/save/phantom-cheats-video.srt", srt);
+  await post("/save/phantom-cheats-video.mp4", muxMp4({ video, sound, videoConfig, soundConfig, width: W, height: H, fps: FPS, rate: RATE }));
+  await post("/done", `${video.length}/${frames} frames, ${clock.toFixed(2)}s, audio peak ${peak.toFixed(2)}`);
+}
+(still ? stills() : movie()).catch((e) => post("/done", "ERROR " + (e.stack || e)));
+</script>
+</html>

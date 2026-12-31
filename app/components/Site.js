@@ -113,7 +113,7 @@ import PackDrop from "./PackDrop";
 import TopBar from "./TopBar";
 import ProductMainImage from "./ProductMainImage";
 import ProductShelf from "./ProductShelf";
-import { CALL_OF_DUTY_SHOWCASE_ID, FORTNITE_SHOWCASE_URL } from "../../lib/showcase-videos";
+import { ARC_RAIDERS_SHOWCASE_ID, CALL_OF_DUTY_SHOWCASE_ID, FORTNITE_SHOWCASE_URL } from "../../lib/showcase-videos";
 import MenuShowcase from "./MenuShowcase";
 import { DmcaNote } from "./ShelfNote";
 import SiteFooter from "./SiteFooter";
@@ -1206,10 +1206,10 @@ const apexLegendsRequirements = [
 const callOfDutyRequirements = [
   operatingSystemRequirement,
   { label: "Processors", value: "AMD & Intel", icon: Cpu },
-  { label: "Anti-Cheat", value: "Ricochet", icon: ShieldCheck },
+  { label: "Anti-Cheat", value: "Ricochet Anti-Cheat", icon: ShieldCheck },
   { label: "Game Mode", value: "Borderless & Windowed", icon: Gamepad2 },
   { label: "Spoofer Included", value: "No", icon: ShieldCheck },
-  { label: "Platform", value: "Steam & Battle.net", icon: Layers },
+  { label: "Platform", value: "Steam / Battle.net / Xbox", icon: Layers },
 ];
 
 const arcRaidersRequirements = [
@@ -2016,9 +2016,9 @@ const callOfDutyLoaderFeatures = [
     items: [
       "Windows 10 & 11",
       "Processors: AMD & Intel",
-      "Anti-cheat: Ricochet",
+      "Anti-cheat: Ricochet Anti-Cheat",
       "Spoofer Included: No",
-      "Platform: Steam & Battle.net",
+      "Platform: Steam / Battle.net / Xbox",
     ],
   },
   {
@@ -2807,6 +2807,9 @@ const kbmAimAssistShowcaseChapters = [
 
 
 const productShowcaseBySlug = {
+  "arc-raiders": {
+    youtubeId: ARC_RAIDERS_SHOWCASE_ID,
+  },
   "call-of-duty": {
     youtubeId: CALL_OF_DUTY_SHOWCASE_ID,
   },

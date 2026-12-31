@@ -1,0 +1,12 @@
+[
+  { "scene": "intro", "text": "This is phantom-cheats.com.", "say": "This is Phantom Cheats dot com." },
+  { "scene": "home", "text": "Every product is private,|and built right here|by our own developers.|Nothing is resold." },
+  { "scene": "games", "text": "Pick your game:|Fortnite,|Call of Duty,|Apex Legends,|Arc Raiders,|or Rob Run." },
+  { "scene": "tools", "text": "There are also|hardware spoofers,|and an aim assist|for mouse and keyboard." },
+  { "scene": "menu", "text": "Every game cheat comes with|aimbot, visuals and radar,|all in one menu." },
+  { "scene": "product", "text": "Each product page shows you|the licenses,|the features|and the requirements,|before you buy." },
+  { "scene": "pay", "text": "Licenses start at just $2.99.|Pay by card,|PayPal,|or crypto.", "say": "Licenses start at just two ninety-nine.|Pay by card,|PayPal,|or crypto." },
+  { "scene": "key", "text": "Your key appears in your account|after payment,|and we e-mail it to you too.", "say": "Your key appears in your account|after payment,|and we email it to you too." },
+  { "scene": "guide", "text": "Step-by-step guides|help you set everything up,|and support is here 24/7.", "say": "Step by step guides|help you set everything up,|and support is here twenty-four seven." },
+  { "scene": "outro", "text": "Visit phantom-cheats.com,|and join us on Discord.", "say": "Visit Phantom Cheats dot com,|and join us on Discord." }
+]
