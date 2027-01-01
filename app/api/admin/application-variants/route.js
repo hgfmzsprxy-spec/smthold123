@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission } from "../../../../lib/panel-permissions";
+import { assertAppAccess, assertPermission } from "../../../../lib/panel-permissions";
 import {
   createVariant,
   deleteVariant,
+  getVariantById,
   listVariantsForApplication,
   updateVariant,
 } from "../../../../lib/application-variants";
@@ -23,6 +24,8 @@ export async function GET(request) {
     if (!applicationId) {
       return NextResponse.json({ error: "applicationId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     const variants = await listVariantsForApplication(applicationId, admin, { activeOnly: false });
@@ -42,6 +45,8 @@ export async function POST(request) {
     if (denied) return denied;
 
     const body = await request.json().catch(() => ({}));
+    const appDenied = assertAppAccess(auth.permissions, String(body?.applicationId || body?.application_id || "").trim());
+    if (appDenied) return appDenied;
     const admin = getSupabaseAdmin();
     const variant = await createVariant(body, admin);
     const variants = await listVariantsForApplication(variant.applicationId, admin, { activeOnly: false });
@@ -67,6 +72,8 @@ export async function PATCH(request) {
     }
 
     const admin = getSupabaseAdmin();
+    const appDenied = assertAppAccess(auth.permissions, (await getVariantById(id, admin))?.applicationId);
+    if (appDenied) return appDenied;
     const variant = await updateVariant(id, body, admin);
     const variants = await listVariantsForApplication(variant.applicationId, admin, { activeOnly: false });
     return NextResponse.json({ ok: true, variant, variants });
@@ -92,6 +99,8 @@ export async function DELETE(request) {
     }
 
     const admin = getSupabaseAdmin();
+    const appDenied = assertAppAccess(auth.permissions, (await getVariantById(id, admin))?.applicationId);
+    if (appDenied) return appDenied;
     await deleteVariant(id, admin);
     const variants = applicationId
       ? await listVariantsForApplication(applicationId, admin, { activeOnly: false })

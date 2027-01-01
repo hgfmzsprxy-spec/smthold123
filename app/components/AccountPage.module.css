@@ -811,14 +811,12 @@
   content: var(--first-initials, "");
 }
 
-/* Grey shapes with a light running over all of them together, in the place of what is still loading. */
+/* The shapes of .skeleton-block in the place of what is still loading. */
 .bone {
   display: inline-block;
   height: 0.8em;
   border-radius: 5px;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 60%) 0 0 / 100vw 100% fixed;
   vertical-align: middle;
-  animation: shine 1.5s linear infinite;
 }
 
 .bone.thumb {
@@ -850,15 +848,6 @@
 .packTile[data-loading],
 .giftOpen[data-loading] {
   pointer-events: none;
-}
-
-@keyframes shine {
-  from {
-    background-position: -60vw 0;
-  }
-  to {
-    background-position: 60vw 0;
-  }
 }
 
 /* Keys and settings */
@@ -1106,12 +1095,67 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bone {
-    animation: none;
-  }
-
   .packTile:hover,
   .gift:hover .giftCard {
     transform: none;
+  }
+}
+
+/* The markers of the side menu, see NavGlide. */
+.sidebar nav {
+  position: relative;
+}
+
+.sidebar nav[data-glide] .item {
+  position: relative;
+  z-index: 1;
+  background: none;
+  transition:
+    color 0.2s ease,
+    transform 0.16s ease;
+}
+
+.sidebar .item:active {
+  transform: scale(0.97);
+}
+
+.marker,
+.hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 11px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.marker {
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.34), rgba(var(--primary-end-rgb), 0.12));
+  transition:
+    translate 0.32s cubic-bezier(0.22, 0.8, 0.25, 1),
+    width 0.3s ease,
+    height 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.hover {
+  background: rgba(255, 255, 255, 0.075);
+  transition:
+    translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.24s ease,
+    height 0.24s ease,
+    opacity 0.18s ease;
+}
+
+.marker[data-on],
+.hover[data-on] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .hover,
+  .sidebar nav[data-glide] .item {
+    transition: none;
   }
 }

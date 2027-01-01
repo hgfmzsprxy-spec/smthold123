@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { Fragment } from "react";
 import { ProtectionLogScreenshotThumb, formatScreenshotResolution } from "./ProtectionLogScreenshotThumb";
-import styles from "./AdminPage.module.css";
+import { SkeletonNotes, SkeletonTable } from "./PanelSkeleton";
+import styles from "./PanelTheme.module.css";
 
 const THREAT_TYPES = {
   debugger: { label: "Debugger", Icon: Bug },
@@ -184,9 +185,11 @@ export function ThreatLogsView({
       <ViewMessage message={message} />
 
       {!entries.length ? (
-        <div className={styles.protectionLogsEmpty}>
-          {busy ? "Loading threat logs…" : "No threats detected yet."}
-        </div>
+        busy ? (
+          <SkeletonNotes of="logs" rows={5} />
+        ) : (
+          <div className={styles.protectionLogsEmpty}>No threats detected yet.</div>
+        )
       ) : (
         <div className={styles.protectionLogsList}>
           {entries.map((entry) => {
@@ -357,7 +360,11 @@ export function BannedUsersView({
         </div>
         <div className={styles.tableContent}>
           {!entries.length ? (
-            <div className={styles.emptyState}>{busy ? "Loading banned users…" : "No banned users."}</div>
+            busy ? (
+              <SkeletonTable of="banned" />
+            ) : (
+              <div className={styles.emptyState}>No banned users.</div>
+            )
           ) : (
             <div className={styles.tableList}>
               <div className={`${styles.tableHeaders} ${styles.bannedColumns}`}>

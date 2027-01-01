@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission } from "../../../../lib/panel-permissions";
+import { assertAppAccess, assertPermission } from "../../../../lib/panel-permissions";
 import { APPLICATION_PACKAGE_BUCKET, getSupabaseAdmin } from "../../../../lib/supabase-admin";
 import {
   buildApplicationPackagePath,
@@ -45,6 +45,8 @@ export async function GET(request) {
     if (!appId) {
       return NextResponse.json({ error: "appId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, appId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     const { data, error } = await admin
@@ -85,6 +87,8 @@ export async function POST(request) {
     if (!appId || !fileName) {
       return NextResponse.json({ error: "appId and fileName are required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, appId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     await ensureBucket(admin);
@@ -121,6 +125,8 @@ export async function DELETE(request) {
     if (!appId) {
       return NextResponse.json({ error: "appId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, appId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     await ensureBucket(admin);

@@ -49,3 +49,61 @@ export function LoaderCardSkeleton({ featurePreviewCount = 3 }) {
     </div>
   );
 }
+
+/** A whole screen that is still being decided, such as an access check: picture, heading, fields and buttons. */
+export function GateSkeleton({ label = "Loading", className = "" }) {
+  return (
+    <div className={`sk-gate ${className}`.trim()} role="status" aria-label={label}>
+      <SkeletonBlock className="sk-gate-picture" />
+      <SkeletonBlock style={{ width: "34%", height: 27 }} />
+      <SkeletonBlock style={{ width: "60%", height: 21 }} />
+      <SkeletonBlock className="sk-gate-field" />
+      <div className="sk-gate-row">
+        <SkeletonBlock />
+        <SkeletonBlock />
+      </div>
+      <SkeletonBlock className="sk-gate-note" />
+    </div>
+  );
+}
+
+export function ReviewCardSkeleton({ index = 0 }) {
+  return (
+    <div className="review-card" aria-hidden="true">
+      <div className="review-card-head">
+        <div className="review-card-user">
+          <SkeletonBlock className="review-card-avatar" />
+          <div className="review-card-meta">
+            <SkeletonBlock style={{ width: [96, 120, 80][index % 3], height: 14 }} />
+            <SkeletonBlock style={{ width: 70, height: 11 }} />
+          </div>
+        </div>
+        <SkeletonBlock style={{ width: 82, height: 14 }} />
+      </div>
+      <SkeletonBlock style={{ width: "100%", height: 13 }} />
+      <SkeletonBlock style={{ width: ["72%", "54%", "86%"][index % 3], height: 13 }} />
+    </div>
+  );
+}
+
+export function ChangelogSkeleton() {
+  return (
+    <ol className="loader-changelog-list" role="status" aria-label="Loading changelog">
+      {[3, 2, 2].map((lines, entry) => (
+        <li className="loader-changelog-entry" key={entry}>
+          <div className="loader-changelog-entry-head">
+            <SkeletonBlock style={{ width: 64, height: 18 }} />
+            <SkeletonBlock style={{ width: 92, height: 13 }} />
+          </div>
+          <ul className="loader-changelog-notes">
+            {Array.from({ length: lines }, (_, index) => (
+              <li key={index}>
+                <SkeletonBlock style={{ width: ["78%", "56%", "68%"][(entry + index) % 3], height: 14 }} />
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}

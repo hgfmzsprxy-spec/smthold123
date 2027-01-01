@@ -52,7 +52,7 @@ export async function POST(request) {
     const auth = await requireAdmin(request);
     if (auth.error) return auth.error;
 
-    const denied = assertPermission(auth.permissions, "threats.edit");
+    const denied = assertPermission(auth.permissions, "bans.edit");
     if (denied) return denied;
 
     const body = await request.json().catch(() => ({}));

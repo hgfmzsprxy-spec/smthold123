@@ -43,20 +43,21 @@ function resellerOwnsLicense(reseller, license) {
   );
 }
 
-async function resolveResellerLicenseKey(reseller, admin) {
+/** How keys of this reseller are made: in their own format when they bought it, otherwise in the usual one. */
+async function resolveKeyMaker(reseller, admin) {
   const format = normalizeLicenseFormat(reseller?.license_format);
-  if (!format) return generateDefaultLicenseKey();
+  if (!format) return () => generateDefaultLicenseKey();
 
   try {
     const product = await getResellerProductBySlug(CUSTOM_LICENSE_FORMAT_SLUG, admin);
     if (product?.id && resellerOwnsStoreProductId(reseller, product.id)) {
-      return generateLicenseKeyFromFormat(format);
+      return () => generateLicenseKeyFromFormat(format);
     }
   } catch {
     // fall through to default key format
   }
 
-  return generateDefaultLicenseKey();
+  return () => generateDefaultLicenseKey();
 }
 
 export async function POST(request) {
@@ -138,10 +139,8 @@ export async function POST(request) {
       return Response.json({ error: "Application not found." }, { status: 404 });
     }
 
-    const keys = [];
-    for (let index = 0; index < quantity; index += 1) {
-      keys.push(await resolveResellerLicenseKey(auth.reseller, auth.admin));
-    }
+    const makeKey = await resolveKeyMaker(auth.reseller, auth.admin);
+    const keys = Array.from({ length: quantity }, makeKey);
     const rowsFull = keys.map((key) => ({
       license_key: key,
       status: "Not Activated",

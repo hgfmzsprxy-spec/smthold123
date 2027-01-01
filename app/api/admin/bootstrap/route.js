@@ -13,8 +13,8 @@ import {
   defaultProtectionLogColumns,
   readProtectionLogStore,
 } from "../../../../lib/panel-protection-logs";
-import { readAdminNotificationWebhookSettings } from "../../../../lib/admin-notification-webhook";
 import { readNotificationStore } from "../../../../lib/panel-notifications";
+import { canAccessApp, hasPermission } from "../../../../lib/panel-permissions";
 import { PROTECTION_OPTIONS, readProtectionStore } from "../../../../lib/panel-protections";
 import { readDepositVariantsStore } from "../../../../lib/reseller-deposit-variants";
 import { readResellerProductsStore } from "../../../../lib/reseller-products";
@@ -64,32 +64,83 @@ async function buildChangelogSummaries(apps, admin) {
   return Object.fromEntries(pairs.filter(Boolean));
 }
 
-async function fetchApplications(admin) {
-  const slim = await admin
-    .from("applications")
-    .select(ADMIN_APPLICATION_SELECT)
-    .order("created_at", { ascending: false });
-  if (!slim.error) return Array.isArray(slim.data) ? slim.data : [];
+// Selects this database refused because a column is missing. They would fail again on every load.
+const refusedSelects = new Set();
+const PAGE_SIZE = 1000;
 
-  if (!/column|schema cache/i.test(slim.error.message || "")) throw slim.error;
-
-  const full = await admin.from("applications").select("*").order("created_at", { ascending: false });
-  if (full.error) throw full.error;
-  return stripApplicationBlobs(full.data);
+/** All rows of a table, newest first. The database gives out 1000 at once at most. */
+async function fetchAllRows(admin, table, select) {
+  const columns = refusedSelects.has(select) ? "*" : select;
+  const rows = [];
+  for (;;) {
+    const { data, error } = await admin
+      .from(table)
+      .select(columns)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(rows.length, rows.length + PAGE_SIZE - 1);
+    if (error) {
+      if (columns === "*" || !/column|schema cache/i.test(error.message || "")) throw error;
+      refusedSelects.add(select);
+      return fetchAllRows(admin, table, select);
+    }
+    rows.push(...(data || []));
+    if ((data || []).length < PAGE_SIZE) return rows;
+  }
 }
 
-async function fetchLicenses(admin) {
-  const slim = await admin
-    .from("licenses")
-    .select(ADMIN_LICENSE_SELECT)
-    .order("created_at", { ascending: false });
-  if (!slim.error) return Array.isArray(slim.data) ? slim.data : [];
+const fetchApplications = async (admin) => stripApplicationBlobs(await fetchAllRows(admin, "applications", ADMIN_APPLICATION_SELECT));
+const fetchLicenses = (admin) => fetchAllRows(admin, "licenses", ADMIN_LICENSE_SELECT);
 
-  if (!/column|schema cache/i.test(slim.error.message || "")) throw slim.error;
+// Tabs that only need the names of the applications, for lists and filters.
+const APP_NAME_PERMS = ["licenses.view", "changelogs.view", "protections.view", "threats.view", "resellers.view", "resellers.edit"];
+const APP_NAME_FIELDS = ["id", "app_id", "name", "version", "status", "created_at", "image_url", "image_updated_at", "image_missing", "image_file_type"];
 
-  const full = await admin.from("licenses").select("*").order("created_at", { ascending: false });
-  if (full.error) throw full.error;
-  return Array.isArray(full.data) ? full.data : [];
+/** Takes out of the answer what this admin may not read. The panel hides it too, but the browser must not get it at all. */
+function limitToPermissions(payload, permissions) {
+  if (permissions?.__full === true) return payload;
+  const can = (key) => hasPermission(permissions, key);
+
+  const allowedApps = payload.applications.filter((app) => canAccessApp(permissions, app.id));
+  const allowedIds = new Set(allowedApps.map((app) => String(app.id)));
+  const allowedAppIds = new Set(allowedApps.map((app) => String(app.app_id || "")).filter(Boolean));
+  const applications = can("apps.view")
+    ? allowedApps
+    : APP_NAME_PERMS.some(can)
+      ? allowedApps.map((app) => Object.fromEntries(APP_NAME_FIELDS.filter((field) => field in app).map((field) => [field, app[field]])))
+      : [];
+
+  let licenses = [];
+  if (can("licenses.view")) {
+    licenses = payload.licenses.filter(
+      (license) => permissions["apps.all"] || allowedIds.has(String(license.application_id || "")) || allowedAppIds.has(String(license.app_id || ""))
+    );
+    if (!can("resellers.view")) {
+      // The panel tells licenses of resellers by the list of resellers, which this admin does not get.
+      const ofResellers = new Set(payload.resellers.flatMap((reseller) => (reseller.generated_license_ids || []).map(String)));
+      licenses = licenses.filter((license) => !String(license.reseller_id || "").trim() && !ofResellers.has(String(license.id)));
+    }
+  }
+
+  const resellers = can("resellers.view") ? payload.resellers : [];
+  return {
+    ...payload,
+    applications,
+    licenses,
+    resellers,
+    resellerMetrics: computeResellerMetrics(resellers),
+    protections: can("protections.view") ? payload.protections : { options: [], flags: {}, updated_at: "", updated_by: "", can_edit: false },
+    notifications: can("notifications.view") ? payload.notifications : [],
+    storeProducts: can("products.view") ? payload.storeProducts : [],
+    depositVariants: can("products.view") ? payload.depositVariants : [],
+    transactions: can("transactions.read") ? payload.transactions : [],
+    protectionLogSources: can("protections.view")
+      ? payload.protectionLogSources.map((source) => (can("resellers.view") ? source : { ...source, email: "" }))
+      : payload.protectionLogSources.filter((source) => source.type === "local"),
+    changelogSummaries: can("changelogs.view")
+      ? Object.fromEntries(Object.entries(payload.changelogSummaries).filter(([id]) => allowedIds.has(id)))
+      : {},
+  };
 }
 
 export async function GET(request) {
@@ -99,6 +150,7 @@ export async function GET(request) {
 
     const admin = getSupabaseAdmin();
 
+    const applicationsRead = fetchApplications(admin);
     const [
       applications,
       licenses,
@@ -108,9 +160,9 @@ export async function GET(request) {
       productsStore,
       depositStore,
       transactions,
-      notificationWebhook,
+      changelogSummaries,
     ] = await Promise.all([
-      fetchApplications(admin),
+      applicationsRead,
       fetchLicenses(admin),
       safe(readResellersStore(admin), { resellers: [] }),
       safe(readProtectionStore(admin), { flags: {}, updated_at: "", updated_by: "" }),
@@ -118,16 +170,10 @@ export async function GET(request) {
       safe(readResellerProductsStore(admin), { products: [] }),
       safe(readDepositVariantsStore(admin, { skipSeed: true }), { variants: [] }),
       safe(listTransactions({ limit: 500 }, admin), []),
-      safe(readAdminNotificationWebhookSettings(admin), {
-        discord_notification_webhook: null,
-        discord_notification_branding: null,
-        updated_at: null,
-      }),
+      safe(applicationsRead.then((list) => buildChangelogSummaries(list, admin)), {}),
     ]);
 
     const resellers = Array.isArray(resellerStore?.resellers) ? resellerStore.resellers : [];
-
-    const changelogSummaries = await safe(buildChangelogSummaries(applications, admin), {});
 
     const protectionLogSources = [
       { id: LOCAL_PROTECTION_SOURCE_ID, label: LOCAL_PROTECTION_SOURCE_LABEL, type: "local" },
@@ -139,7 +185,7 @@ export async function GET(request) {
       })),
     ];
 
-    return NextResponse.json({
+    const payload = {
       ok: true,
       applications,
       licenses,
@@ -153,9 +199,6 @@ export async function GET(request) {
         can_edit: isMainAdminDiscordId(auth.discord?.discordUserId),
       },
       notifications: Array.isArray(notificationStore?.entries) ? notificationStore.entries : [],
-      discord_notification_webhook: notificationWebhook?.discord_notification_webhook || null,
-      discord_notification_branding: notificationWebhook?.discord_notification_branding || null,
-      discord_notification_webhook_updated_at: notificationWebhook?.updated_at || null,
       storeProducts: Array.isArray(productsStore?.products) ? productsStore.products : [],
       depositVariants: Array.isArray(depositStore?.variants) ? depositStore.variants : [],
       transactions: Array.isArray(transactions) ? transactions : [],
@@ -168,7 +211,8 @@ export async function GET(request) {
       changelogSummaries,
       screenshotsSigned: false,
       fetchedAt: new Date().toISOString(),
-    });
+    };
+    return NextResponse.json(limitToPermissions(payload, auth.permissions));
   } catch (error) {
     return NextResponse.json({ error: error?.message || String(error) }, { status: 500 });
   }

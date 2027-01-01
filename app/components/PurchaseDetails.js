@@ -4,28 +4,13 @@ import { ArrowRight, Check, Copy, Download, FileText, KeyRound, Trash2 } from "l
 import Link from "next/link";
 import { useState } from "react";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
-import { getOrderPageUrl, getPurchaseStatus } from "../../lib/purchase-status";
+import { formatGateway, formatMoney, getOrderPageUrl, getPurchaseStatus } from "../../lib/purchase-status";
 import { artwork } from "./BestSellersShowcase";
 import styles from "./PurchaseDetails.module.css";
 
+export { formatGateway, formatMoney };
+
 const TIME_FORMAT = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
-
-export function formatMoney(amount, currency) {
-  try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`;
-  }
-}
-
-// Komerza names the payment provider, customers know the method.
-const GATEWAYS = { shopify: "Card", stripe: "Card", creditcard: "Card" };
-
-export function formatGateway(gateway) {
-  if (/^pay_?pal/i.test(gateway)) return "PayPal";
-  const words = gateway.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
-  return GATEWAYS[gateway.toLowerCase()] || words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 export function formatItem({ name, variant, quantity }) {
   return `${name}${variant ? ` / ${variant}` : ""}${quantity > 1 ? ` × ${quantity}` : ""}`;
@@ -103,7 +88,7 @@ function ProductCard({ product, orderId, email, error, onRetry }) {
       </p>
     );
   } else if (!deliveries) {
-    content = <div className={styles.loading} role="status" aria-label="Loading your product" />;
+    content = <div className={`skeleton-block ${styles.loading}`} role="status" aria-label="Loading your product" />;
   } else if (deliveries.length) {
     content = (
       <ul>

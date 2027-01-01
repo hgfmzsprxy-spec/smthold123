@@ -15268,3 +15268,92 @@ button.loaderUpDropText:disabled {
 .themeLight .loaderUpWarn {
   color: #b45309;
 }
+
+/* ---- Guide: the markers of the side menu, see NavGlide ---- */
+.adminSidebarScroll {
+  position: relative;
+}
+
+.navMarker,
+.navHover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.navMarker {
+  background: linear-gradient(90deg, rgba(var(--primary-start-rgb), 0.18), rgba(var(--primary-end-rgb), 0.18));
+  box-shadow: inset 2px 0 0 #919dda;
+  transition:
+    translate 0.32s cubic-bezier(0.22, 0.8, 0.25, 1),
+    width 0.3s ease,
+    height 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.navHover {
+  background: rgba(255, 255, 255, 0.05);
+  transition:
+    translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.24s ease,
+    height 0.24s ease,
+    opacity 0.18s ease;
+}
+
+.themeLight .navHover {
+  background: rgba(15, 18, 22, 0.05);
+}
+
+.navMarker[data-on],
+.navHover[data-on] {
+  opacity: 1;
+}
+
+[data-glide] .adminNavItem {
+  position: relative;
+  z-index: 1;
+}
+
+.page [data-glide] .adminNavItem:not(.guideNavParent),
+.page [data-glide] .adminNavItem:not(.adminNavItemActive):hover {
+  border-left-color: transparent;
+  background: transparent;
+}
+
+[data-glide] .adminNavItem > svg,
+[data-glide] .adminNavItem > img,
+[data-glide] .adminNavItemLabel {
+  transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+[data-glide] .adminNavItem:hover > :is(svg, img):first-child {
+  transform: scale(1.14) rotate(-6deg);
+}
+
+[data-glide] .adminNavItem:hover .adminNavItemLabel {
+  transform: translateX(3px);
+}
+
+[data-glide] .adminNavItem:active .adminNavItemLabel {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navMarker,
+  .navHover,
+  [data-glide] .adminNavItem > svg,
+  [data-glide] .adminNavItem > img,
+  [data-glide] .adminNavItemLabel {
+    transition: none;
+  }
+
+  [data-glide] .adminNavItem:hover > :is(svg, img):first-child,
+  [data-glide] .adminNavItem:hover .adminNavItemLabel,
+  [data-glide] .adminNavItem:active .adminNavItemLabel {
+    transform: none;
+  }
+}

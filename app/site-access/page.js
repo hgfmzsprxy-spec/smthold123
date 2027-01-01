@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { GateSkeleton } from "../components/Skeleton";
 import SiteAccessGate from "./SiteAccessGate";
 
 export default function SiteAccessPage() {
@@ -6,8 +7,7 @@ export default function SiteAccessPage() {
     <Suspense
       fallback={
         <div className="site-access-screen">
-          <div className="site-access-spinner" aria-hidden="true" />
-          <p className="site-access-label">Loading</p>
+          <GateSkeleton />
         </div>
       }
     >

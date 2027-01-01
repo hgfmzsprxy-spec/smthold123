@@ -7,7 +7,6 @@ import {
   Ban,
   Check,
   ChevronLeft,
-  ChevronRight,
   CircleCheck,
   Clock3,
   Copy,
@@ -39,7 +38,6 @@ import {
   X,
   Zap,
   Plus,
-  Package,
   Shield,
   Users,
   Wallet,
@@ -50,18 +48,26 @@ import {
   Loader,
   Loader2,
   Monitor,
-  PanelsTopLeft,
-  ExternalLink,
   Save,
+  ShoppingBag,
+  TicketPercent,
+  BookOpen,
+  ExternalLink,
+  MessagesSquare,
+  Store,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SkeletonBlock } from "./Skeleton";
+import { LiveText, Still } from "./LiveParts";
+import { useViewMotion } from "./motion";
+import { Pager, PanelGlide, usePages } from "./PanelWidgets";
+import { PanelBootSkeleton, PanelViewSkeleton, SkeletonNotes, SkeletonRows, SkeletonTable, useRememberedCounts } from "./PanelSkeleton";
+import { AdminStoreView } from "./AdminStoreView";
 import { BannedUsersView, ThreatLogsView } from "./AdminThreatViews";
 import { ProtectionLogScreenshotThumb, formatScreenshotResolution } from "./ProtectionLogScreenshotThumb";
-import { CloudflareTurnstileWidget } from "./CloudflareTurnstileWidget";
+import { PanelSignIn, SignInForm } from "./PanelSignIn";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
-import { LOGIN_GUEST_FAQ_ITEMS } from "../../lib/login-faq";
 import { buildApplicationDownloadUrl, extractDiscordProfile } from "../../lib/loader-redeem";
 import { APPLICATION_PACKAGE_BUCKET } from "../../lib/application-package-storage";
 import {
@@ -71,10 +77,6 @@ import {
   validateLicenseFormatPattern,
 } from "../../lib/license-key-format";
 import {
-  defaultProtectionFlags,
-  PROTECTION_OPTIONS,
-} from "../../lib/panel-protection-options";
-import {
   defaultProtectionLogColumns,
   getProtectionLogVariantLabel,
   LOCAL_PROTECTION_SOURCE_ID,
@@ -83,11 +85,17 @@ import {
 } from "../../lib/panel-protection-log-columns";
 import {
   adminBootstrapCacheKey,
+  loadAfterWrites,
+  panelFetch,
   readBootstrapCache,
   slimBootstrapForCache,
   writeBootstrapCache,
 } from "../../lib/panel-bootstrap-cache";
-import { NOTIFICATION_BADGE_COLORS, NOTIFICATION_BADGE_MAX, emptyNotificationBadgeDraft } from "../../lib/panel-notification-badges";
+import { NOTIFICATION_BADGE_COLORS } from "../../lib/panel-notification-badges";
+import NotificationFeed from "./NotificationFeed";
+import { PermissionLock } from "./PermissionLock";
+import { TicketsGhost } from "./AdminTicketsView";
+import NotificationComposer from "./NotificationComposer";
 import { runAccessChecks } from "../../lib/site-access";
 import {
   formatFeaturesAsText,
@@ -108,7 +116,7 @@ import {
   isFrozenLicense,
 } from "../../lib/license-freeze";
 import { APPLICATION_PRODUCT_STATUSES, formatApplicationProductStatus, formatDisplayDateTime } from "../../lib/loader-redeem";
-import { fullPermissions, hasPermission } from "../../lib/panel-permissions";
+import { ADMIN_SECTIONS, fullPermissions, hasPermission, normalizePermissions } from "../../lib/panel-permissions";
 import {
   PermissionDeniedToast,
   ResellerTeamPreviewDrawer,
@@ -118,10 +126,22 @@ import {
   defaultDraftPermissions,
   getTransactionStaffGenerator,
 } from "./PanelTeamUI";
-import styles from "./AdminPage.module.css";
-import { DiscordNotificationWebhookPanel } from "./DiscordNotificationWebhookPanel";
+import {
+  PanelHeading,
+  ApplicationActivity,
+  PanelUserMenu,
+  SidebarBrand,
+  SidebarToggle,
+  LicenseMetrics,
+  DepositPlanMetrics,
+  ResellerMetrics,
+  TransactionMetrics,
+  useSidebarCollapsed,
+} from "./PanelWidgets";
+import styles from "./PanelTheme.module.css";
 
 const PROTECTION_LOGS_PAGE_SIZE = 9;
+const LIST_PAGE_SIZE = 20;
 
 const DISCORD_ICON_PATH =
   "M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.12 18.1.143 18.115a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z";
@@ -232,20 +252,23 @@ function AdminFaqView({ onNavigate }) {
         ),
       },
       {
-        tag: "Security",
+        tag: "Protections",
         icon: Shield,
-        q: "Where are protection / security tools?",
+        q: "Where do I see blocked loaders and bans?",
         a: (
           <>
-            Use{" "}
-            <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("security")}>
-              Security
-            </button>{" "}
-            for protection flags and{" "}
             <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("protection-logs")}>
               Protections-Logs
             </button>{" "}
-            for event history. Some options are main-admin only.
+            shows loader sign-ins,{" "}
+            <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("threat-logs")}>
+              Threat-Logs
+            </button>{" "}
+            shows detected threats, and{" "}
+            <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("banned-users")}>
+              Banned users
+            </button>{" "}
+            lists every ban.
           </>
         ),
       },
@@ -608,43 +631,67 @@ const EMPTY_ADMIN_SESSION = {
 
 const ADMIN_PANEL_VIEWS = [
   "welcome",
+  "store",
+  "store-orders",
+  "store-discounts",
+  "store-tickets",
   "applications",
   "licenses",
   "transactions",
   "changelogs",
   "notifications",
   "resellers",
-  "products",
-  "security",
+  "deposit-plans",
   "protection-logs",
   "threat-logs",
   "banned-users",
-  "branding-loader",
-  "branding-menu-ui",
   "team",
   "faq",
   "settings",
 ];
 
-const ADMIN_VIEW_PERM = {
-  welcome: "view.welcome",
-  applications: "view.applications",
-  licenses: "view.licenses",
-  transactions: "view.transactions",
-  changelogs: "view.changelogs",
-  notifications: "view.notifications",
-  resellers: "view.resellers",
-  products: "view.products",
-  security: "view.security",
-  "protection-logs": "view.protection_logs",
-  "threat-logs": "view.threat_logs",
-  "banned-users": "view.banned_users",
-  "branding-loader": "view.loader",
-  "branding-menu-ui": "view.menu",
-  team: "view.team",
-  faq: "view.faq",
-  settings: "view.settings",
+const ADMIN_VIEW_TITLES = {
+  store: "Overview",
+  "store-orders": "Orders",
+  "store-discounts": "Discounts",
+  "store-tickets": "Tickets",
+  applications: "Applications",
+  licenses: "Licenses",
+  transactions: "Transactions",
+  changelogs: "Changelogs",
+  notifications: "Notifications",
+  resellers: "Resellers",
+  "deposit-plans": "Deposit Plans",
+  "protection-logs": "Protections-Logs",
+  "threat-logs": "Threat-Logs",
+  "banned-users": "Banned users",
+  team: "Team",
+  faq: "FAQ",
+  settings: "Settings",
 };
+
+// Groups of the menu, for the path under the title.
+const ADMIN_VIEW_GROUPS = {
+  faq: "Getting Started",
+  store: "Store",
+  "store-orders": "Store",
+  "store-discounts": "Store",
+  "store-tickets": "Store",
+  applications: "General",
+  licenses: "General",
+  transactions: "General",
+  changelogs: "General",
+  notifications: "General",
+  resellers: "Resell",
+  "deposit-plans": "Resell",
+  "protection-logs": "Protections",
+  "threat-logs": "Protections",
+  "banned-users": "Protections",
+  team: "Other",
+  settings: "Other",
+};
+
+const adminSection = (viewName) => ADMIN_SECTIONS.find((section) => section.id === viewName);
 
 function readStoredAdminSession() {
   if (typeof window === "undefined") return EMPTY_ADMIN_SESSION;
@@ -696,126 +743,17 @@ function formatDate(value) {
   return formatDisplayDateTime(value);
 }
 
-function AdminDashboardSkeleton() {
-  return (
-    <>
-      <div className={styles.metrics}>
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div className={styles.metricCard} key={`metric-skeleton-${index}`}>
-            <span className={styles.metricIcon}>
-              <SkeletonBlock className={styles.skeletonMetricIconFill} />
-            </span>
-            <div className={styles.metricContent}>
-              <span className={styles.metricLabel}>
-                <SkeletonBlock className={styles.skeletonMetricLabel} />
-              </span>
-              <strong className={styles.metricValue}>
-                <SkeletonBlock className={styles.skeletonMetricValue} />
-              </strong>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.mainGrid}>
-        <section className={styles.tableModule}>
-          <div className={styles.tableHeader}>
-            <h2 className={styles.noSpaceBottom}>Application List</h2>
-            <button className={styles.primaryButton} type="button" disabled tabIndex={-1} aria-hidden="true">
-              <Layers3 size={16} />
-              Create Application
-            </button>
-          </div>
-          <div className={styles.tableContent}>
-            <div className={styles.tableList}>
-              <div className={styles.tableHeaders}>
-                <div>Application</div>
-                <div>APP-ID</div>
-                <div>Licenses</div>
-                <div>Version</div>
-                <div>Status</div>
-                <div>Webhook</div>
-                <div>Action</div>
-              </div>
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div className={styles.tableRow} key={`app-row-skeleton-${index}`}>
-                  {Array.from({ length: 7 }).map((__, cellIndex) => (
-                    <div key={`app-cell-skeleton-${index}-${cellIndex}`}>
-                      <SkeletonBlock className={styles.skeletonTableCell} />
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.licensesPanel}>
-          <div className={styles.tableModule}>
-            <div className={styles.tableHeader}>
-              <h2 className={styles.noSpaceBottom}>Licenses</h2>
-              <div className={styles.headerActions}>
-                <label className={styles.licenseSearchWrap}>
-                  <Search size={16} className={styles.licenseSearchIcon} aria-hidden="true" />
-                  <input
-                    type="search"
-                    className={styles.licenseSearchInput}
-                    placeholder="Search license or Discord username"
-                    disabled
-                    tabIndex={-1}
-                    aria-hidden="true"
-                  />
-                </label>
-                <button className={styles.secondaryButton} type="button" disabled tabIndex={-1} aria-hidden="true">
-                  <Snowflake size={16} />
-                  Freeze
-                </button>
-                <button className={styles.primaryButton} type="button" disabled tabIndex={-1} aria-hidden="true">
-                  <KeyRound size={16} />
-                  Generate
-                </button>
-              </div>
-            </div>
-            <div className={styles.tableContent}>
-              <div className={styles.tableList}>
-                <div className={styles.licenseTableHeaders}>
-                  <div>Discord User</div>
-                  <div>Application</div>
-                  <div>License Key</div>
-                  <div>Duration</div>
-                  <div>Status</div>
-                  <div>Expires</div>
-                  <div>Action</div>
-                </div>
-                {Array.from({ length: 4 }).map((_, index) => (
-                  <div className={styles.licenseTableRow} key={`license-row-skeleton-${index}`}>
-                    {Array.from({ length: 7 }).map((__, cellIndex) => (
-                      <div key={`license-cell-skeleton-${index}-${cellIndex}`}>
-                        <SkeletonBlock className={styles.skeletonTableCell} />
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    </>
-  );
-}
-
 function metricValue(value) {
   return typeof value === "number" ? String(value) : "-";
 }
 
 function getStatusTone(status) {
   const normalized = String(status || "").toLowerCase();
-  if (normalized === "undetected" || normalized === "active" || normalized === "activated") return "red";
+  if (normalized === "undetected" || normalized === "active" || normalized === "activated") return "green";
   if (normalized === "maintenance" || normalized === "updating" || normalized === "paused" || normalized === "freezed" || normalized === "frozen") {
     return "yellow";
   }
-  if (normalized === "detected" || normalized === "banned" || normalized === "revoked") return "white";
+  if (normalized === "detected" || normalized === "banned" || normalized === "revoked") return "red";
   if (normalized === "not activated" || normalized === "inactive") return "gray";
   return "gray";
 }
@@ -1158,13 +1096,27 @@ function protectionLogMatchesSearch(entry, query) {
   return haystack.some((value) => value.includes(normalized));
 }
 
-const DURATION_UNIT_OPTIONS = [
-  { value: "minutes", label: "Minutes" },
+// Lengths offered when licenses are generated.
+const LICENSE_LENGTHS = [
   { value: "days", label: "Days" },
-  { value: "weeks", label: "Weeks" },
-  { value: "months", label: "Months" },
   { value: "unlimited", label: "Unlimited" },
 ];
+
+// Lengths offered when the time of a license is changed.
+const EXTEND_LENGTHS = [{ value: "minutes", label: "Minutes" }, ...LICENSE_LENGTHS];
+
+/** Row of buttons for the unit of a license's time. */
+function LengthChoice({ options, value, onChange }) {
+  return (
+    <div className={`${styles.taSegment} ${styles.lengthChoice}`} role="group" aria-label="Length">
+      {options.map((option) => (
+        <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const VARIANT_DURATION_UNIT_OPTIONS = [
   { value: "minutes", label: "Minutes" },
@@ -1318,9 +1270,9 @@ function ResponseChart({ history, theme = "dark" }) {
           </text>
         </g>
       ))}
-      <path d={areaPath} fill="rgba(151,131,209,0.18)" />
-      <path d={linePath} fill="none" stroke="#9783d1" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(history.length - 1)} cy={y(last.ms)} r="3" fill={pointFill} stroke="#9783d1" strokeWidth="1.5" />
+      <path d={areaPath} fill="rgba(70,95,255,0.18)" />
+      <path d={linePath} fill="none" stroke="#465fff" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(history.length - 1)} cy={y(last.ms)} r="3" fill={pointFill} stroke="#465fff" strokeWidth="1.5" />
       <text x={width - pad.r} y={height - 6} textAnchor="end" fontSize="9" fill={labelFill}>
         now
       </text>
@@ -1466,14 +1418,7 @@ export default function AdminPage() {
   const [loginTermsAccepted, setLoginTermsAccepted] = useState(false);
   const [loginRememberMe, setLoginRememberMe] = useState(true);
   const [loginCfStatus, setLoginCfStatus] = useState("idle");
-  const [loginFaqOpenIndex, setLoginFaqOpenIndex] = useState(0);
   const loginCfTimeoutRef = useRef(null);
-  const [protectionFlags, setProtectionFlags] = useState(() => defaultProtectionFlags());
-  const [protectionBusy, setProtectionBusy] = useState(false);
-  const [protectionLoaded, setProtectionLoaded] = useState(false);
-  const [protectionCanEdit, setProtectionCanEdit] = useState(false);
-  const [protectionMessage, setProtectionMessage] = useState({ text: "", type: "" });
-  const [protectionMeta, setProtectionMeta] = useState({ updatedAt: "", updatedBy: "" });
   const [protectionLogs, setProtectionLogs] = useState([]);
   const [protectionLogsRaw, setProtectionLogsRaw] = useState([]);
   const [protectionLogsScreenshotsSigned, setProtectionLogsScreenshotsSigned] = useState(false);
@@ -1570,11 +1515,14 @@ export default function AdminPage() {
   const loaderCurrent = loaderHistory[0] || null;
   const [allLicenses,setAllLicenses] = useState([]);
   const [allLicensesIncludingResellers, setAllLicensesIncludingResellers] = useState([]);
+  const dashboardLoadRef = useRef(0);
+  const dashboardPayloadRef = useRef(null);
   const [selectedAppId, setSelectedAppId] = useState("");
   const [selectedLicenses, setSelectedLicenses] = useState([]);
   const [licenseSearchQuery, setLicenseSearchQuery] = useState("");
   const [adminSearchOpen, setAdminSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, toggleSidebarCollapsed] = useSidebarCollapsed("phantom-cheat.admin-panel.sidebarCollapsed");
   const [adminSearchQuery, setAdminSearchQuery] = useState("");
   const [adminSearchActiveIndex, setAdminSearchActiveIndex] = useState(0);
   const adminSearchInputRef = useRef(null);
@@ -1601,14 +1549,12 @@ export default function AdminPage() {
     description: "",
     version: "1.0.0",
     status: "Active",
-    webhook: "",
   });
   const [editForm, setEditForm] = useState({
     name: "",
     description: "",
     version: "1.0.0",
     status: "Active",
-    webhook: "",
   });
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editImageBase64, setEditImageBase64] = useState(null);
@@ -1649,18 +1595,16 @@ export default function AdminPage() {
   const [notifications, setNotifications] = useState([]);
   const [notificationsBusy, setNotificationsBusy] = useState(false);
   const [notificationsMessage, setNotificationsMessage] = useState({ text: "", type: "" });
-  const [adminDiscordWebhook, setAdminDiscordWebhook] = useState("");
-  const [adminDiscordWebhookBranding, setAdminDiscordWebhookBranding] = useState(null);
-  const [adminDiscordWebhookUpdatedAt, setAdminDiscordWebhookUpdatedAt] = useState("");
   const [notificationForm, setNotificationForm] = useState({
     title: "",
     description: "",
-    badges: [emptyNotificationBadgeDraft()],
+    badges: [],
   });
   const [notificationPublishBusy, setNotificationPublishBusy] = useState(false);
+  const [publishedNotificationId, setPublishedNotificationId] = useState("");
   const [resellersSectionOpen, setResellersSectionOpen] = useState(false);
   const [addResellerOpen, setAddResellerOpen] = useState(false);
-  const [addResellerEmail, setAddResellerEmail] = useState("");
+  const [addResellerDiscordId, setAddResellerDiscordId] = useState("");
   const [addResellerAppIds, setAddResellerAppIds] = useState([]);
   const [addResellerBalance, setAddResellerBalance] = useState("0");
   const [addResellerRole, setAddResellerRole] = useState("reseller");
@@ -1696,26 +1640,10 @@ export default function AdminPage() {
     durationValue: 1,
     durationUnit: "days",
   });
-  const [storeProducts, setStoreProducts] = useState([]);
-  const [storeProductsBusy, setStoreProductsBusy] = useState(false);
-  const [storeProductsLoaded, setStoreProductsLoaded] = useState(false);
-  const [storeProductFormOpen, setStoreProductFormOpen] = useState(false);
-  const [storeProductEditing, setStoreProductEditing] = useState(null);
-  const [storeProductForm, setStoreProductForm] = useState({
-    name: "",
-    description: "",
-    price: "",
-    productId: "",
-    variantId: "",
-    variantLabel: "One-Time",
-  });
-  const [storeProductMessage, setStoreProductMessage] = useState({ text: "", type: "" });
-  const [storeProductBusy, setStoreProductBusy] = useState(false);
   const [couponsDrawerOpen, setCouponsDrawerOpen] = useState(false);
   const [couponsProduct, setCouponsProduct] = useState(null);
-  const [couponsKind, setCouponsKind] = useState("store");
   const [couponsText, setCouponsText] = useState("");
-  const [couponFormat, setCouponFormat] = useState("COUPON-****");
+  const [couponFormat, setCouponFormat] = useState("DEPOSIT-****");
   const [couponQuantity, setCouponQuantity] = useState(1);
   const [couponsBusy, setCouponsBusy] = useState(false);
   const [couponsMessage, setCouponsMessage] = useState({ text: "", type: "" });
@@ -1733,10 +1661,7 @@ export default function AdminPage() {
   });
   const [depositVariantMessage, setDepositVariantMessage] = useState({ text: "", type: "" });
   const [depositVariantBusy, setDepositVariantBusy] = useState(false);
-  const [packageForm, setPackageForm] = useState({
-    version: "1.0.0",
-    status: "Active",
-  });
+  const [packageForm, setPackageForm] = useState({ version: "1.0.0" });
   const [licenseForm, setLicenseForm] = useState({
     quantity: 1,
     durationValue: 30,
@@ -1747,7 +1672,6 @@ export default function AdminPage() {
     durationValue: 30,
     durationUnit: "days",
   });
-  const [expiresTick, setExpiresTick] = useState(0);
 
   const [uploadFile, setUploadFile] = useState(null);
   const [packageUploading, setPackageUploading] = useState(false);
@@ -1788,12 +1712,30 @@ export default function AdminPage() {
   const [adminStaffDrawerError, setAdminStaffDrawerError] = useState("");
 
   const signedIn = Boolean(session.accessToken);
+  const dashboardRef = useRef(null);
+  useViewMotion(dashboardRef, adminView, { order: ADMIN_PANEL_VIEWS, ready: dashboardInitialized });
+  useRememberedCounts(
+    "admin",
+    {
+      applications: applications.length,
+      changelogs: applications.length,
+      licenses: allLicenses.length,
+      transactions: transactions.length,
+      notifications: notifications.length,
+      resellers: resellers.length,
+      teamResellers: resellers.length,
+      deposits: depositVariants.length,
+      banned: bannedUsers.length,
+      logs: protectionLogsRaw.length,
+    },
+    dashboardInitialized
+  );
   const selectedApp = applications.find((entry) => entry.id === selectedAppId) || null;
   const adminDisplayName = session.discordUsername || session.email || "Administrator";
   const panelPermissions = useMemo(() => {
-    if (session.permissions && typeof session.permissions === "object") return session.permissions;
-    if (session.actor === "staff") return session.permissions || {};
-    return fullPermissions("admin");
+    const saved = session.permissions && typeof session.permissions === "object" ? session.permissions : null;
+    if (session.actor === "staff") return normalizePermissions(saved, "admin");
+    return saved || fullPermissions("admin");
   }, [session.permissions, session.actor]);
   const canManageAdminStaff = session.actor !== "staff";
   const canEditLicenseFormat = session.actor !== "staff";
@@ -1808,14 +1750,32 @@ export default function AdminPage() {
   function canView(viewName) {
     // Always available for every admin account (head admin + second staff).
     if (viewName === "faq") return true;
-    const key = ADMIN_VIEW_PERM[viewName];
+    const key = adminSection(viewName)?.view;
     if (!key) return true;
     return hasPermission(panelPermissions, key);
+  }
+
+  /** A tab that can be opened may still hide its content. */
+  function canRead(viewName) {
+    if (viewName === "team") return canAct("team.view") || canAct("resellers.team_view");
+    const key = adminSection(viewName)?.read?.key;
+    return !key || hasPermission(panelPermissions, key);
   }
 
   function canAct(key) {
     return hasPermission(panelPermissions, key);
   }
+
+  /** For the start of an action: false, with a message, when it is not allowed. */
+  function mayDo(key, what) {
+    if (canAct(key)) return true;
+    denyPermission(`You do not have permission to ${what}.`);
+    return false;
+  }
+
+  const deniedRow = (key) => (canAct(key) ? "" : ` ${styles.rowActionButtonDenied}`);
+  const deniedPrimary = (key) => (canAct(key) ? "" : ` ${styles.primaryButtonDenied}`);
+  const deniedSecondary = (key) => (canAct(key) ? "" : ` ${styles.secondaryButtonDenied}`);
 
   function gatedNavClass(viewName, active) {
     const allowed = canView(viewName);
@@ -1834,7 +1794,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!session.accessToken || canView(adminView)) return;
-    setAdminView("welcome");
+    setAdminView(canView("welcome") ? "welcome" : "faq");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.permissions, session.actor, session.accessToken, adminView]);
 
@@ -1996,7 +1956,7 @@ export default function AdminPage() {
     if (!accessToken || loaderDownloading) return;
     setLoaderDownloading(true);
     try {
-      const response = await fetch("/api/admin/loader-binary?download=1", {
+      const response = await panelFetch("/api/admin/loader-binary?download=1", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -2068,7 +2028,7 @@ export default function AdminPage() {
     if (!accessToken) return;
     setLoaderHistoryLoading(true);
     try {
-      const response = await fetch("/api/admin/loader-binary?limit=1", {
+      const response = await panelFetch("/api/admin/loader-binary?limit=1", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -2092,7 +2052,7 @@ export default function AdminPage() {
     const file = loaderUpload.file;
 
     async function postJson(body) {
-      const response = await fetch("/api/admin/loader-binary", {
+      const response = await panelFetch("/api/admin/loader-binary", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -2171,7 +2131,7 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    if (adminView !== "applications" || !session.accessToken || accessChecking) return;
+    if (adminView !== "applications" || !canRead(adminView) || !session.accessToken || accessChecking) return;
     void loadLoaderHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adminView, session.accessToken, accessChecking]);
@@ -2180,7 +2140,7 @@ export default function AdminPage() {
     const accessToken = getAdminAccessToken();
     if (!accessToken) return;
     try {
-      const response = await fetch("/api/admin/license-format", {
+      const response = await panelFetch("/api/admin/license-format", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -2218,7 +2178,7 @@ export default function AdminPage() {
     setLicenseFormatSaving(true);
     setLicenseFormatMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/license-format", {
+      const response = await panelFetch("/api/admin/license-format", {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -2264,6 +2224,25 @@ export default function AdminPage() {
     () => selectedLicenses.filter((license) => licenseMatchesSearch(license, licenseSearchQuery)),
     [selectedLicenses, licenseSearchQuery]
   );
+  // New licenses are on top, so they also lead back to the first page.
+  const licensePages = usePages(visibleSelectedLicenses, LIST_PAGE_SIZE, `${selectedAppId} ${licenseSearchQuery} ${selectedLicenses[0]?.id || ""}`);
+  const transactionPages = usePages(transactions, LIST_PAGE_SIZE);
+  // Rows are not drawn again with the page, so they reach what a click does through this.
+  const rowActions = useRef(null);
+  rowActions.current = {
+    handleCopyLicenseKey,
+    handleResetHwid,
+    openExtendLicense,
+    openLicenseInfo,
+    handleToggleBan,
+    handleDeleteLicense,
+    selectApplication,
+    openEditApplication,
+    openPackageManager,
+    openAppFeatures,
+    handleDeleteApplication,
+    requestView,
+  };
 
   function findAppForLicense(license) {
     if (!license) return null;
@@ -2348,7 +2327,7 @@ export default function AdminPage() {
       .filter((entry) => {
         const name = String(getResellerUsername(entry) || "").toLowerCase();
         const email = String(entry.email || "").toLowerCase();
-        return name.includes(query) || email.includes(query);
+        return name.includes(query) || email.includes(query) || String(entry.discord_user_id || "").includes(query);
       })
       .slice(0, 5)
       .map((reseller) => ({ type: "reseller", reseller, name: getResellerUsername(reseller) }));
@@ -2483,7 +2462,6 @@ export default function AdminPage() {
   }, [resellerLicensesReseller, applications]);
 
   const visibleResellerLicenses = useMemo(() => {
-    void expiresTick;
     const query = resellerLicensesSearch.trim().toLowerCase();
     const filterAppId = resellerLicensesAppFilter !== "all" ? resellerLicensesAppFilter : null;
     const filterApp = filterAppId
@@ -2498,7 +2476,7 @@ export default function AdminPage() {
       }
       return licenseMatchesSearch(license, query);
     });
-  }, [resellerLicenses, resellerLicensesAppFilter, resellerLicensesSearch, applications, expiresTick]);
+  }, [resellerLicenses, resellerLicensesAppFilter, resellerLicensesSearch, applications]);
 
   useEffect(() => {
     if (adminView !== "resellers") setResellerLicensesOpen(false);
@@ -2536,7 +2514,7 @@ export default function AdminPage() {
       };
 
       // Server is the source of truth for admin allowlist (avoids false client denials).
-      const response = await fetch("/api/admin/session", {
+      const response = await panelFetch("/api/admin/session", {
         headers: { Authorization: `Bearer ${nextSession.accessToken}` },
         cache: "no-store",
       });
@@ -2629,7 +2607,7 @@ export default function AdminPage() {
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed?.accessToken) {
-            const response = await fetch("/api/admin/session", {
+            const response = await panelFetch("/api/admin/session", {
               headers: { Authorization: `Bearer ${parsed.accessToken}` },
               cache: "no-store",
             });
@@ -2682,6 +2660,8 @@ export default function AdminPage() {
   }
 
   function clearSession() {
+    dashboardLoadRef.current += 1;
+    dashboardPayloadRef.current = null;
     setSession({ ...EMPTY_ADMIN_SESSION });
     localStorage.removeItem(sessionStorageKey());
     try {
@@ -2798,7 +2778,7 @@ export default function AdminPage() {
       dataPayload = typeof options.body === "string" ? JSON.parse(options.body) : options.body;
     }
 
-    const response = await fetch("/api/admin/data", {
+    const response = await panelFetch("/api/admin/data", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -2834,7 +2814,6 @@ export default function AdminPage() {
     const metadata = {
       ...(payload.name !== undefined ? { app_name: payload.name || null } : {}),
       ...(payload.version !== undefined ? { app_version: payload.version || null } : {}),
-      ...(payload.webhook !== undefined ? { app_webhook: payload.webhook || null } : {}),
     };
 
     if (!Object.keys(metadata).length) return;
@@ -2885,7 +2864,7 @@ export default function AdminPage() {
     if (!accessToken) return;
 
     try {
-      await fetch("/api/admin/version-events", {
+      await panelFetch("/api/admin/version-events", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2980,23 +2959,22 @@ export default function AdminPage() {
     setApplications((prev) => prev.map((entry) => (entry.id === appId ? { ...entry, ...patch } : entry)));
   }
 
-  function patchLicenseLocal(licenseId, patch) {
+  function changeLicensesLocal(change) {
     setAllLicenses((prev) => {
-      const next = prev.map((entry) => (entry.id === licenseId ? { ...entry, ...patch } : entry));
+      const next = change(prev);
       setMetrics(computeMetricsFromLicenses(next));
       return next;
     });
+    setAllLicensesIncludingResellers(change);
+  }
+
+  function patchLicenseLocal(licenseId, patch) {
+    changeLicensesLocal((prev) => prev.map((entry) => (entry.id === licenseId ? { ...entry, ...patch } : entry)));
   }
 
   function appendLicensesLocal(rows) {
     const safeRows = Array.isArray(rows) ? rows.filter(Boolean) : [];
-    if (!safeRows.length) return;
-
-    setAllLicenses((prev) => {
-      const next = [...safeRows, ...prev];
-      setMetrics(computeMetricsFromLicenses(next));
-      return next;
-    });
+    if (safeRows.length) changeLicensesLocal((prev) => [...safeRows, ...prev]);
   }
 
   function appendApplicationsLocal(rows) {
@@ -3011,22 +2989,14 @@ export default function AdminPage() {
   }
 
   function removeLicenseLocal(licenseId) {
-    setAllLicenses((prev) => {
-      const next = prev.filter((entry) => entry.id !== licenseId);
-      setMetrics(computeMetricsFromLicenses(next));
-      return next;
-    });
+    changeLicensesLocal((prev) => prev.filter((entry) => entry.id !== licenseId));
   }
 
   function removeApplicationLocal(app) {
     setApplications((prev) => prev.filter((entry) => entry.id !== app.id));
-    setAllLicenses((prev) => {
-      const next = prev.filter(
-        (entry) => entry.application_id !== app.id && (!app.app_id || entry.app_id !== app.app_id)
-      );
-      setMetrics(computeMetricsFromLicenses(next));
-      return next;
-    });
+    changeLicensesLocal((prev) =>
+      prev.filter((entry) => entry.application_id !== app.id && (!app.app_id || entry.app_id !== app.app_id))
+    );
   }
 
   function reportActionError(error) {
@@ -3036,6 +3006,7 @@ export default function AdminPage() {
   async function loadDashboard(options = {}) {
     const silent = options.silent === true;
     if (!signedIn) return;
+    const load = ++dashboardLoadRef.current;
 
     if (!silent) {
       setDashboardBusy(true);
@@ -3046,28 +3017,30 @@ export default function AdminPage() {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
 
-      const response = await fetch("/api/admin/bootstrap", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
+      const result = await loadAfterWrites(async () => {
+        const response = await panelFetch("/api/admin/bootstrap", {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: "no-store",
+        });
+        const loaded = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(loaded.error || "Failed to load dashboard.");
+        return loaded;
       });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Failed to load dashboard.");
-
-      applyBootstrapPayload(result);
-      writeBootstrapCache(
-        adminBootstrapCacheKey(session.discordUserId || session.email || ""),
-        slimBootstrapForCache(result)
-      );
+      if (load === dashboardLoadRef.current) applyBootstrapPayload(result);
     } catch (error) {
-      reportActionError(error);
+      if (load === dashboardLoadRef.current) reportActionError(error);
     } finally {
-      if (!silent) setDashboardBusy(false);
-      setDashboardInitialized(true);
+      // A newer load ends the waiting itself.
+      if (load === dashboardLoadRef.current) {
+        setDashboardBusy(false);
+        setDashboardInitialized(true);
+      }
     }
   }
 
   function applyBootstrapPayload(result) {
     if (!result || typeof result !== "object") return;
+    dashboardPayloadRef.current = result;
 
     const resellerList = Array.isArray(result.resellers) ? result.resellers : [];
     applyResellerPayload({
@@ -3083,32 +3056,8 @@ export default function AdminPage() {
       filterAdminOwnedLicenses(rawLicenses, resellerList)
     );
 
-    const protections = result.protections || {};
-    if (protections.flags || protections.can_edit != null) {
-      setProtectionFlags({ ...defaultProtectionFlags(), ...(protections.flags || {}) });
-      setProtectionCanEdit(Boolean(protections.can_edit));
-      setProtectionMeta({
-        updatedAt: protections.updated_at || "",
-        updatedBy: protections.updated_by || "",
-      });
-      setProtectionLoaded(true);
-    }
-
     if (Array.isArray(result.notifications)) {
       setNotifications(result.notifications);
-    }
-    if (
-      Object.prototype.hasOwnProperty.call(result, "discord_notification_webhook") ||
-      Object.prototype.hasOwnProperty.call(result, "discord_notification_branding") ||
-      Object.prototype.hasOwnProperty.call(result, "discord_notification_webhook_updated_at")
-    ) {
-      setAdminDiscordWebhook(String(result.discord_notification_webhook || ""));
-      setAdminDiscordWebhookBranding(result.discord_notification_branding || null);
-      setAdminDiscordWebhookUpdatedAt(String(result.discord_notification_webhook_updated_at || ""));
-    }
-    if (Array.isArray(result.storeProducts)) {
-      setStoreProducts(result.storeProducts);
-      setStoreProductsLoaded(true);
     }
     if (Array.isArray(result.depositVariants)) {
       setDepositVariants(result.depositVariants);
@@ -3146,6 +3095,26 @@ export default function AdminPage() {
     }
     setProtectionLogIgnoredUserIds(normalized);
   }
+
+  // Keeps the copy a reload starts from equal to what is on the screen, with every change made since the last load.
+  useEffect(() => {
+    if (!signedIn || !dashboardPayloadRef.current) return;
+    writeBootstrapCache(
+      adminBootstrapCacheKey(session.discordUserId || session.email || ""),
+      slimBootstrapForCache({
+        ...dashboardPayloadRef.current,
+        applications,
+        licenses: allLicensesIncludingResellers,
+        resellers,
+        resellerMetrics,
+        notifications,
+        depositVariants,
+        transactions,
+        changelogSummaries,
+      })
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applications, allLicensesIncludingResellers, resellers, resellerMetrics, notifications, depositVariants, transactions, changelogSummaries]);
 
   function refreshDashboardSilently() {
     void loadDashboard({ silent: true });
@@ -3195,7 +3164,7 @@ export default function AdminPage() {
   }, [protectionLogsPage, protectionLogsPageSafe]);
 
   useEffect(() => {
-    if (adminView !== "changelogs") {
+    if (adminView !== "changelogs" && changelogEditorApp) {
       closeChangelogEditor();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3207,7 +3176,7 @@ export default function AdminPage() {
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/transactions?limit=500", {
+      const response = await panelFetch("/api/admin/transactions?limit=500", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -3223,11 +3192,10 @@ export default function AdminPage() {
 
   async function loadNotifications() {
     setNotificationsBusy(true);
-    setNotificationsMessage({ text: "", type: "" });
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/notifications", {
+      const response = await panelFetch("/api/admin/notifications", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -3243,13 +3211,14 @@ export default function AdminPage() {
 
   async function handlePublishNotification(event) {
     event.preventDefault();
+    if (!mayDo("notifications.edit", "publish notifications")) return;
     if (notificationPublishBusy) return;
     setNotificationPublishBusy(true);
     setNotificationsMessage({ text: "", type: "" });
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/notifications", {
+      const response = await panelFetch("/api/admin/notifications", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -3281,10 +3250,11 @@ export default function AdminPage() {
         published.unshift(result.entry);
       }
       setNotifications(published);
+      setPublishedNotificationId(result.entry?.id || "");
       setNotificationForm({
         title: "",
         description: "",
-        badges: [emptyNotificationBadgeDraft()],
+        badges: [],
       });
       setNotificationsMessage({ text: "Notification published.", type: "success" });
       // Confirm persisted list (survives refresh).
@@ -3297,6 +3267,7 @@ export default function AdminPage() {
   }
 
   async function handleDeleteNotification(entry) {
+    if (!mayDo("notifications.edit", "delete notifications")) return;
     if (!entry?.id || notificationPublishBusy) return;
     if (!window.confirm("Delete this notification?")) return;
     setNotificationPublishBusy(true);
@@ -3304,7 +3275,7 @@ export default function AdminPage() {
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/notifications", {
+      const response = await panelFetch("/api/admin/notifications", {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -3356,16 +3327,6 @@ export default function AdminPage() {
 
     setSelectedLicenses(filtered);
   }, [selectedAppId, applications, allLicenses]);
-
-  useEffect(() => {
-    if (!signedIn || !selectedLicenses.length) return undefined;
-
-    const timerId = window.setInterval(() => {
-      setExpiresTick((value) => value + 1);
-    }, 1000);
-
-    return () => window.clearInterval(timerId);
-  }, [signedIn, selectedLicenses.length]);
 
   useEffect(() => {
     if (!activePackageApp?.id) return;
@@ -3422,13 +3383,13 @@ export default function AdminPage() {
   }
 
   function openEditApplication(app) {
+    if (!mayDo("apps.edit", "edit applications")) return;
     setActiveEditApp(app);
     setEditForm({
       name: app.name || "",
       description: app.description || "",
       version: app.version || "1.0.0",
       status: formatApplicationProductStatus(app.status),
-      webhook: app.webhook || "",
     });
     setEditImagePreview(getApplicationImageSrc(app, config.url));
     setEditImageBase64(null);
@@ -3518,7 +3479,7 @@ export default function AdminPage() {
       JSON.parse(localStorage.getItem(sessionStorageKey()) || "{}")?.accessToken || session.accessToken;
     if (!accessToken) throw new Error("Not signed in.");
 
-    const response = await fetch("/api/admin/application-image", {
+    const response = await panelFetch("/api/admin/application-image", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -3557,10 +3518,10 @@ export default function AdminPage() {
       const accessToken = getAdminAccessToken();
       if (!accessToken) return;
 
-      if (canAct("resellers.team_view") || canView("team")) {
+      if (canAct("resellers.team_view")) {
         setTeamResellerBusy(true);
         try {
-          const response = await fetch("/api/admin/team/resellers", {
+          const response = await panelFetch("/api/admin/team/resellers", {
             headers: { Authorization: `Bearer ${accessToken}` },
             cache: "no-store",
           });
@@ -3581,10 +3542,10 @@ export default function AdminPage() {
         }
       }
 
-      if (canView("team")) {
+      if (canAct("team.view")) {
         setAdminStaffBusy(true);
         try {
-          const response = await fetch("/api/admin/team/staff", {
+          const response = await panelFetch("/api/admin/team/staff", {
             headers: { Authorization: `Bearer ${accessToken}` },
             cache: "no-store",
           });
@@ -3623,7 +3584,7 @@ export default function AdminPage() {
     setTeamResellerBusy(true);
     setSelectedTeamResellerId(resellerId);
     try {
-      const response = await fetch(`/api/admin/team/resellers/${encodeURIComponent(resellerId)}`, {
+      const response = await panelFetch(`/api/admin/team/resellers/${encodeURIComponent(resellerId)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -3648,7 +3609,7 @@ export default function AdminPage() {
     if (!accessToken) return;
     setTeamResellerBusy(true);
     try {
-      const response = await fetch(`/api/admin/team/resellers/${encodeURIComponent(resellerId)}`, {
+      const response = await panelFetch(`/api/admin/team/resellers/${encodeURIComponent(resellerId)}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify(patch),
@@ -3717,7 +3678,7 @@ export default function AdminPage() {
     setTeamResellerMemberBusy(true);
     setTeamResellerMemberError("");
     try {
-      const response = await fetch(`/api/admin/team/resellers/${encodeURIComponent(selectedTeamResellerId)}`, {
+      const response = await panelFetch(`/api/admin/team/resellers/${encodeURIComponent(selectedTeamResellerId)}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -3760,7 +3721,7 @@ export default function AdminPage() {
     if (!accessToken) return;
     setTeamMemberBusyId(member.id);
     try {
-      const response = await fetch(`/api/admin/team/resellers/${encodeURIComponent(selectedTeamResellerId)}`, {
+      const response = await panelFetch(`/api/admin/team/resellers/${encodeURIComponent(selectedTeamResellerId)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ memberId: member.id }),
@@ -3825,7 +3786,7 @@ export default function AdminPage() {
     setAdminStaffDrawerError("");
     try {
       const isEdit = adminStaffDrawerMode === "edit";
-      const response = await fetch("/api/admin/team/staff", {
+      const response = await panelFetch("/api/admin/team/staff", {
         method: isEdit ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -3860,7 +3821,7 @@ export default function AdminPage() {
     if (!accessToken) return;
     setAdminStaffBusyId(member.id);
     try {
-      const response = await fetch("/api/admin/team/staff", {
+      const response = await panelFetch("/api/admin/team/staff", {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ memberId: member.id }),
@@ -3875,81 +3836,6 @@ export default function AdminPage() {
       setAdminStaffBusyId("");
     }
   }
-
-  async function loadProtectionSettings() {
-    const accessToken = getAdminAccessToken();
-    if (!accessToken) return;
-    setProtectionBusy(true);
-    setProtectionMessage({ text: "", type: "" });
-    try {
-      const response = await fetch("/api/admin/protections", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to load protection settings.");
-      }
-      setProtectionFlags({ ...defaultProtectionFlags(), ...(result.flags || {}) });
-      setProtectionCanEdit(Boolean(result.can_edit));
-      setProtectionMeta({
-        updatedAt: result.updated_at || "",
-        updatedBy: result.updated_by || "",
-      });
-      setProtectionLoaded(true);
-    } catch (error) {
-      setProtectionMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setProtectionBusy(false);
-    }
-  }
-
-  async function saveProtectionSettings() {
-    const accessToken = getAdminAccessToken();
-    if (!accessToken) return;
-    if (!protectionCanEdit && !session.isMainAdmin) {
-      setProtectionMessage({
-        text: "Only the main administrator can change protection settings.",
-        type: "error",
-      });
-      return;
-    }
-    setProtectionBusy(true);
-    setProtectionMessage({ text: "", type: "" });
-    try {
-      const response = await fetch("/api/admin/protections", {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ flags: protectionFlags }),
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to save protection settings.");
-      }
-      setProtectionFlags({ ...defaultProtectionFlags(), ...(result.flags || {}) });
-      setProtectionCanEdit(Boolean(result.can_edit));
-      setProtectionMeta({
-        updatedAt: result.updated_at || "",
-        updatedBy: result.updated_by || "",
-      });
-      setProtectionMessage({ text: "Protection settings saved.", type: "success" });
-    } catch (error) {
-      setProtectionMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setProtectionBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!signedIn || adminView !== "security") return;
-    if (protectionLoaded) return;
-    void loadProtectionSettings();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, adminView, protectionLoaded]);
 
   async function loadVisibleProtectionLogScreenshots(entries) {
     const accessToken = getAdminAccessToken();
@@ -3973,7 +3859,7 @@ export default function AdminPage() {
         return;
       }
       try {
-        const response = await fetch("/api/admin/protection-logs", {
+        const response = await panelFetch("/api/admin/protection-logs", {
           method: "POST",
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -4007,7 +3893,7 @@ export default function AdminPage() {
     }
 
     try {
-      const response = await fetch("/api/admin/protection-logs", {
+      const response = await panelFetch("/api/admin/protection-logs", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -4058,7 +3944,7 @@ export default function AdminPage() {
     setProtectionLogsBusy(true);
     setProtectionLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/protection-logs", {
+      const response = await panelFetch("/api/admin/protection-logs", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -4085,6 +3971,7 @@ export default function AdminPage() {
   }
 
   async function saveIgnoredProtectionLogUserIds(nextIds) {
+    if (!mayDo("protections.edit", "ignore users")) return;
     const accessToken = getAdminAccessToken();
     if (!accessToken) return false;
 
@@ -4097,7 +3984,7 @@ export default function AdminPage() {
     // Optimistic UI so remove doesn't visually bounce back while the request finishes.
     applyProtectionLogIgnoredUserIds(ignored_user_ids, { fromSave: true });
     try {
-      const response = await fetch("/api/admin/protection-logs", {
+      const response = await panelFetch("/api/admin/protection-logs", {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -4142,6 +4029,7 @@ export default function AdminPage() {
   }
 
   async function deleteProtectionLogEntry(entry) {
+    if (!mayDo("protections.edit", "delete logs")) return;
     const accessToken = getAdminAccessToken();
     const logId = String(entry?.id || "").trim();
     if (!accessToken || !logId) return;
@@ -4153,7 +4041,7 @@ export default function AdminPage() {
     setDeletingProtectionLogId(logId);
     setProtectionLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch(`/api/admin/protection-logs?id=${encodeURIComponent(logId)}`, {
+      const response = await panelFetch(`/api/admin/protection-logs?id=${encodeURIComponent(logId)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4172,6 +4060,7 @@ export default function AdminPage() {
   }
 
   async function deleteFilteredProtectionLogs() {
+    if (!mayDo("protections.edit", "delete logs")) return;
     const accessToken = getAdminAccessToken();
     if (!accessToken) return;
 
@@ -4194,7 +4083,7 @@ export default function AdminPage() {
         params.set("sourceId", protectionLogSourceFilter);
       }
       const query = params.toString();
-      const response = await fetch(`/api/admin/protection-logs${query ? `?${query}` : ""}`, {
+      const response = await panelFetch(`/api/admin/protection-logs${query ? `?${query}` : ""}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4226,7 +4115,7 @@ export default function AdminPage() {
     setThreatLogsBusy(true);
     setThreatLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/threat-logs", {
+      const response = await panelFetch("/api/admin/threat-logs", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -4242,6 +4131,7 @@ export default function AdminPage() {
   }
 
   async function deleteThreatLogEntry(entry) {
+    if (!mayDo("threats.edit", "delete logs")) return;
     const logId = String(entry?.id || "").trim();
     if (!logId || deletingThreatLogId) return;
     const accessToken = getAdminAccessToken();
@@ -4250,7 +4140,7 @@ export default function AdminPage() {
     setDeletingThreatLogId(logId);
     setThreatLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch(`/api/admin/threat-logs?id=${encodeURIComponent(logId)}`, {
+      const response = await panelFetch(`/api/admin/threat-logs?id=${encodeURIComponent(logId)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4266,6 +4156,7 @@ export default function AdminPage() {
   }
 
   async function setThreatHwidBan(entry, ban) {
+    if (!mayDo("bans.edit", "ban or unban users")) return;
     const hwid = String(entry?.hwid || "").trim();
     if (!hwid || threatBanBusyHwid) return;
     const accessToken = getAdminAccessToken();
@@ -4274,7 +4165,7 @@ export default function AdminPage() {
     setThreatBanBusyHwid(hwid);
     setThreatLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/threat-logs", {
+      const response = await panelFetch("/api/admin/threat-logs", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -4303,6 +4194,7 @@ export default function AdminPage() {
   }
 
   async function clearAllThreatLogs() {
+    if (!mayDo("threats.edit", "delete logs")) return;
     if (threatLogsBusy || !threatLogs.length) return;
     const accessToken = getAdminAccessToken();
     if (!accessToken) return;
@@ -4313,7 +4205,7 @@ export default function AdminPage() {
     setThreatLogsBusy(true);
     setThreatLogsMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/threat-logs", {
+      const response = await panelFetch("/api/admin/threat-logs", {
         method: "DELETE",
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4341,7 +4233,7 @@ export default function AdminPage() {
     setBannedUsersBusy(true);
     setBannedUsersMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/banned-users", {
+      const response = await panelFetch("/api/admin/banned-users", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -4357,6 +4249,7 @@ export default function AdminPage() {
   }
 
   async function unbanBannedUser(entry) {
+    if (!mayDo("bans.edit", "unban users")) return;
     const hwid = String(entry?.hwid || "").trim();
     if (!hwid || bannedActionHwid) return;
     const accessToken = getAdminAccessToken();
@@ -4365,7 +4258,7 @@ export default function AdminPage() {
     setBannedActionHwid(hwid);
     setBannedUsersMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/banned-users", {
+      const response = await panelFetch("/api/admin/banned-users", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4383,6 +4276,7 @@ export default function AdminPage() {
   }
 
   async function addManualBan() {
+    if (!mayDo("bans.edit", "ban users")) return;
     const hwid = manualBanHwid.trim();
     if (!hwid || manualBanBusy) return;
     const accessToken = getAdminAccessToken();
@@ -4391,7 +4285,7 @@ export default function AdminPage() {
     setManualBanBusy(true);
     setBannedUsersMessage({ text: "", type: "" });
     try {
-      const response = await fetch("/api/admin/banned-users", {
+      const response = await panelFetch("/api/admin/banned-users", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -4502,7 +4396,7 @@ export default function AdminPage() {
   }, [screenshotPreview]);
 
   useEffect(() => {
-    if (!signedIn || adminView !== "protection-logs") return;
+    if (!signedIn || adminView !== "protection-logs" || !canRead(adminView)) return;
     if (!protectionLogsRaw.length) {
       void loadProtectionLogs({ force: true });
       return;
@@ -4526,13 +4420,13 @@ export default function AdminPage() {
   ]);
 
   useEffect(() => {
-    if (!signedIn || adminView !== "threat-logs") return;
+    if (!signedIn || adminView !== "threat-logs" || !canRead(adminView)) return;
     void loadThreatLogs({ force: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, adminView]);
 
   useEffect(() => {
-    if (!signedIn || adminView !== "banned-users") return;
+    if (!signedIn || adminView !== "banned-users" || !canRead(adminView)) return;
     void loadBannedUsers({ force: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, adminView]);
@@ -4578,7 +4472,7 @@ export default function AdminPage() {
     const accessToken = getAdminAccessToken();
     if (!accessToken) throw new Error("Not signed in.");
 
-    const response = await fetch(`/api/admin/changelogs${query}`, {
+    const response = await panelFetch(`/api/admin/changelogs${query}`, {
       method,
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
@@ -4627,6 +4521,13 @@ export default function AdminPage() {
     }
   }
 
+  function applyChangelogEntries(appId, incoming) {
+    const entries = Array.isArray(incoming) ? incoming : [];
+    setChangelogEntries(entries);
+    // The list of applications shows the count and the latest title.
+    setChangelogSummaries((prev) => ({ ...prev, [appId]: { total: entries.length, latestTitle: entries[0]?.title || "-" } }));
+  }
+
   async function openChangelogEditor(app) {
     setChangelogEditorApp(app);
     setChangelogEntries([]);
@@ -4640,7 +4541,7 @@ export default function AdminPage() {
         null,
         `?applicationId=${encodeURIComponent(app.id)}`
       );
-      setChangelogEntries(Array.isArray(result.entries) ? result.entries : []);
+      applyChangelogEntries(app.id, result.entries);
     } catch (error) {
       setChangelogMessage({ text: error?.message || String(error), type: "error" });
     } finally {
@@ -4684,6 +4585,7 @@ export default function AdminPage() {
 
   async function handleSaveChangelogEntry(event) {
     event.preventDefault();
+    if (!mayDo("changelogs.edit", "edit changelogs")) return;
     if (!changelogEditorApp?.id) return;
 
     const title = changelogTitle.trim();
@@ -4725,7 +4627,7 @@ export default function AdminPage() {
         ? await adminChangelogRequest("PATCH", { ...payload, id: changelogEditingId })
         : await adminChangelogRequest("POST", payload);
 
-      setChangelogEntries(Array.isArray(result.entries) ? result.entries : []);
+      applyChangelogEntries(changelogEditorApp.id, result.entries);
       resetChangelogForm();
       setChangelogMessage({
         text: changelogEditingId ? "Changelog updated." : "Changelog created.",
@@ -4739,6 +4641,7 @@ export default function AdminPage() {
   }
 
   async function handleDeleteChangelogEntry(entry) {
+    if (!mayDo("changelogs.edit", "delete changelogs")) return;
     if (!changelogEditorApp?.id || !entry?.id) return;
     if (!window.confirm(`Delete changelog "${entry.title}"?`)) return;
 
@@ -4749,7 +4652,7 @@ export default function AdminPage() {
         applicationId: changelogEditorApp.id,
         id: entry.id,
       });
-      setChangelogEntries(Array.isArray(result.entries) ? result.entries : []);
+      applyChangelogEntries(changelogEditorApp.id, result.entries);
       if (changelogEditingId === entry.id) resetChangelogForm();
       setChangelogMessage({ text: "Changelog deleted.", type: "success" });
     } catch (error) {
@@ -4763,7 +4666,7 @@ export default function AdminPage() {
     const accessToken = getAdminAccessToken();
     if (!accessToken) throw new Error("Not signed in.");
 
-    const response = await fetch("/api/admin/resellers", {
+    const response = await panelFetch("/api/admin/resellers", {
       method,
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
@@ -4816,7 +4719,8 @@ export default function AdminPage() {
   }
 
   function openAddResellerDrawer() {
-    setAddResellerEmail("");
+    if (!mayDo("resellers.edit", "add resellers")) return;
+    setAddResellerDiscordId("");
     setAddResellerAppIds([]);
     setAddResellerBalance("0");
     setAddResellerRole("reseller");
@@ -5006,7 +4910,7 @@ export default function AdminPage() {
   async function adminVariantsRequest(method, body = null, query = "") {
     const accessToken = getAdminAccessToken();
     if (!accessToken) throw new Error("Not signed in.");
-    const response = await fetch(`/api/admin/application-variants${query}`, {
+    const response = await panelFetch(`/api/admin/application-variants${query}`, {
       method,
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -5021,6 +4925,7 @@ export default function AdminPage() {
   }
 
   async function openVariantsDrawer(app) {
+    if (!mayDo("apps.edit", "edit variants")) return;
     if (!app?.id) return;
     setVariantsApp(app);
     setVariantsDrawerOpen(true);
@@ -5124,9 +5029,9 @@ export default function AdminPage() {
 
   async function handleAddReseller(event) {
     event.preventDefault();
-    const email = addResellerEmail.trim().toLowerCase();
-    if (!email || !email.includes("@")) {
-      setAddResellerMessage({ text: "Enter the Discord-linked account email.", type: "error" });
+    const discordUserId = addResellerDiscordId.trim();
+    if (!/^\d{17,20}$/.test(discordUserId)) {
+      setAddResellerMessage({ text: "Enter a valid Discord User ID, 17 to 20 digits.", type: "error" });
       return;
     }
     if (!addResellerAppIds.length) {
@@ -5151,7 +5056,7 @@ export default function AdminPage() {
     setAddResellerMessage({ text: "", type: "" });
     try {
       const result = await adminResellerRequest("POST", {
-        email,
+        discord_user_id: discordUserId,
         application_access: addResellerAppIds,
         balance: startingBalance,
         role,
@@ -5159,15 +5064,15 @@ export default function AdminPage() {
       });
       applyResellerPayload(result);
       setResellersSectionOpen(true);
-      setAddResellerEmail("");
+      setAddResellerDiscordId("");
       setAddResellerAppIds([]);
       setAddResellerBalance("0");
       setAddResellerRole("reseller");
       setAddResellerDiscount("30");
       setAddResellerMessage({
         text: result.linked
-          ? "Reseller added and linked to an existing Discord account."
-          : "Reseller added. They can sign in on /resell-panel after Discord login.",
+          ? "Reseller added and linked to their account."
+          : "Reseller added. Their name appears here after they sign in at /resell-panel with Discord.",
         type: "success",
       });
       setAddResellerOpen(false);
@@ -5180,6 +5085,7 @@ export default function AdminPage() {
 
   async function handleSaveResellerPermissions(event) {
     event.preventDefault();
+    if (!mayDo("resellers.edit", "edit resellers")) return;
     if (!editReseller?.id) return;
     if (!editResellerAppIds.length) {
       setEditResellerMessage({ text: "Select at least one application permission.", type: "error" });
@@ -5221,6 +5127,7 @@ export default function AdminPage() {
   }
 
   async function handleAdjustResellerBalance(direction) {
+    if (!mayDo("resellers.balance", "change the balance of resellers")) return;
     if (!editReseller?.id) return;
     const amount = Number(editBalanceAmount);
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -5251,140 +5158,6 @@ export default function AdminPage() {
     }
   }
 
-  async function adminStoreProductRequest(method, body = null) {
-    const accessToken = getAdminAccessToken();
-    if (!accessToken) throw new Error("Not signed in.");
-
-    const response = await fetch("/api/admin/reseller-products", {
-      method,
-      headers: {
-        ...(body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Store product request failed.");
-    return result;
-  }
-
-  async function loadStoreProducts() {
-    setStoreProductsBusy(true);
-    try {
-      const result = await adminStoreProductRequest("GET");
-      setStoreProducts(Array.isArray(result.products) ? result.products : []);
-      setStoreProductsLoaded(true);
-    } catch (error) {
-      setDashboardMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setStoreProductsBusy(false);
-    }
-  }
-
-  function emptyStoreProductForm() {
-    return {
-      name: "",
-      description: "",
-      price: "",
-      productId: "",
-      variantId: "",
-      variantLabel: "One-Time",
-    };
-  }
-
-  function openAddStoreProductDrawer() {
-    setStoreProductEditing(null);
-    setStoreProductForm(emptyStoreProductForm());
-    setStoreProductMessage({ text: "", type: "" });
-    setStoreProductFormOpen(true);
-  }
-
-  function openEditStoreProductDrawer(product) {
-    setStoreProductEditing(product);
-    setStoreProductForm({
-      name: product?.name || "",
-      description: product?.description || "",
-      price: product?.price != null ? String(product.price) : "",
-      productId: product?.productId != null ? String(product.productId) : "",
-      variantId: product?.variantId != null ? String(product.variantId) : "",
-      variantLabel: product?.variantLabel || "One-Time",
-    });
-    setStoreProductMessage({ text: "", type: "" });
-    setStoreProductFormOpen(true);
-  }
-
-  async function handleSaveStoreProduct(event) {
-    event.preventDefault();
-    const name = storeProductForm.name.trim();
-    const description = storeProductForm.description.trim();
-    const price = Number(storeProductForm.price);
-    const productId = Number(storeProductForm.productId);
-    const variantId = Number(storeProductForm.variantId);
-    const variantLabel = storeProductForm.variantLabel.trim() || "One-Time";
-
-    if (!name) {
-      setStoreProductMessage({ text: "Product name is required.", type: "error" });
-      return;
-    }
-    if (!Number.isFinite(price) || price < 0) {
-      setStoreProductMessage({ text: "Enter a valid price.", type: "error" });
-      return;
-    }
-    if (!Number.isFinite(productId) || productId <= 0) {
-      setStoreProductMessage({ text: "Product ID is required.", type: "error" });
-      return;
-    }
-    if (!Number.isFinite(variantId) || variantId <= 0) {
-      setStoreProductMessage({ text: "Variant ID is required.", type: "error" });
-      return;
-    }
-
-    setStoreProductBusy(true);
-    setStoreProductMessage({ text: "", type: "" });
-    try {
-      const payload = {
-        name,
-        description,
-        price,
-        productId,
-        variantId,
-        variantLabel,
-      };
-      const result = storeProductEditing?.id
-        ? await adminStoreProductRequest("PATCH", { id: storeProductEditing.id, ...payload })
-        : await adminStoreProductRequest("POST", payload);
-      setStoreProducts(Array.isArray(result.products) ? result.products : []);
-      setStoreProductsLoaded(true);
-      setStoreProductFormOpen(false);
-      setStoreProductEditing(null);
-      setStoreProductForm(emptyStoreProductForm());
-      setDashboardMessage({
-        text: storeProductEditing?.id ? "Store product updated." : "Store product added.",
-        type: "success",
-      });
-    } catch (error) {
-      setStoreProductMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setStoreProductBusy(false);
-    }
-  }
-
-  async function handleDeleteStoreProduct(product) {
-    if (!product?.id) return;
-    if (!window.confirm(`Remove store product "${product.name}"?`)) return;
-
-    setStoreProductsBusy(true);
-    try {
-      const result = await adminStoreProductRequest("DELETE", { id: product.id });
-      setStoreProducts(Array.isArray(result.products) ? result.products : []);
-      setDashboardMessage({ text: "Store product removed.", type: "success" });
-    } catch (error) {
-      setDashboardMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setStoreProductsBusy(false);
-    }
-  }
-
   function parseBulkCouponLines(text) {
     const seen = new Set();
     const codes = [];
@@ -5404,19 +5177,19 @@ export default function AdminPage() {
   function generateCouponFromFormatClient(format) {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     const randomChar = () => alphabet[Math.floor(Math.random() * alphabet.length)];
-    const template = String(format || "").trim() || "COUPON-****";
+    const template = String(format || "").trim() || "DEPOSIT-****";
     if (!template.includes("*")) {
       return `${template}${template.endsWith("-") ? "" : "-"}${randomChar()}${randomChar()}${randomChar()}${randomChar()}`;
     }
     return template.replace(/\*/g, () => randomChar());
   }
 
-  async function openCouponsDrawer(product, kind = "store") {
-    if (!product?.id) return;
-    setCouponsProduct(product);
-    setCouponsKind(kind === "deposit" ? "deposit" : "store");
+  async function openCouponsDrawer(plan) {
+    if (!mayDo("products.edit", "edit deposit coupons")) return;
+    if (!plan?.id) return;
+    setCouponsProduct(plan);
     setCouponsDrawerOpen(true);
-    setCouponFormat(kind === "deposit" ? "DEPOSIT-****" : "COUPON-****");
+    setCouponFormat("DEPOSIT-****");
     setCouponQuantity(1);
     setCouponsText("");
     setCouponsMessage({ text: "", type: "" });
@@ -5424,11 +5197,7 @@ export default function AdminPage() {
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const endpoint =
-        kind === "deposit"
-          ? `/api/admin/deposit-variant-coupons?variantId=${encodeURIComponent(product.id)}`
-          : `/api/admin/reseller-product-coupons?productId=${encodeURIComponent(product.id)}`;
-      const response = await fetch(endpoint, {
+      const response = await panelFetch(`/api/admin/deposit-variant-coupons?variantId=${encodeURIComponent(plan.id)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
       });
@@ -5476,22 +5245,14 @@ export default function AdminPage() {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
       const codes = parseBulkCouponLines(couponsText);
-      const isDeposit = couponsKind === "deposit";
-      const response = await fetch(
-        isDeposit ? "/api/admin/deposit-variant-coupons" : "/api/admin/reseller-product-coupons",
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(
-            isDeposit
-              ? { variantId: couponsProduct.id, codes }
-              : { productId: couponsProduct.id, codes }
-          ),
-        }
-      );
+      const response = await panelFetch("/api/admin/deposit-variant-coupons", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ variantId: couponsProduct.id, codes }),
+      });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Failed to save coupons (${response.status})`);
       setCouponsText(String(result.text || (Array.isArray(result.codes) ? result.codes.join("\n") : "")));
@@ -5509,7 +5270,7 @@ export default function AdminPage() {
   async function adminDepositVariantRequest(method, body = null) {
     const accessToken = getAdminAccessToken();
     if (!accessToken) throw new Error("Not signed in.");
-    const response = await fetch("/api/admin/deposit-variants", {
+    const response = await panelFetch("/api/admin/deposit-variants", {
       method,
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -5536,6 +5297,7 @@ export default function AdminPage() {
   }
 
   function openEditDepositVariantDrawer(variant) {
+    if (!mayDo("products.edit", "edit deposit plans")) return;
     setDepositVariantEditing(variant || null);
     setDepositVariantForm({
       name: variant?.name || "",
@@ -5567,7 +5329,7 @@ export default function AdminPage() {
         : await adminDepositVariantRequest("POST", payload);
       setDepositVariants(Array.isArray(result.variants) ? result.variants : []);
       setDepositVariantMessage({
-        text: depositVariantEditing?.id ? "Deposit variant updated." : "Deposit variant added.",
+        text: depositVariantEditing?.id ? "Deposit plan updated." : "Deposit plan added.",
         type: "success",
       });
       setDepositVariantFormOpen(false);
@@ -5579,8 +5341,9 @@ export default function AdminPage() {
   }
 
   async function handleDeleteDepositVariant(variant) {
+    if (!mayDo("products.edit", "delete deposit plans")) return;
     if (!variant?.id) return;
-    if (!window.confirm(`Remove deposit variant "${variant.name}"?`)) return;
+    if (!window.confirm(`Remove deposit plan "${variant.name}"?`)) return;
     setDepositVariantsBusy(true);
     try {
       const result = await adminDepositVariantRequest("DELETE", { id: variant.id });
@@ -5598,89 +5361,12 @@ export default function AdminPage() {
       denyPermission("You do not have permission to delete resellers.");
       return;
     }
-    if (!window.confirm(`Remove reseller "${reseller.discord_username || reseller.email}"?`)) return;
+    if (!window.confirm(`Remove reseller "${getResellerUsername(reseller)}"?`)) return;
 
     setResellersBusy(true);
     try {
       const result = await adminResellerRequest("DELETE", { id: reseller.id });
       applyResellerPayload(result);
-    } catch (error) {
-      setDashboardMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setResellersBusy(false);
-    }
-  }
-
-  async function handleToggleLoaderBrandBlock(reseller) {
-    if (!reseller?.id) return;
-    const currentlyBlocked = Boolean(reseller?.loader_brand?.blocked);
-    const label = getResellerUsername(reseller);
-    const confirmText = currentlyBlocked
-      ? `Unblock custom loader for "${label}"?`
-      : `Block custom loader for "${label}"? Their public loader link will stop working.`;
-    if (!window.confirm(confirmText)) return;
-
-    setResellersBusy(true);
-    try {
-      const accessToken = getAdminAccessToken();
-      if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/loader-brand-block", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ id: reseller.id, blocked: !currentlyBlocked }),
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Failed to update loader block.");
-      applyResellerPayload(result);
-      setDashboardMessage({
-        text: currentlyBlocked
-          ? `Custom loader unblocked for ${label}.`
-          : `Custom loader blocked for ${label}.`,
-        type: "success",
-      });
-    } catch (error) {
-      setDashboardMessage({ text: error?.message || String(error), type: "error" });
-    } finally {
-      setResellersBusy(false);
-    }
-  }
-
-  async function handleDeleteLoaderBrand(reseller) {
-    if (!reseller?.id) return;
-    if (!reseller?.loader_brand) return;
-    const label = getResellerUsername(reseller);
-    if (
-      !window.confirm(
-        `Delete custom loader for "${label}"?\n\nThis removes their branding, logo, colors and public link permanently.`,
-      )
-    ) {
-      return;
-    }
-
-    setResellersBusy(true);
-    try {
-      const accessToken = getAdminAccessToken();
-      if (!accessToken) throw new Error("Not signed in.");
-      const response = await fetch("/api/admin/loader-brand", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ id: reseller.id }),
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Failed to delete loader branding.");
-      applyResellerPayload(result);
-      setDashboardMessage({
-        text: `Custom loader deleted for ${label}.`,
-        type: "success",
-      });
     } catch (error) {
       setDashboardMessage({ text: error?.message || String(error), type: "error" });
     } finally {
@@ -5694,15 +5380,13 @@ export default function AdminPage() {
   }
 
   function getResellerUsername(reseller) {
-    return reseller?.discord_username || reseller?.email?.split("@")[0] || reseller?.email || "-";
+    return reseller?.discord_username || reseller?.email?.split("@")[0] || reseller?.discord_user_id || "-";
   }
 
   async function openPackageManager(app) {
+    if (!mayDo("apps.package", "upload packages")) return;
     setActivePackageApp(app);
-    setPackageForm({
-      version: app.version || "1.0.0",
-      status: app.status || "Active",
-    });
+    setPackageForm({ version: app.version || "1.0.0" });
     setUploadFile(null);
     setPackageUploading(false);
     setPackageDeleting(false);
@@ -5719,7 +5403,7 @@ export default function AdminPage() {
       try {
         const accessToken = getAdminAccessToken();
         if (!accessToken) return;
-        const response = await fetch(
+        const response = await panelFetch(
           `/api/admin/application-package?appId=${encodeURIComponent(app.id)}`,
           {
             headers: { Authorization: `Bearer ${accessToken}` },
@@ -5766,12 +5450,12 @@ export default function AdminPage() {
     }, 5000);
   }
 
+  // Leaves the status out on purpose: a new package does not change it.
   function buildPackagePayload(app, file, storageRef, sha256) {
     const nextVersion = packageForm.version.trim() || app.version || "1.0.0";
 
     return {
       version: nextVersion,
-      status: packageForm.status,
       download_file_name: String(file.name || "").trim() || null,
       download_file_type: String(file.type || "application/octet-stream").trim() || "application/octet-stream",
       download_file_size: Number(file.size || 0) || 0,
@@ -5785,7 +5469,7 @@ export default function AdminPage() {
     const accessToken = getAdminAccessToken();
     if (!accessToken) throw new Error("Not signed in.");
 
-    const response = await fetch("/api/admin/application-package", {
+    const response = await panelFetch("/api/admin/application-package", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -5923,7 +5607,7 @@ export default function AdminPage() {
     try {
       const accessToken = getAdminAccessToken();
       if (!accessToken) throw new Error("Not signed in.");
-      const removeResponse = await fetch("/api/admin/application-package", {
+      const removeResponse = await panelFetch("/api/admin/application-package", {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -6099,7 +5783,6 @@ export default function AdminPage() {
         app_id: appId,
         version: appForm.version.trim() || "1.0.0",
         status: appForm.status,
-        webhook: appForm.webhook.trim() || null,
       };
       const payloadMinimal = {
         name: payloadFull.name,
@@ -6146,7 +5829,7 @@ export default function AdminPage() {
       appendApplicationsLocal(
         createdRows.map((row) => (row.id === createdApp?.id ? { ...row, ...imagePatch } : row))
       );
-      setAppForm({ name: "", description: "", version: "1.0.0", status: "Active", webhook: "" });
+      setAppForm({ name: "", description: "", version: "1.0.0", status: "Active" });
       resetCreateImageState();
       setCreateAppMessage({ text: `Created application with APP-ID ${appId}`, type: "success" });
       setCreateModalOpen(false);
@@ -6171,7 +5854,6 @@ export default function AdminPage() {
       description: editForm.description.trim() || null,
       version: nextVersion,
       status: editForm.status,
-      webhook: editForm.webhook.trim() || null,
     };
 
     if (nextVersion !== String(activeEditApp.version || "1.0.0").trim()) {
@@ -6191,7 +5873,7 @@ export default function AdminPage() {
         if (!accessToken) throw new Error("Not signed in.");
 
         if (editImageBase64) {
-          const response = await fetch("/api/admin/application-image", {
+          const response = await panelFetch("/api/admin/application-image", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -6211,7 +5893,7 @@ export default function AdminPage() {
             image_missing: false,
           };
         } else {
-          const response = await fetch("/api/admin/application-image", {
+          const response = await panelFetch("/api/admin/application-image", {
             method: "DELETE",
             headers: {
               "Content-Type": "application/json",
@@ -6261,16 +5943,9 @@ export default function AdminPage() {
 
     try {
       const nextVersion = packageForm.version.trim() || null;
-      const payload = {
-        version: nextVersion,
-        status: packageForm.status,
-      };
+      const payload = { version: nextVersion };
 
       if (nextVersion && nextVersion !== String(activePackageApp.version || "").trim()) {
-        payload.download_updated_at = new Date().toISOString();
-      }
-
-      if (packageForm.status !== formatApplicationProductStatus(activePackageApp.status)) {
         payload.download_updated_at = new Date().toISOString();
       }
 
@@ -6299,10 +5974,10 @@ export default function AdminPage() {
 
     const qty = Math.max(1, Math.min(200, Number(licenseForm.quantity || 1)));
     const durationValue = Number(licenseForm.durationValue || 0);
-    const unit = String(licenseForm.durationUnit || "days");
+    const unit = licenseForm.durationUnit === "unlimited" ? "unlimited" : "days";
 
-    if (unit !== "unlimited" && (!Number.isFinite(durationValue) || durationValue <= 0)) {
-      setGenerateMessage({ text: "Enter a valid duration number.", type: "error" });
+    if (unit !== "unlimited" && (!Number.isInteger(durationValue) || durationValue <= 0)) {
+      setGenerateMessage({ text: "Enter a whole number of days.", type: "error" });
       return;
     }
 
@@ -6388,7 +6063,7 @@ export default function AdminPage() {
     }
 
     try {
-      const response = await fetch("/api/admin/application-freeze", {
+      const response = await panelFetch("/api/admin/application-freeze", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -6433,6 +6108,7 @@ export default function AdminPage() {
   }
 
   function handleDeleteApplication(app) {
+    if (!mayDo("apps.delete", "delete applications")) return;
     if (!window.confirm(`Delete application "${app.name}"?`)) return;
 
     if (selectedAppId === app.id) {
@@ -6563,209 +6239,64 @@ export default function AdminPage() {
     }
   }
 
+  const userMenu = {
+    name: adminDisplayName,
+    detail: isAdminStaff ? "Admin staff" : "Administrator",
+    avatarUrl: session.discordAvatarUrl,
+    items: [
+      { label: "Settings", icon: Settings, onClick: () => requestView("settings") },
+      { label: "Website", icon: Globe, href: "https://phantom-cheats.com" },
+      { label: "Discord", icon: DiscordIcon, href: DISCORD_INVITE_URL },
+      { label: "Support", icon: HelpCircle, href: DISCORD_INVITE_URL },
+    ],
+    onSignOut: () => {
+      clearSession();
+      setAuthMessage({ text: "", type: "" });
+    },
+  };
+
   return (
-    <main className={`${styles.page}${adminTheme === "light" ? ` ${styles.themeLight}` : ""}`}>
+    <main className={`${styles.page}${adminTheme === "light" ? ` ${styles.themeLight}` : ""}`} suppressHydrationWarning>
       {!signedIn && (accessChecking || oauthReturnPending) ? (
-        <div className={styles.panelBootLoading} aria-busy="true" aria-label="Loading admin panel">
-          <div className={styles.panelLoadingSpinner} />
-        </div>
+        <PanelBootSkeleton
+          panel="admin"
+          titles={ADMIN_VIEW_TITLES}
+          groups={ADMIN_VIEW_GROUPS}
+          readView={() => adminView}
+          isGuest={() => !readStoredAdminSession().accessToken && !new URLSearchParams(window.location.search).has("code")}
+          themeKey="phantom-cheat.admin-panel.theme"
+          sessionKey={sessionStorageKey()}
+        />
       ) : !signedIn ? (
-        <div className={styles.loginGate}>
-          <header className={styles.loginGateHero}>
-            <img className={styles.loginGateLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
-            <h1 className={styles.loginGateBrand}>Admin Panel</h1>
-            <p className={styles.loginGateDesc}>
-              Management panel for applications, licenses, and delivery packages.
-            </p>
-          </header>
-
-          <div className={styles.loginGateLayout}>
-            <section className={styles.loginGateFaqCard}>
-              <div className={styles.loginGateFaqHead}>
-                <h2>FAQ</h2>
-                <p>Common questions about Discord login.</p>
-              </div>
-              <div className={styles.loginGateFaqList}>
-                {LOGIN_GUEST_FAQ_ITEMS.map((item, index) => {
-                  const open = loginFaqOpenIndex === index;
-                  return (
-                    <div
-                      className={`${styles.loginGateFaqItem}${open ? ` ${styles.loginGateFaqItemOpen}` : ""}`}
-                      key={item.q}
-                    >
-                      <button
-                        type="button"
-                        className={styles.loginGateFaqQuestion}
-                        aria-expanded={open}
-                        onClick={() => setLoginFaqOpenIndex(open ? -1 : index)}
-                      >
-                        <span>{item.q}</span>
-                        <ChevronDown size={16} className={styles.loginGateFaqChevron} aria-hidden="true" />
-                      </button>
-                      <div
-                        className={`${styles.loginGateFaqAnswerPanel}${open ? ` ${styles.loginGateFaqAnswerPanelOpen}` : ""}`}
-                      >
-                        <p className={styles.loginGateFaqAnswer}>{item.a}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className={styles.loginGateSeparator} aria-hidden="true" />
-
-            <div className={styles.loginGateCardSlot}>
-              <div className={`redeem-panel ${styles.loginAuthPanel}`}>
-                <div className={styles.loginGateFaqHead}>
-                  <h2>Login using Discord</h2>
-                  <p>Sign in with the authorized Discord admin account.</p>
-                </div>
-
-                <div className="redeem-panel-body">
-                  <div className="redeem-section">
-                    <>
-                        <div className={styles.loginThemeRow}>
-                          <div className={styles.themeSwitchCopy}>
-                            <strong>Appearance</strong>
-                            <span>Choose light or dark theme for the panel.</span>
-                          </div>
-                          <div
-                            className={`${styles.themeSwitch}${adminTheme === "light" ? ` ${styles.themeSwitchLight}` : ""}`}
-                            role="group"
-                            aria-label="Theme"
-                          >
-                            <span className={styles.themeSwitchThumb} aria-hidden="true" />
-                            <button
-                              type="button"
-                              className={`${styles.themeSwitchOption}${adminTheme === "dark" ? ` ${styles.themeSwitchOptionActive}` : ""}`}
-                              aria-pressed={adminTheme === "dark"}
-                              disabled={Boolean(authBusy)}
-                              onClick={() => handleAdminThemeToggle(false)}
-                            >
-                              <Moon size={14} />
-                              Dark
-                            </button>
-                            <button
-                              type="button"
-                              className={`${styles.themeSwitchOption}${adminTheme === "light" ? ` ${styles.themeSwitchOptionActive}` : ""}`}
-                              aria-pressed={adminTheme === "light"}
-                              disabled={Boolean(authBusy)}
-                              onClick={() => handleAdminThemeToggle(true)}
-                            >
-                              <Sun size={14} />
-                              Light
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="redeem-actions">
-                          <button
-                            className="redeem-button redeem-button-primary"
-                            type="button"
-                            disabled={Boolean(authBusy) || !loginTermsAccepted || loginCfStatus !== "success"}
-                            title={
-                              !loginTermsAccepted
-                                ? "Accept Terms of Service to continue"
-                                : loginCfStatus !== "success"
-                                  ? "Complete Cloudflare verification to continue"
-                                  : undefined
-                            }
-                            onClick={() => void handleDiscordLogin()}
-                          >
-                            {authBusy ? (
-                              authBusy
-                            ) : (
-                              <>
-                                <DiscordIcon size={15} />
-                                Login with Discord
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        <div className={styles.loginAuthOptions}>
-                          <CloudflareTurnstileWidget
-                            status={loginCfStatus}
-                            onStart={startAdminLoginCloudflareVerify}
-                            disabled={Boolean(authBusy)}
-                            className="checkout-turnstile"
-                          />
-
-                          <label
-                            className={`checkout-terms${loginTermsAccepted ? " is-checked" : ""} ${styles.loginAuthCheck}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={loginTermsAccepted}
-                              disabled={Boolean(authBusy)}
-                              onChange={(event) => setLoginTermsAccepted(event.target.checked)}
-                            />
-                            <span className="checkout-terms-box" aria-hidden="true">
-                              {loginTermsAccepted ? <Check size={14} strokeWidth={3} /> : null}
-                            </span>
-                            <span className="checkout-terms-text">
-                              I agree to the{" "}
-                              <Link
-                                href="/terms"
-                                target="_blank"
-                                rel="noreferrer"
-                                onClick={(event) => event.stopPropagation()}
-                              >
-                                Terms of Service
-                              </Link>
-                            </span>
-                          </label>
-
-                          <label
-                            className={`checkout-terms${loginRememberMe ? " is-checked" : ""} ${styles.loginAuthCheck}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={loginRememberMe}
-                              disabled={Boolean(authBusy)}
-                              onChange={(event) => {
-                                const next = event.target.checked;
-                                setLoginRememberMe(next);
-                                try {
-                                  window.localStorage.setItem("phantom-cheat.admin-panel.rememberMe", next ? "1" : "0");
-                                } catch {
-                                  // ignore
-                                }
-                              }}
-                            />
-                            <span className="checkout-terms-box" aria-hidden="true">
-                              {loginRememberMe ? <Check size={14} strokeWidth={3} /> : null}
-                            </span>
-                            <span className="checkout-terms-text">Remember me on this device</span>
-                          </label>
-                        </div>
-
-                        {configHint ? (
-                          <div
-                            className={`${styles.authDbStatus}${
-                              configHint === "Connected to Database"
-                                ? ` ${styles.authDbStatusReady}`
-                                : configHint === MISSING_SUPABASE_MESSAGE
-                                  ? ` ${styles.authDbStatusError}`
-                                  : ` ${styles.authDbStatusLoading}`
-                            }`}
-                          >
-                            {configHint}
-                          </div>
-                        ) : null}
-                      </>
-                    <div className={`redeem-message${authMessage.type ? ` is-${authMessage.type}` : ""}`}>
-                      {authMessage.text}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PanelSignIn panel="admin" theme={adminTheme} onThemeToggle={handleAdminThemeToggle}>
+          <SignInForm
+            description="Use the authorized Discord admin account."
+            busyLabel={authBusy}
+            verifyStatus={loginCfStatus}
+            onVerify={startAdminLoginCloudflareVerify}
+            isTermsAccepted={loginTermsAccepted}
+            onTermsChange={setLoginTermsAccepted}
+            isRemembered={loginRememberMe}
+            onRememberChange={(next) => {
+              setLoginRememberMe(next);
+              try {
+                window.localStorage.setItem("phantom-cheat.admin-panel.rememberMe", next ? "1" : "0");
+              } catch {
+                // ignore
+              }
+            }}
+            onLogin={() => void handleDiscordLogin()}
+            error={authMessage.text}
+          >
+            {configHint === MISSING_SUPABASE_MESSAGE ? <p className={styles.signInError}>{configHint}</p> : null}
+          </SignInForm>
+        </PanelSignIn>
       ) : (
-        <div className={`${styles.adminLayout}${mobileNavOpen ? ` ${styles.adminLayoutMobileNavOpen}` : ""}`}>
+        <div
+          className={`${styles.adminLayout}${mobileNavOpen ? ` ${styles.adminLayoutMobileNavOpen}` : ""}${
+            sidebarCollapsed ? ` ${styles.sidebarCollapsed}` : ""
+          }`}
+        >
           <header className={styles.adminTopbar}>
             <button
               type="button"
@@ -6777,6 +6308,7 @@ export default function AdminPage() {
             >
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
+            <SidebarToggle collapsed={sidebarCollapsed} onToggle={toggleSidebarCollapsed} />
             <a href="/" className={styles.adminTopbarBrand}>
               <img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
             </a>
@@ -7028,15 +6560,6 @@ export default function AdminPage() {
               )}
             </div>
             <nav className={styles.adminTopbarNav}>
-              <a href="https://phantom-cheats.com" target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-                <Globe size={13} /> <span className={styles.adminTopbarLinkLabel}>Website</span>
-              </a>
-              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-                <DiscordIcon size={14} /> <span className={styles.adminTopbarLinkLabel}>Discord</span>
-              </a>
-              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-                <HelpCircle size={13} /> <span className={styles.adminTopbarLinkLabel}>Support</span>
-              </a>
               <AdminResponseMonitor configUrl={config.url} signedIn={signedIn} theme={adminTheme} />
               <button
                 type="button"
@@ -7049,15 +6572,14 @@ export default function AdminPage() {
               </button>
               <button
                 type="button"
-                className={styles.adminTopbarSignOut}
-                aria-label="Sign out"
-                onClick={() => {
-                  clearSession();
-                  setAuthMessage({ text: "", type: "" });
-                }}
+                className={styles.topbarSquare}
+                aria-label="Notifications"
+                title="Notifications"
+                onClick={() => requestView("notifications")}
               >
-                <LogOut size={15} />
+                <Bell size={20} />
               </button>
+              <PanelUserMenu {...userMenu} />
             </nav>
           </header>
           <button
@@ -7072,6 +6594,7 @@ export default function AdminPage() {
             id="admin-sidebar-nav"
             className={`${styles.adminSidebar}${mobileNavOpen ? ` ${styles.adminSidebarOpen}` : ""}`}
           >
+            <SidebarBrand />
             <div className={styles.adminSidebarScroll}>
               <div className={styles.adminNavSection}>
                 <div className={styles.adminNavSectionLabel}>Getting Started</div>
@@ -7092,6 +6615,44 @@ export default function AdminPage() {
                   >
                     <HelpCircle size={14} />
                     <span className={styles.adminNavItemLabel}>FAQ</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.adminNavSection}>
+                <div className={styles.adminNavSectionLabel}>Store</div>
+                <div className={styles.adminNavItems}>
+                  <button
+                    type="button"
+                    className={gatedNavClass("store", adminView === "store")}
+                    onClick={() => requestView("store")}
+                  >
+                    <Store size={14} />
+                    <span className={styles.adminNavItemLabel}>Overview</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={gatedNavClass("store-orders", adminView === "store-orders")}
+                    onClick={() => requestView("store-orders")}
+                  >
+                    <ShoppingBag size={14} />
+                    <span className={styles.adminNavItemLabel}>Orders</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={gatedNavClass("store-discounts", adminView === "store-discounts")}
+                    onClick={() => requestView("store-discounts")}
+                  >
+                    <TicketPercent size={14} />
+                    <span className={styles.adminNavItemLabel}>Discounts</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={gatedNavClass("store-tickets", adminView === "store-tickets")}
+                    onClick={() => requestView("store-tickets")}
+                  >
+                    <MessagesSquare size={14} />
+                    <span className={styles.adminNavItemLabel}>Tickets</span>
                   </button>
                 </div>
               </div>
@@ -7158,12 +6719,12 @@ export default function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    className={gatedNavClass("products", adminView === "products")}
-                    onClick={() => requestView("products")}
-                    aria-label="Products"
+                    className={gatedNavClass("deposit-plans", adminView === "deposit-plans")}
+                    onClick={() => requestView("deposit-plans")}
+                    aria-label="Deposit Plans"
                   >
-                    <Package size={14} />
-                    <span className={styles.adminNavItemLabel}>Products</span>
+                    <Wallet size={14} />
+                    <span className={styles.adminNavItemLabel}>Deposit Plans</span>
                   </button>
                 </div>
               </div>
@@ -7171,15 +6732,6 @@ export default function AdminPage() {
               <div className={styles.adminNavSection}>
                 <div className={styles.adminNavSectionLabel}>Protections</div>
                 <div className={styles.adminNavItems}>
-                  <button
-                    type="button"
-                    className={gatedNavClass("security", adminView === "security")}
-                    onClick={() => requestView("security")}
-                    aria-label="Security"
-                  >
-                    <Shield size={14} />
-                    <span className={styles.adminNavItemLabel}>Security</span>
-                  </button>
                   <button
                     type="button"
                     className={gatedNavClass("protection-logs", adminView === "protection-logs")}
@@ -7211,41 +6763,13 @@ export default function AdminPage() {
               </div>
 
               <div className={styles.adminNavSection}>
-                <div className={styles.adminNavSectionLabel}>Branding</div>
-                <div className={styles.adminNavItems}>
-                  <button
-                    type="button"
-                    className={gatedNavClass("branding-loader", adminView === "branding-loader")}
-                    onClick={() => requestView("branding-loader")}
-                    aria-label="Loader branding"
-                  >
-                    <Monitor size={14} />
-                    <span className={styles.adminNavItemLabel}>Loader</span>
-                    <span className={styles.adminNavNewBadge}>
-                      <img
-                        className={styles.adminNavNewBadgeIcon}
-                        src="https://cdn.discordapp.com/emojis/1429040489503395881.webp?size=96&animated=true"
-                        alt=""
-                        draggable={false}
-                      />
-                      NEW
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={gatedNavClass("branding-menu-ui", adminView === "branding-menu-ui")}
-                    onClick={() => requestView("branding-menu-ui")}
-                    aria-label="Menu(s) branding"
-                  >
-                    <PanelsTopLeft size={14} />
-                    <span className={styles.adminNavItemLabel}>Menu(s)</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.adminNavSection}>
                 <div className={styles.adminNavSectionLabel}>Other</div>
                 <div className={styles.adminNavItems}>
+                  <Link href="/guide" target="_blank" className={styles.adminNavItem} aria-label="Guides (opens in a new tab)">
+                    <BookOpen size={14} />
+                    <span className={`${styles.adminNavItemLabel} ${styles.adminNavItemLabelFixed}`}>Guides</span>
+                    <ExternalLink size={13} className={styles.adminNavExternalIcon} aria-hidden="true" />
+                  </Link>
                   <button
                     type="button"
                     className={gatedNavClass("team", adminView === "team")}
@@ -7266,50 +6790,27 @@ export default function AdminPage() {
                   </button>
                 </div>
               </div>
+              <PanelGlide view={adminView} />
             </div>
             <div className={styles.adminSidebarFooter}>
               <PermissionDeniedToast message={permissionDeniedMessage} />
-              <div className={styles.sidebarUserStack}>
-                <div className={styles.sidebarUserCard}>
-                  {session.discordAvatarUrl ? (
-                    <img className={styles.sidebarUserAvatar} src={session.discordAvatarUrl} alt="" />
-                  ) : (
-                    <span className={styles.sidebarUserAvatarFallback} aria-hidden="true">
-                      <DiscordIcon size={16} />
-                    </span>
-                  )}
-                  <div className={styles.sidebarUserMeta}>
-                    <strong className={styles.sidebarUserName}>{adminDisplayName}</strong>
-                    <span className={styles.sidebarUserBalance}>
-                      {isAdminStaff ? "Admin staff" : "Administrator"}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className={`${styles.adminTopbarSignOut} ${styles.sidebarUserLogout}`}
-                    aria-label="Sign out"
-                    onClick={() => {
-                      clearSession();
-                      setAuthMessage({ text: "", type: "" });
-                    }}
-                  >
-                    <LogOut size={15} />
-                  </button>
-                </div>
-                {isAdminStaff ? (
-                  <div className={styles.sidebarStaffRibbon} aria-label="Admin staff">
-                    ADMIN STAFF
-                  </div>
-                ) : null}
-              </div>
+              <PanelUserMenu {...userMenu} inSidebar />
             </div>
           </aside>
 
           <div className={styles.adminMain}>
             <div className={styles.adminContent}>
-            <div className={styles.dashboard}>
+            <div className={styles.dashboard} ref={dashboardRef}>
+              <PanelHeading root="Admin" group={ADMIN_VIEW_GROUPS[adminView]} title={ADMIN_VIEW_TITLES[adminView]} onHome={() => requestView("welcome")} />
 
-              {adminView === "welcome" ? (
+              {!canRead(adminView) ? (
+                <PermissionLock
+                  title={`You cannot see ${ADMIN_VIEW_TITLES[adminView]}`}
+                  permission={adminSection(adminView).read.label}
+                >
+                  {adminView === "store-tickets" ? <TicketsGhost /> : <PanelViewSkeleton view={adminView} />}
+                </PermissionLock>
+              ) : adminView === "welcome" ? (
                 <section className={styles.welcomeHub}>
                   <div className={styles.welcomeHero}>
                     <img className={styles.welcomeLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
@@ -7349,7 +6850,7 @@ export default function AdminPage() {
                       <p>Jump to admin tools, public pages, and support.</p>
                     </div>
                     <div className={styles.welcomeQuickGrid}>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("applications")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("applications")}>
                         <span className={styles.welcomeQuickIcon}>
                           <Layers3 size={18} />
                         </span>
@@ -7359,7 +6860,7 @@ export default function AdminPage() {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("licenses")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("licenses")}>
                         <span className={styles.welcomeQuickIcon}>
                           <KeyRound size={18} />
                         </span>
@@ -7369,7 +6870,7 @@ export default function AdminPage() {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("resellers")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("resellers")}>
                         <span className={styles.welcomeQuickIcon}>
                           <Users size={18} />
                         </span>
@@ -7379,17 +6880,17 @@ export default function AdminPage() {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("products")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("deposit-plans")}>
                         <span className={styles.welcomeQuickIcon}>
-                          <Package size={18} />
+                          <Wallet size={18} />
                         </span>
                         <span className={styles.welcomeQuickCopy}>
-                          <strong>Products</strong>
-                          <span>Store items and deposit packages</span>
+                          <strong>Deposit Plans</strong>
+                          <span>Balance top-ups for resellers</span>
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("transactions")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("transactions")}>
                         <span className={styles.welcomeQuickIcon}>
                           <ArrowLeftRight size={18} />
                         </span>
@@ -7399,7 +6900,7 @@ export default function AdminPage() {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("changelogs")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("changelogs")}>
                         <span className={styles.welcomeQuickIcon}>
                           <FileText size={18} />
                         </span>
@@ -7409,7 +6910,7 @@ export default function AdminPage() {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => setAdminView("settings")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => requestView("settings")}>
                         <span className={styles.welcomeQuickIcon}>
                           <Settings size={18} />
                         </span>
@@ -7555,96 +7056,14 @@ export default function AdminPage() {
                     </div>
                   </div>
                 </section>
-              ) : adminView === "security" ? (
-                <section className={styles.settingsPanel}>
-                  <div className={styles.settingsCard}>
-                    <div className={styles.settingsCardHeader}>
-                      <h2>Security</h2>
-                      <p>
-                        Build protection flags for loaders. Only the main administrator can edit and
-                        save these options.
-                      </p>
-                    </div>
-                    <div className={styles.settingsCardBody}>
-                      {protectionMessage.text ? (
-                        <div
-                          className={`${styles.message} ${
-                            protectionMessage.type
-                              ? styles[`message${protectionMessage.type}`]
-                              : ""
-                          }`}
-                        >
-                          {protectionMessage.text}
-                        </div>
-                      ) : null}
-
-                      {!(protectionCanEdit || session.isMainAdmin) ? (
-                        <p className={styles.settingsFieldValue}>
-                          View only — ask the main administrator to change protections.
-                        </p>
-                      ) : null}
-
-                      <div className={styles.protectionOptionsGrid}>
-                        {PROTECTION_OPTIONS.map((option) => {
-                          const checked = Boolean(protectionFlags[option.id]);
-                          const canEdit = protectionCanEdit || session.isMainAdmin;
-                          return (
-                            <label
-                              key={option.id}
-                              className={`checkout-terms${checked ? " is-checked" : ""} ${styles.resellerPermissionItem}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                disabled={protectionBusy || !canEdit}
-                                onChange={(event) =>
-                                  setProtectionFlags((current) => ({
-                                    ...current,
-                                    [option.id]: event.target.checked,
-                                  }))
-                                }
-                              />
-                              <span className="checkout-terms-box" aria-hidden="true">
-                                {checked ? <Check size={14} strokeWidth={3} /> : null}
-                              </span>
-                              <span className="checkout-terms-text">{option.label}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-
-                      {protectionMeta.updatedAt ? (
-                        <p className={styles.settingsFieldValue}>
-                          Last saved{" "}
-                          {new Date(protectionMeta.updatedAt).toLocaleString()}
-                          {protectionMeta.updatedBy ? ` by ${protectionMeta.updatedBy}` : ""}
-                        </p>
-                      ) : null}
-
-                      <div className={styles.formActions}>
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          disabled={protectionBusy}
-                          onClick={() => void loadProtectionSettings()}
-                        >
-                          <RefreshCw size={14} />
-                          {protectionBusy && !protectionLoaded ? "Loading…" : "Reload"}
-                        </button>
-                        {(protectionCanEdit || session.isMainAdmin) ? (
-                          <button
-                            type="button"
-                            className={styles.primaryButton}
-                            disabled={protectionBusy}
-                            onClick={() => void saveProtectionSettings()}
-                          >
-                            {protectionBusy && protectionLoaded ? "Saving…" : "Save protections"}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                </section>
+              ) : adminView === "store" || adminView.startsWith("store-") ? (
+                <AdminStoreView
+                  page={adminView === "store" ? "overview" : adminView.replace("store-", "")}
+                  can={canAct}
+                  onDenied={denyPermission}
+                  getAccessToken={getAdminAccessToken}
+                  onNavigate={requestView}
+                />
               ) : adminView === "threat-logs" ? (
                 <ThreatLogsView
                   entries={threatLogs}
@@ -7887,7 +7306,7 @@ export default function AdminPage() {
                       ) : null}
 
                       {protectionLogsBusy && !protectionLogs.length ? (
-                        <div className={styles.protectionLogsEmpty}>Loading logs…</div>
+                        <SkeletonNotes of="logs" rows={5} />
                       ) : null}
 
                       {!protectionLogsBusy && !protectionLogs.length ? (
@@ -8167,181 +7586,13 @@ export default function AdminPage() {
                         })}
                       </div>
 
-                      {protectionLogs.length > PROTECTION_LOGS_PAGE_SIZE ? (
-                        <nav className={styles.protectionLogsPagination} aria-label="Protection logs pages">
-                          <button
-                            type="button"
-                            className={styles.protectionLogsPageBtn}
-                            disabled={protectionLogsPageSafe <= 1}
-                            onClick={() => setProtectionLogsPage((page) => Math.max(1, page - 1))}
-                            aria-label="Previous page"
-                          >
-                            <ChevronLeft size={16} strokeWidth={2.25} />
-                          </button>
-                          <span className={styles.protectionLogsPageLabel}>
-                            {protectionLogsPageSafe} / {protectionLogsTotalPages}
-                          </span>
-                          <button
-                            type="button"
-                            className={styles.protectionLogsPageBtn}
-                            disabled={protectionLogsPageSafe >= protectionLogsTotalPages}
-                            onClick={() =>
-                              setProtectionLogsPage((page) =>
-                                Math.min(protectionLogsTotalPages, page + 1)
-                              )
-                            }
-                            aria-label="Next page"
-                          >
-                            <ChevronRight size={16} strokeWidth={2.25} />
-                          </button>
-                        </nav>
-                      ) : null}
-                    </div>
-                  </div>
-                </section>
-              ) : adminView === "branding-loader" ? (
-                <section className={styles.tableModule}>
-                  <div className={styles.tableHeader}>
-                    <h2 className={styles.noSpaceBottom}>Loader branding</h2>
-                    <p>Reseller loader branding status and links.</p>
-                  </div>
-                  <div className={styles.tableContent}>
-                      <div className={styles.tableList}>
-                      <div className={styles.brandingTableHeaders}>
-                        <div>Username</div>
-                        <div>Role</div>
-                        <div>Apps</div>
-                        <div>Access</div>
-                        <div>Action</div>
-                      </div>
-
-                      {resellersBusy && !resellers.length ? (
-                        <div className={styles.emptyState}>Loading resellers…</div>
-                      ) : resellers.filter((entry) => entry.status === "active").length ? (
-                        resellers
-                          .filter((entry) => entry.status === "active")
-                          .map((reseller) => {
-                            const displayUser = getResellerUsername(reseller);
-                            const brand = reseller.loader_brand || null;
-                            const hasBrand = Boolean(brand?.slug);
-                            const isBlocked = Boolean(brand?.blocked);
-                            const origin =
-                              String(process.env.NEXT_PUBLIC_SITE_URL || "").trim() ||
-                              (typeof window !== "undefined" ? window.location.origin : "");
-                            const loaderLink = hasBrand && !isBlocked
-                              ? `${origin.replace(/\/$/, "")}/loader?${brand.slug}`
-                              : "";
-                            return (
-                              <div className={styles.brandingTableRow} key={reseller.id}>
-                                <div className={styles.licenseDiscordUser}>
-                                  {reseller.discord_avatar_url ? (
-                                    <img
-                                      className={styles.licenseAvatar}
-                                      src={reseller.discord_avatar_url}
-                                      alt={displayUser}
-                                    />
-                                  ) : (
-                                    <div className={styles.licenseAvatarPlaceholder} />
-                                  )}
-                                  <span className={styles.licenseDiscordName}>{displayUser}</span>
-                                </div>
-                                <div>
-                                  {reseller.role === "panel_access" ? "Panel Access" : "Reseller"}
-                                </div>
-                                <div>
-                                  {Array.isArray(reseller.application_access)
-                                    ? reseller.application_access.length
-                                    : 0}
-                                </div>
-                                <div>
-                                  {isBlocked ? (
-                                    <span className={styles.accessBadgeBlocked}>
-                                      <Ban size={14} />
-                                      Blocked
-                                    </span>
-                                  ) : hasBrand ? (
-                                    <span className={styles.accessBadgeYes}>
-                                      <Check size={14} />
-                                      Yes
-                                    </span>
-                                  ) : (
-                                    <span className={styles.accessBadgeNo}>
-                                      <X size={14} />
-                                      No
-                                    </span>
-                                  )}
-                                </div>
-                                <div className={styles.tableActionsCell}>
-                                  <div className={styles.adminInlineActions}>
-                                    {loaderLink ? (
-                                      <a
-                                        href={loaderLink}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={styles.rowActionButton}
-                                        title="Open reseller loader page"
-                                        aria-label="Open reseller loader page"
-                                      >
-                                        <ExternalLink size={15} />
-                                      </a>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        className={styles.rowActionButton}
-                                        title={
-                                          isBlocked
-                                            ? "Loader is blocked"
-                                            : "No loader branding configured"
-                                        }
-                                        aria-label={
-                                          isBlocked
-                                            ? "Loader is blocked"
-                                            : "No loader branding configured"
-                                        }
-                                        disabled
-                                      >
-                                        <ExternalLink size={15} />
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      className={`${styles.rowActionButton}${isBlocked ? ` ${styles.rowActionButtonActive}` : ""}`}
-                                      title={isBlocked ? "Unblock custom loader" : "Block custom loader"}
-                                      aria-label={isBlocked ? "Unblock custom loader" : "Block custom loader"}
-                                      disabled={resellersBusy}
-                                      onClick={() => handleToggleLoaderBrandBlock(reseller)}
-                                    >
-                                      <Ban size={15} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className={styles.rowActionButton}
-                                      title={brand ? "Delete custom loader" : "No loader branding to delete"}
-                                      aria-label={brand ? "Delete custom loader" : "No loader branding to delete"}
-                                      disabled={resellersBusy || !brand}
-                                      onClick={() => handleDeleteLoaderBrand(reseller)}
-                                    >
-                                      <Trash2 size={15} />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })
-                      ) : (
-                        <div className={styles.emptyState}>No active resellers yet.</div>
-                      )}
-                    </div>
-                  </div>
-                  <div className={styles.tableBottomCaption}>
-                    <div>Resellers configure their loader branding from the reseller panel → Branding → Loader.</div>
-                  </div>
-                </section>
-              ) : adminView === "branding-menu-ui" ? (
-                <section className={styles.tableModule}>
-                  <div className={styles.tableContent}>
-                    <div className={styles.emptyState}>
-                      Cheat(s) / Software custom menu dashboard - Soon...
+                      <Pager
+                        page={protectionLogsPageSafe}
+                        total={protectionLogs.length}
+                        size={PROTECTION_LOGS_PAGE_SIZE}
+                        name="logs"
+                        onChange={setProtectionLogsPage}
+                      />
                     </div>
                   </div>
                 </section>
@@ -8358,11 +7609,11 @@ export default function AdminPage() {
                     </div>
                     <div className={styles.tableContent}>
                       {!canAct("resellers.team_view") ? (
-                        <div className={styles.emptyState}>
-                          You do not have permission to view reseller teams.
-                        </div>
+                        <PermissionLock isSmall title="You cannot see reseller teams" permission="See reseller teams">
+                          <SkeletonTable of="teamResellers" rows={3} />
+                        </PermissionLock>
                       ) : teamResellerBusy && !teamResellerRows.length ? (
-                        <div className={styles.emptyState}>Loading reseller teams…</div>
+                        <SkeletonTable of="teamResellers" rows={3} />
                       ) : teamResellerRows.length ? (
                         <div className={`${styles.tableList} ${styles.teamResellerTable}`}>
                           <div className={styles.resellerTableHeaders}>
@@ -8517,8 +7768,12 @@ export default function AdminPage() {
                       </button>
                     </div>
                     <div className={styles.tableContent}>
-                      {adminStaffBusy && !adminStaffMembers.length ? (
-                        <div className={styles.emptyState}>Loading admin staff…</div>
+                      {!canAct("team.view") ? (
+                        <PermissionLock isSmall title="You cannot see admin staff" permission="See admin staff">
+                          <SkeletonTable of="members" rows={3} />
+                        </PermissionLock>
+                      ) : adminStaffBusy && !adminStaffMembers.length ? (
+                        <SkeletonTable of="members" rows={2} />
                       ) : (
                         <TeamMembersTable
                           members={adminStaffMembers}
@@ -8836,29 +8091,6 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <DiscordNotificationWebhookPanel
-                    canEdit={canAct("notifications.edit_discord")}
-                    notifications={notifications}
-                    apiPath="/api/admin/notification-webhook"
-                    persistId="admin"
-                    initialWebhook={adminDiscordWebhook}
-                    initialBranding={adminDiscordWebhookBranding}
-                    initialUpdatedAt={adminDiscordWebhookUpdatedAt}
-                    getAccessToken={async () => getAdminAccessToken() || null}
-                    authHeaders={(token, extra = {}) => ({
-                      Authorization: `Bearer ${token}`,
-                      ...extra,
-                    })}
-                    onRevokedResponse={async () => false}
-                    idPrefix="admin-settings"
-                    readOnlyHint="You do not have permission to edit Discord notifications."
-                    onSaved={(savedWebhook, savedBranding, savedAt) => {
-                      setAdminDiscordWebhook(savedWebhook || "");
-                      setAdminDiscordWebhookBranding(savedBranding || null);
-                      setAdminDiscordWebhookUpdatedAt(savedAt || "");
-                    }}
-                  />
-
                   <div className={styles.settingsCard}>
                     <div className={styles.settingsCardHeader}>
                       <h2>Session</h2>
@@ -8880,134 +8112,25 @@ export default function AdminPage() {
                   </div>
                 </section>
               ) : !dashboardInitialized ? (
-                <AdminDashboardSkeleton />
+                <PanelViewSkeleton view={adminView} />
               ) : (
                 <>
               {(adminView === "applications" || adminView === "licenses") &&
                 !(adminView === "applications" && featuresApp) && (
-              <div className={styles.metrics}>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <KeyRound size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Total Licenses</span>
-                    <strong className={styles.metricValue}>{metricValue(metrics.total)}</strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <CircleCheck size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Active</span>
-                    <strong className={styles.metricValue}>{metricValue(metrics.active)}</strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Clock3 size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Expired</span>
-                    <strong className={styles.metricValue}>{metricValue(metrics.expired)}</strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Ban size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Banned</span>
-                    <strong className={styles.metricValue}>{metricValue(metrics.banned)}</strong>
-                  </div>
-                </div>
-              </div>
+              <LicenseMetrics licenses={allLicenses} metrics={metrics} />
               )}
 
               {adminView === "resellers" ? (
-              <div className={styles.metrics}>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Users size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Total Resellers</span>
-                    <strong className={styles.metricValue}>
-                      {resellersBusy && !resellersLoaded ? (
-                        <SkeletonBlock className={styles.skeletonMetricValue} />
-                      ) : (
-                        metricValue(resellerMetrics.total)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <CircleCheck size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Active Resellers</span>
-                    <strong className={styles.metricValue}>
-                      {resellersBusy && !resellersLoaded ? (
-                        <SkeletonBlock className={styles.skeletonMetricValue} />
-                      ) : (
-                        metricValue(resellerMetrics.active)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Wallet size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Total Balance</span>
-                    <strong className={styles.metricValue}>
-                      {resellersBusy && !resellersLoaded ? (
-                        <SkeletonBlock className={styles.skeletonMetricValue} />
-                      ) : (
-                        formatMoney(resellerMetrics.totalBalance)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Ban size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Total Spent</span>
-                    <strong className={styles.metricValue}>
-                      {resellersBusy && !resellersLoaded ? (
-                        <SkeletonBlock className={styles.skeletonMetricValue} />
-                      ) : (
-                        formatMoney(resellerMetrics.totalSpent)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-              </div>
+              <ResellerMetrics
+                resellers={resellers}
+                transactions={canAct("transactions.read") ? transactions : []}
+                metrics={resellerMetrics}
+                loading={resellersBusy && !resellersLoaded}
+              />
               ) : null}
 
-              {adminView === "products" ? (
-              <div className={styles.metrics}>
-                <div className={styles.metricCard}>
-                  <span className={styles.metricIcon} aria-hidden="true">
-                    <Package size={22} />
-                  </span>
-                  <div className={styles.metricContent}>
-                    <span className={styles.metricLabel}>Store Products</span>
-                    <strong className={styles.metricValue}>
-                      {storeProductsBusy && !storeProductsLoaded ? (
-                        <SkeletonBlock className={styles.skeletonMetricValue} />
-                      ) : (
-                        metricValue(storeProducts.length)
-                      )}
-                    </strong>
-                  </div>
-                </div>
-              </div>
+              {adminView === "deposit-plans" ? (
+              <DepositPlanMetrics plans={depositVariants} loading={depositVariantsBusy && !depositVariants.length} />
               ) : null}
 
               <div className={`${styles.message} ${dashboardMessage.type ? styles[`message${dashboardMessage.type}`] : ""}`}>
@@ -9105,7 +8228,7 @@ export default function AdminPage() {
                 ) : null}
 
                 {adminView === "applications" && !featuresApp ? (
-                <section className={styles.tableModule} id="admin-loader-upload" style={{ marginBottom: 16 }}>
+                <section className={styles.tableModule} id="admin-loader-upload">
                   <div className={styles.tableHeader}>
                     <h2 className={styles.noSpaceBottom}>Loader Binary Upload</h2>
                     {loaderCurrent ? (
@@ -9127,7 +8250,7 @@ export default function AdminPage() {
                         <span className={styles.loaderUpLabel}>Status</span>
                         <span className={styles.loaderUpValue}>
                           {loaderHistoryLoading && !loaderCurrent ? (
-                            "Loading…"
+                            <SkeletonBlock style={{ width: 58, height: 14 }} />
                           ) : loaderCurrent ? (
                             <span className={styles.loaderUpLive}>
                               <span className={styles.loaderUpLiveDot} /> Live
@@ -9326,9 +8449,10 @@ export default function AdminPage() {
                   <div className={styles.tableHeader}>
                     <h2 className={styles.noSpaceBottom}>Application List</h2>
                     <button
-                      className={styles.primaryButton}
+                      className={`${styles.primaryButton}${deniedPrimary("apps.edit")}`}
                       type="button"
                       onClick={() => {
+                        if (!mayDo("apps.edit", "create applications")) return;
                         setCreateAppMessage({ text: "", type: "" });
                         resetCreateImageState();
                         setCreateModalOpen(true);
@@ -9347,26 +8471,30 @@ export default function AdminPage() {
                         <div>Licenses</div>
                         <div>Version</div>
                         <div>Status</div>
-                        <div>Webhook</div>
                         <div>Action</div>
                       </div>
 
                       {applications.length ? (
                         applications.map((app) => {
                           const licenseCount = licenseCountByApp.get(app.id) || licenseCountByApp.get(app.app_id) || 0;
+                          return (
+                            <Still
+                              key={app.id}
+                              watch={[app, licenseCount, selectedAppId === app.id, isAppFrozenInPanel(app), session, config.url]}
+                            >
+                              {() => {
                           const tone = getApplicationStatusTone(app.status);
 
                           return (
                             <div
-                              key={app.id}
                               className={`${styles.tableRow} ${selectedAppId === app.id ? styles.tableRowActive : ""}`}
                               role="button"
                               tabIndex={0}
-                              onClick={() => selectApplication(app.id)}
+                              onClick={() => rowActions.current.selectApplication(app.id)}
                               onKeyDown={(event) => {
                                 if (event.key === "Enter" || event.key === " ") {
                                   event.preventDefault();
-                                  selectApplication(app.id);
+                                  rowActions.current.selectApplication(app.id);
                                 }
                               }}
                             >
@@ -9393,29 +8521,28 @@ export default function AdminPage() {
                                     : ""}
                                 </span>
                               </div>
-                              <div className={styles.tableEllipsis}>{app.webhook || "-"}</div>
                               <div className={styles.tableActionsCell}>
                                 <div className={styles.adminInlineActions}>
                                   <button
                                     type="button"
-                                    className={styles.rowActionButton}
+                                    className={`${styles.rowActionButton}${deniedRow("apps.edit")}`}
                                     title="Edit Application"
                                     aria-label="Edit Application"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      openEditApplication(app);
+                                      rowActions.current.openEditApplication(app);
                                     }}
                                   >
                                     <Pencil size={15} />
                                   </button>
                                   <button
                                     type="button"
-                                    className={styles.rowActionButton}
+                                    className={`${styles.rowActionButton}${deniedRow("apps.package")}`}
                                     title="Upload Download Package"
                                     aria-label="Upload Download Package"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      openPackageManager(app);
+                                      rowActions.current.openPackageManager(app);
                                     }}
                                   >
                                     <Download size={15} />
@@ -9427,7 +8554,7 @@ export default function AdminPage() {
                                     aria-label="View Licenses"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      selectApplication(app.id);
+                                      rowActions.current.selectApplication(app.id);
                                     }}
                                   >
                                     <KeyRound size={15} />
@@ -9439,19 +8566,19 @@ export default function AdminPage() {
                                     aria-label="View Features"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      openAppFeatures(app);
+                                      rowActions.current.openAppFeatures(app);
                                     }}
                                   >
                                     <FileText size={15} />
                                   </button>
                                   <button
                                     type="button"
-                                    className={styles.rowActionButton}
+                                    className={`${styles.rowActionButton}${deniedRow("apps.delete")}`}
                                     title="Delete Application"
                                     aria-label="Delete Application"
                                     onClick={(event) => {
                                       event.stopPropagation();
-                                      handleDeleteApplication(app);
+                                      rowActions.current.handleDeleteApplication(app);
                                     }}
                                   >
                                     <Trash2 size={15} />
@@ -9460,17 +8587,31 @@ export default function AdminPage() {
                               </div>
                             </div>
                           );
+                              }}
+                            </Still>
+                          );
                         })
                       ) : (
                         <div className={styles.emptyState}>No applications loaded.</div>
                       )}
                     </div>
                   </div>
-
-                  <div className={styles.tableBottomCaption}>
-                    <div>Applications are loaded from Database.</div>
-                  </div>
                 </section>
+                ) : null}
+
+                {adminView === "applications" && !featuresApp ? (
+                  <Still watch={[allLicenses, applications, transactions, session, config.url]}>
+                    {() => (
+                      <ApplicationActivity
+                        licenses={allLicenses}
+                        applications={applications}
+                        transactions={transactions}
+                        showTransactions={canAct("transactions.read")}
+                        getAppImage={(app) => getApplicationImageSrc(app, config.url)}
+                        onSeeTransactions={() => rowActions.current.requestView("transactions")}
+                      />
+                    )}
+                  </Still>
                 ) : null}
 
                 {adminView === "licenses" ? (
@@ -9585,14 +8726,15 @@ export default function AdminPage() {
 
                         {selectedLicenses.length ? (
                           visibleSelectedLicenses.length ? (
-                            visibleSelectedLicenses.map((license) => {
-                              void expiresTick;
+                            licensePages.shown.map((license) => (
+                              <Still key={license.id} watch={[license, copiedLicenseId === String(license.id), session, applications]}>
+                                {() => {
                               const tone = getStatusTone(license.status);
                               const displayUser = getLicenseDiscordDisplayName(license) || "-";
                               const avatarUrl = getDiscordAvatarUrl(license);
 
                               return (
-                                <div className={styles.licenseTableRow} key={license.id}>
+                                <div className={styles.licenseTableRow}>
                                   <div className={styles.licenseDiscordUser}>
                                     {avatarUrl ? (
                                       <img className={styles.licenseAvatar} src={avatarUrl} alt={displayUser} />
@@ -9611,7 +8753,7 @@ export default function AdminPage() {
                                     <button
                                       type="button"
                                       className={styles.licenseKeyCopyButton}
-                                      onClick={() => void handleCopyLicenseKey(license)}
+                                      onClick={() => void rowActions.current.handleCopyLicenseKey(license)}
                                       title={
                                         copiedLicenseId === String(license.id)
                                           ? "Copied"
@@ -9647,7 +8789,7 @@ export default function AdminPage() {
                                       {formatLicenseStatus(license.status)}
                                     </span>
                                   </div>
-                                  <div className={styles.licenseExpiresCell}>{formatAdminLicenseExpiresLabel(license)}</div>
+                                  <div className={styles.licenseExpiresCell}><LiveText read={() => formatAdminLicenseExpiresLabel(license)} /></div>
                                   <div className={styles.tableActionsCell}>
                                     <div className={styles.adminInlineActions}>
                                       <button
@@ -9657,7 +8799,7 @@ export default function AdminPage() {
                                         }`}
                                         title="HWID Reset"
                                         aria-label="HWID Reset"
-                                        onClick={() => handleResetHwid(license)}
+                                        onClick={() => rowActions.current.handleResetHwid(license)}
                                       >
                                         <RefreshCw size={15} />
                                       </button>
@@ -9668,7 +8810,7 @@ export default function AdminPage() {
                                         }`}
                                         title="Extend Time"
                                         aria-label="Extend Time"
-                                        onClick={() => openExtendLicense(license)}
+                                        onClick={() => rowActions.current.openExtendLicense(license)}
                                       >
                                         <Clock3 size={15} />
                                       </button>
@@ -9677,7 +8819,7 @@ export default function AdminPage() {
                                         className={styles.rowActionButton}
                                         title="License Information"
                                         aria-label="License Information"
-                                        onClick={() => openLicenseInfo(license)}
+                                        onClick={() => rowActions.current.openLicenseInfo(license)}
                                       >
                                         <Info size={15} />
                                       </button>
@@ -9688,7 +8830,7 @@ export default function AdminPage() {
                                         }`}
                                         title="Ban"
                                         aria-label="Ban"
-                                        onClick={() => handleToggleBan(license)}
+                                        onClick={() => rowActions.current.handleToggleBan(license)}
                                       >
                                         <Ban size={15} />
                                       </button>
@@ -9699,7 +8841,7 @@ export default function AdminPage() {
                                         }`}
                                         title="Delete"
                                         aria-label="Delete"
-                                        onClick={() => handleDeleteLicense(license)}
+                                        onClick={() => rowActions.current.handleDeleteLicense(license)}
                                       >
                                         <Trash2 size={15} />
                                       </button>
@@ -9707,7 +8849,9 @@ export default function AdminPage() {
                                   </div>
                                 </div>
                               );
-                            })
+                                }}
+                              </Still>
+                            ))
                           ) : (
                             <div className={styles.emptyState}>No licenses match your search.</div>
                           )
@@ -9719,23 +8863,21 @@ export default function AdminPage() {
                           </div>
                         )}
                       </div>
+                      <Pager {...licensePages.pager} name="licenses" />
                     </div>
 
-                    <div className={styles.tableBottomCaption}>
-                      <div>
-                        {selectedApp
-                          ? licenseSearchQuery.trim()
-                            ? `Showing ${visibleSelectedLicenses.length} of ${selectedLicenses.length} license(s).`
-                            : `Loaded ${selectedLicenses.length} license(s).`
-                          : "Click License on an application to view keys."}
+                    {selectedApp ? null : (
+                      <div className={styles.tableBottomCaption}>
+                        <div>Click License on an application to view keys.</div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </section>
                 ) : null}
 
                 {adminView === "transactions" ? (
                 <div className={styles.transactionsView} id="admin-transactions">
+                  <TransactionMetrics transactions={transactions} />
                   <div className={styles.transactionsAnnounce} role="status">
                     <p>
                       Transaction history may take a few seconds to refresh after balance changes or purchases.
@@ -9779,9 +8921,11 @@ export default function AdminPage() {
                           <div>Balance</div>
                         </div>
                         {transactionsBusy && !transactions.length ? (
-                          <div className={styles.emptyState}>Loading transactions…</div>
+                          <SkeletonRows of="transactions" />
                         ) : transactions.length ? (
-                          transactions.map((entry) => {
+                          transactionPages.shown.map((entry) => (
+                            <Still key={entry.id} watch={[entry]}>
+                              {() => {
                             const amount = Number(entry.amount) || 0;
                             const amountClass =
                               amount > 0
@@ -9793,7 +8937,6 @@ export default function AdminPage() {
                             return (
                               <div
                                 className={`${styles.licenseTableRow} ${styles.transactionsColumnsAdmin}`}
-                                key={entry.id}
                               >
                                 <div>{formatDisplayDateTime(entry.created_at)}</div>
                                 <div className={styles.transactionDescription}>
@@ -9823,11 +8966,14 @@ export default function AdminPage() {
                                 </div>
                               </div>
                             );
-                          })
+                              }}
+                            </Still>
+                          ))
                         ) : (
                           <div className={styles.emptyState}>No transactions yet.</div>
                         )}
                       </div>
+                      <Pager {...transactionPages.pager} name="transactions" />
                     </div>
                   </section>
                 </div>
@@ -9979,7 +9125,7 @@ export default function AdminPage() {
                             </div>
 
                             {changelogBusy && !changelogEntries.length ? (
-                              <div className={styles.emptyState}>Loading changelogs…</div>
+                              <SkeletonRows of="changelogEntries" rows={4} />
                             ) : changelogEntries.length ? (
                               changelogEntries.map((entry) => (
                                 <div className={styles.changelogEntryRow} key={entry.id}>
@@ -10101,10 +9247,6 @@ export default function AdminPage() {
                           )}
                         </div>
                       </div>
-
-                      <div className={styles.tableBottomCaption}>
-                        <div>Applications are loaded from Database.</div>
-                      </div>
                     </>
                   )}
                 </section>
@@ -10112,197 +9254,26 @@ export default function AdminPage() {
 
                 {adminView === "notifications" ? (
                 <section className={styles.notificationsStack} id="admin-notifications">
-                      <DiscordNotificationWebhookPanel
-                        canEdit={canAct("notifications.edit_discord")}
-                        notifications={notifications}
-                        apiPath="/api/admin/notification-webhook"
-                        persistId="admin"
-                        initialWebhook={adminDiscordWebhook}
-                        initialBranding={adminDiscordWebhookBranding}
-                        initialUpdatedAt={adminDiscordWebhookUpdatedAt}
-                        getAccessToken={async () => getAdminAccessToken() || null}
-                        authHeaders={(token, extra = {}) => ({
-                          Authorization: `Bearer ${token}`,
-                          ...extra,
-                        })}
-                        onRevokedResponse={async () => false}
-                        idPrefix="admin"
-                        readOnlyHint="You do not have permission to edit Discord notifications."
-                        onSaved={(savedWebhook, savedBranding, savedAt) => {
-                          setAdminDiscordWebhook(savedWebhook || "");
-                          setAdminDiscordWebhookBranding(savedBranding || null);
-                          setAdminDiscordWebhookUpdatedAt(savedAt || "");
-                        }}
-                      />
-                      <article className={styles.notificationComposer}>
-                        <div className={styles.settingsCardHeader}>
-                          <h2>New notification</h2>
-                          <p>Publish a title, description, and up to 3 rectangular badges for resellers.</p>
-                        </div>
-                        <form className={styles.notificationComposerBody} onSubmit={handlePublishNotification}>
-                          <div className={styles.group}>
-                            <label htmlFor="admin-notification-title">Title</label>
-                            <input
-                              id="admin-notification-title"
-                              type="text"
-                              value={notificationForm.title}
-                              disabled={notificationPublishBusy}
-                              onChange={(event) =>
-                                setNotificationForm((current) => ({ ...current, title: event.target.value }))
-                              }
-                              placeholder="Maintenance tonight"
-                              required
-                            />
-                          </div>
-                          <div className={styles.group}>
-                            <label htmlFor="admin-notification-description">Description</label>
-                            <textarea
-                              id="admin-notification-description"
-                              value={notificationForm.description}
-                              disabled={notificationPublishBusy}
-                              onChange={(event) =>
-                                setNotificationForm((current) => ({ ...current, description: event.target.value }))
-                              }
-                              placeholder="Write the notification details…"
-                              rows={4}
-                              required
-                            />
-                          </div>
-
-                          <div className={styles.notificationBadgeEditor}>
-                            <div className={styles.notificationComposerActions}>
-                              <label>Badges (optional, max {NOTIFICATION_BADGE_MAX})</label>
-                              <button
-                                type="button"
-                                className={styles.secondaryButton}
-                                disabled={
-                                  notificationPublishBusy || notificationForm.badges.length >= NOTIFICATION_BADGE_MAX
-                                }
-                                onClick={() =>
-                                  setNotificationForm((current) => ({
-                                    ...current,
-                                    badges:
-                                      current.badges.length >= NOTIFICATION_BADGE_MAX
-                                        ? current.badges
-                                        : [...current.badges, emptyNotificationBadgeDraft()],
-                                  }))
-                                }
-                              >
-                                <Plus size={14} />
-                                Add badge
-                              </button>
-                            </div>
-
-                            {notificationForm.badges.map((badge, index) => (
-                              <div key={`badge-draft-${index}`} className={styles.notificationBadgeDraft}>
-                                <div className={styles.group}>
-                                  <label htmlFor={`admin-notification-badge-${index}`}>Badge word</label>
-                                  <input
-                                    id={`admin-notification-badge-${index}`}
-                                    type="text"
-                                    maxLength={24}
-                                    value={badge.label}
-                                    disabled={notificationPublishBusy}
-                                    onChange={(event) => {
-                                      const nextLabel = event.target.value;
-                                      setNotificationForm((current) => ({
-                                        ...current,
-                                        badges: current.badges.map((item, itemIndex) =>
-                                          itemIndex === index ? { ...item, label: nextLabel } : item
-                                        ),
-                                      }));
-                                    }}
-                                    placeholder="NEW / UPDATE / IMPORTANT"
-                                  />
-                                </div>
-                                <div className={styles.group}>
-                                  <label>Badge color</label>
-                                  <div className={styles.notificationBadgeSwatches} role="group" aria-label={`Badge ${index + 1} color`}>
-                                    {NOTIFICATION_BADGE_COLORS.map((color) => (
-                                      <button
-                                        key={`${index}-${color.id}`}
-                                        type="button"
-                                        className={`${styles.notificationBadgeSwatch}${
-                                          badge.color === color.value ? ` ${styles.notificationBadgeSwatchActive}` : ""
-                                        }`}
-                                        style={{ background: color.value }}
-                                        title={color.label}
-                                        aria-label={color.label}
-                                        aria-pressed={badge.color === color.value}
-                                        disabled={notificationPublishBusy || !String(badge.label || "").trim()}
-                                        onClick={() =>
-                                          setNotificationForm((current) => ({
-                                            ...current,
-                                            badges: current.badges.map((item, itemIndex) =>
-                                              itemIndex === index ? { ...item, color: color.value } : item
-                                            ),
-                                          }))
-                                        }
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-                                <div className={styles.notificationComposerActions}>
-                                  {String(badge.label || "").trim() ? (
-                                    <span className={styles.notificationBadge} style={{ background: badge.color }}>
-                                      {String(badge.label).trim()}
-                                    </span>
-                                  ) : (
-                                    <span className={styles.notificationCardMeta}>Empty badge</span>
-                                  )}
-                                  {notificationForm.badges.length > 1 ? (
-                                    <button
-                                      type="button"
-                                      className={styles.secondaryButton}
-                                      disabled={notificationPublishBusy}
-                                      onClick={() =>
-                                        setNotificationForm((current) => ({
-                                          ...current,
-                                          badges: current.badges.filter((_, itemIndex) => itemIndex !== index),
-                                        }))
-                                      }
-                                    >
-                                      <Trash2 size={14} />
-                                      Remove
-                                    </button>
-                                  ) : null}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div className={styles.notificationComposerActions}>
-                            <div className={styles.notificationBadgeRow}>
-                              {notificationForm.badges.some((badge) => String(badge.label || "").trim()) ? (
-                                notificationForm.badges
-                                  .filter((badge) => String(badge.label || "").trim())
-                                  .map((badge, index) => (
-                                    <span
-                                      key={`preview-${index}`}
-                                      className={styles.notificationBadge}
-                                      style={{ background: badge.color }}
-                                    >
-                                      {String(badge.label).trim()}
-                                    </span>
-                                  ))
-                              ) : (
-                                <span className={styles.notificationCardMeta}>No badge preview</span>
-                              )}
-                            </div>
-                            <button
-                              className={styles.primaryButton}
-                              type="submit"
-                              disabled={
-                                notificationPublishBusy ||
-                                !notificationForm.title.trim() ||
-                                !notificationForm.description.trim()
-                              }
-                            >
-                              {notificationPublishBusy ? "Publishing…" : "Publish notification"}
-                            </button>
-                          </div>
-                        </form>
-                      </article>
+                      {canAct("notifications.edit") ? (
+                        <NotificationComposer
+                          form={notificationForm}
+                          onChange={setNotificationForm}
+                          onSubmit={handlePublishNotification}
+                          busy={notificationPublishBusy}
+                          author={adminDisplayName}
+                          avatarUrl={session.discordAvatarUrl}
+                          previous={notifications[0]}
+                        />
+                      ) : (
+                        <PermissionLock isSmall title="You cannot publish notifications" permission="Publish and delete">
+                          <NotificationComposer
+                            form={{ title: "", description: "", badges: [] }}
+                            onChange={() => {}}
+                            onSubmit={() => {}}
+                            author={adminDisplayName}
+                          />
+                        </PermissionLock>
+                      )}
 
                       {notificationsMessage.text ? (
                         <div
@@ -10315,79 +9286,25 @@ export default function AdminPage() {
                       ) : null}
 
                       {notificationsBusy && !notifications.length ? (
-                        <div className={styles.emptyState}>Loading notifications…</div>
+                        <SkeletonNotes />
                       ) : notifications.length ? (
-                        notifications.map((entry) => {
-                          const badges = Array.isArray(entry.badges)
-                            ? entry.badges
-                            : entry.badge_label
-                              ? [{ label: entry.badge_label, color: entry.badge_color }]
-                              : [];
-                          return (
-                          <article key={entry.id} className={styles.notificationCard}>
-                            <div className={styles.notificationCardBody}>
-                              <div className={styles.notificationCardTop}>
-                                <div className={styles.notificationCardHeading}>
-                                  <h3 className={styles.notificationCardTitle}>{entry.title}</h3>
-                                  {badges.length ? (
-                                    <div className={styles.notificationBadgeRow}>
-                                      {badges.map((badge, index) => (
-                                        <span
-                                          key={`${entry.id}-badge-${index}`}
-                                          className={styles.notificationBadge}
-                                          style={{ background: badge.color || NOTIFICATION_BADGE_COLORS[0].value }}
-                                        >
-                                          {badge.label}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  ) : null}
-                                </div>
-                                <button
-                                  type="button"
-                                  className={styles.secondaryButton}
-                                  disabled={notificationPublishBusy}
-                                  onClick={() => void handleDeleteNotification(entry)}
-                                >
-                                  <Trash2 size={14} />
-                                  Delete
-                                </button>
-                              </div>
-                              <p className={styles.notificationCardDesc}>{entry.description}</p>
-                              <div className={styles.notificationCardMeta}>
-                                {entry.created_by ? (
-                                  <>
-                                    <span className={styles.notificationAuthorChip}>
-                                      {entry.created_by_avatar_url ? (
-                                        <img
-                                          className={styles.notificationAuthorAvatar}
-                                          src={entry.created_by_avatar_url}
-                                          alt=""
-                                          referrerPolicy="no-referrer"
-                                        />
-                                      ) : (
-                                        <span
-                                          className={`${styles.notificationAuthorAvatar} ${styles.notificationAuthorAvatarFallback}`}
-                                          aria-hidden="true"
-                                        >
-                                          <DiscordIcon size={11} />
-                                        </span>
-                                      )}
-                                      <span className={styles.notificationAuthorName}>
-                                        {entry.created_by}
-                                      </span>
-                                    </span>
-                                    <span className={styles.notificationCardMetaSep} aria-hidden="true">
-                                      ·
-                                    </span>
-                                  </>
-                                ) : null}
-                                <span>{formatDisplayDateTime(entry.created_at)}</span>
-                              </div>
-                            </div>
-                          </article>
-                          );
-                        })
+                        <NotificationFeed
+                          title="Published"
+                          entries={notifications}
+                          freshId={publishedNotificationId}
+                          action={(entry) => (
+                            <button
+                              type="button"
+                              className={`${styles.rowActionButton}${deniedRow("notifications.edit")}`}
+                              title="Delete notification"
+                              aria-label={`Delete notification ${entry.title}`}
+                              disabled={notificationPublishBusy}
+                              onClick={() => void handleDeleteNotification(entry)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        />
                       ) : (
                         <div className={styles.emptyState}>No notifications yet.</div>
                       )}
@@ -10458,10 +9375,9 @@ export default function AdminPage() {
                           </div>
 
                           {resellerLicensesBusy && !resellerLicenses.length ? (
-                            <div className={styles.emptyState}>Loading reseller licenses…</div>
+                            <SkeletonRows of="licenses" />
                           ) : visibleResellerLicenses.length ? (
                             visibleResellerLicenses.map((license) => {
-                              void expiresTick;
                               const tone = getStatusTone(license.status);
                               const displayUser = getLicenseDiscordDisplayName(license) || "-";
                               const avatarUrl = getDiscordAvatarUrl(license);
@@ -10521,7 +9437,7 @@ export default function AdminPage() {
                                       {formatLicenseStatus(license.status)}
                                     </span>
                                   </div>
-                                  <div className={styles.licenseExpiresCell}>{formatAdminLicenseExpiresLabel(license)}</div>
+                                  <div className={styles.licenseExpiresCell}><LiveText read={() => formatAdminLicenseExpiresLabel(license)} /></div>
                                   <div className={styles.tableActionsCell}>
                                     <div className={styles.adminInlineActions}>
                                       <button
@@ -10635,7 +9551,7 @@ export default function AdminPage() {
                           </div>
 
                           {resellersBusy && !resellers.length ? (
-                            <div className={styles.emptyState}>Loading resellers…</div>
+                            <SkeletonRows of="resellers" />
                           ) : resellers.filter((entry) => entry.status === "active").length ? (
                             resellers
                               .filter((entry) => entry.status === "active")
@@ -10721,121 +9637,30 @@ export default function AdminPage() {
                           )}
                         </div>
                       </div>
-
-                      <div className={styles.tableBottomCaption}>
-                        <div>Resellers sign in at /resell-panel with their Discord account.</div>
-                      </div>
                     </>
                   )}
                 </section>
                 ) : null}
 
-                {adminView === "products" ? (
-                <section className={styles.tableModule} id="admin-reseller-products">
-                  <div className={styles.tableHeader}>
-                    <h2 className={styles.noSpaceBottom}>Store Products</h2>
-                    <button
-                      className={styles.primaryButton}
-                      type="button"
-                      onClick={openAddStoreProductDrawer}
-                      disabled={storeProductsBusy}
-                    >
-                      <Plus size={16} />
-                      Add Product
-                    </button>
-                  </div>
-
-                  <div className={styles.tableContent}>
-                    <div className={styles.tableList}>
-                      <div className={styles.storeProductTableHeaders}>
-                        <div>Name</div>
-                        <div>Price</div>
-                        <div>Product ID</div>
-                        <div>Variant ID</div>
-                        <div>Action</div>
-                      </div>
-
-                      {storeProductsBusy && !storeProducts.length ? (
-                        <div className={styles.emptyState}>Loading products…</div>
-                      ) : storeProducts.length ? (
-                        storeProducts.map((product) => (
-                          <div className={styles.storeProductTableRow} key={product.id}>
-                            <div>
-                              <strong className={styles.storeProductName}>{product.name}</strong>
-                              {product.description ? (
-                                <p className={styles.storeProductDesc}>{product.description}</p>
-                              ) : null}
-                            </div>
-                            <div>{product.priceLabel || formatMoney(product.price)}</div>
-                            <div>{product.productId}</div>
-                            <div>{product.variantId}</div>
-                            <div className={styles.tableActionsCell}>
-                              <div className={styles.adminInlineActions}>
-                                <button
-                                  type="button"
-                                  className={styles.rowActionButton}
-                                  title="Bundle coupons / keys"
-                                  aria-label="Bundle coupons"
-                                  disabled={storeProductsBusy || storeProductBusy || couponsBusy}
-                                  onClick={() => void openCouponsDrawer(product)}
-                                >
-                                  <KeyRound size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={styles.rowActionButton}
-                                  title="Edit product"
-                                  aria-label="Edit product"
-                                  disabled={storeProductsBusy || storeProductBusy}
-                                  onClick={() => openEditStoreProductDrawer(product)}
-                                >
-                                  <Pencil size={15} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className={styles.rowActionButton}
-                                  title="Remove product"
-                                  aria-label="Remove product"
-                                  disabled={storeProductsBusy || storeProductBusy}
-                                  onClick={() => void handleDeleteStoreProduct(product)}
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className={styles.emptyState}>No store products yet.</div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className={styles.tableBottomCaption}>
-                    <div>These products appear in the reseller panel Store and use SellAuth product / variant IDs.</div>
-                  </div>
-                </section>
-                ) : null}
-
-                {adminView === "products" ? (
+                {adminView === "deposit-plans" ? (
                 <section className={styles.tableModule} id="admin-deposit-variants">
                   <div className={styles.tableHeader}>
-                    <h2 className={styles.noSpaceBottom}>Balance deposit variants</h2>
+                    <h2 className={styles.noSpaceBottom}>Deposit Plans</h2>
                     <button
-                      className={styles.primaryButton}
+                      className={`${styles.primaryButton}${deniedPrimary("products.edit")}`}
                       type="button"
                       onClick={() => openEditDepositVariantDrawer(null)}
                       disabled={depositVariantsBusy}
                     >
                       <Plus size={16} />
-                      Add variant
+                      Add plan
                     </button>
                   </div>
 
                   <div className={styles.tableContent}>
                     <div className={styles.tableList}>
                       <div className={styles.storeProductTableHeaders}>
-                        <div>Package</div>
+                        <div>Plan</div>
                         <div>Pay / Credit</div>
                         <div>Product ID</div>
                         <div>Variant ID</div>
@@ -10843,7 +9668,7 @@ export default function AdminPage() {
                       </div>
 
                       {depositVariantsBusy && !depositVariants.length ? (
-                        <div className={styles.emptyState}>Loading deposit variants…</div>
+                        <SkeletonRows of="deposits" rows={3} />
                       ) : depositVariants.length ? (
                         depositVariants.map((variant) => (
                           <div className={styles.storeProductTableRow} key={variant.id}>
@@ -10871,7 +9696,7 @@ export default function AdminPage() {
                                   title="Bundle coupons / keys"
                                   aria-label="Bundle coupons"
                                   disabled={depositVariantsBusy || depositVariantBusy || couponsBusy}
-                                  onClick={() => void openCouponsDrawer(variant, "deposit")}
+                                  onClick={() => void openCouponsDrawer(variant)}
                                 >
                                   <KeyRound size={15} />
                                 </button>
@@ -10900,15 +9725,8 @@ export default function AdminPage() {
                           </div>
                         ))
                       ) : (
-                        <div className={styles.emptyState}>No deposit variants yet.</div>
+                        <div className={styles.emptyState}>No deposit plans yet.</div>
                       )}
-                    </div>
-                  </div>
-
-                  <div className={styles.tableBottomCaption}>
-                    <div>
-                      Deposit coupons credit reseller balance (including bonus). Set SellAuth Product / Variant IDs for
-                      crypto checkout in the Deposit tab.
                     </div>
                   </div>
                 </section>
@@ -10932,17 +9750,19 @@ export default function AdminPage() {
                     <div className={styles.tableContent}>
                       <form className={styles.formPad} onSubmit={handleAddReseller}>
                         <div className={styles.group}>
-                          <label htmlFor="reseller-email">Discord account email</label>
+                          <label htmlFor="reseller-discord-id">Discord User ID</label>
                           <input
-                            id="reseller-email"
-                            type="email"
-                            placeholder="user@email.com"
-                            value={addResellerEmail}
-                            onChange={(event) => setAddResellerEmail(event.target.value)}
+                            id="reseller-discord-id"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="123456789012345678"
+                            value={addResellerDiscordId}
+                            onChange={(event) => setAddResellerDiscordId(event.target.value.replace(/\D/g, "").slice(0, 20))}
                             disabled={addResellerBusy}
                           />
                           <p className={styles.appImageHint}>
-                            Use the email linked to their Discord account (same as Discord login on the site).
+                            In Discord turn on Developer Mode, right-click the user and choose Copy User ID.
                           </p>
                         </div>
 
@@ -11029,14 +9849,6 @@ export default function AdminPage() {
                           {addResellerMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={() => setAddResellerOpen(false)}
-                            disabled={addResellerBusy}
-                          >
-                            Cancel
-                          </button>
                           <button className={styles.primaryButton} type="submit" disabled={addResellerBusy}>
                             {addResellerBusy ? "Adding…" : "Add Reseller"}
                           </button>
@@ -11167,170 +9979,8 @@ export default function AdminPage() {
                           {editResellerMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={() => setEditResellerOpen(false)}
-                            disabled={editResellerBusy}
-                          >
-                            Close
-                          </button>
                           <button className={styles.primaryButton} type="submit" disabled={editResellerBusy}>
                             {editResellerBusy ? "Saving…" : "Save Permissions"}
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-
-              {storeProductFormOpen ? (
-                <div
-                  className={`${styles.sideDrawer} ${styles.sideDrawerOpen}`}
-                  onClick={() => {
-                    if (!storeProductBusy) setStoreProductFormOpen(false);
-                  }}
-                >
-                  <div
-                    className={`${styles.sideDrawerPanel} ${styles.sideDrawerPanelWide}`}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <div className={styles.tableHeader}>
-                      <h2 className={styles.noSpaceBottom}>
-                        {storeProductEditing ? "Edit Store Product" : "Add Store Product"}
-                      </h2>
-                      <button
-                        className={styles.closeButton}
-                        type="button"
-                        disabled={storeProductBusy}
-                        onClick={() => setStoreProductFormOpen(false)}
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-                    <div className={styles.tableContent}>
-                      <form className={styles.formPad} onSubmit={handleSaveStoreProduct}>
-                        <div className={styles.group}>
-                          <label htmlFor="store-product-name">Name</label>
-                          <input
-                            id="store-product-name"
-                            type="text"
-                            placeholder="Loader Rebrand"
-                            value={storeProductForm.name}
-                            onChange={(event) =>
-                              setStoreProductForm((current) => ({ ...current, name: event.target.value }))
-                            }
-                            disabled={storeProductBusy}
-                            required
-                          />
-                        </div>
-
-                        <div className={styles.group}>
-                          <label htmlFor="store-product-description">Description</label>
-                          <textarea
-                            id="store-product-description"
-                            rows={4}
-                            placeholder="Product description shown in the reseller store…"
-                            value={storeProductForm.description}
-                            onChange={(event) =>
-                              setStoreProductForm((current) => ({ ...current, description: event.target.value }))
-                            }
-                            disabled={storeProductBusy}
-                          />
-                        </div>
-
-                        <div className={styles.twoCols}>
-                          <div className={styles.group}>
-                            <label htmlFor="store-product-price">Price (USD)</label>
-                            <input
-                              id="store-product-price"
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              placeholder="149.99"
-                              value={storeProductForm.price}
-                              onChange={(event) =>
-                                setStoreProductForm((current) => ({ ...current, price: event.target.value }))
-                              }
-                              disabled={storeProductBusy}
-                              required
-                            />
-                          </div>
-                          <div className={styles.group}>
-                            <label htmlFor="store-product-variant-label">Variant label</label>
-                            <input
-                              id="store-product-variant-label"
-                              type="text"
-                              placeholder="One-Time"
-                              value={storeProductForm.variantLabel}
-                              onChange={(event) =>
-                                setStoreProductForm((current) => ({ ...current, variantLabel: event.target.value }))
-                              }
-                              disabled={storeProductBusy}
-                            />
-                          </div>
-                        </div>
-
-                        <div className={styles.twoCols}>
-                          <div className={styles.group}>
-                            <label htmlFor="store-product-id">Product ID</label>
-                            <input
-                              id="store-product-id"
-                              type="number"
-                              min="1"
-                              step="1"
-                              placeholder="804671"
-                              value={storeProductForm.productId}
-                              onChange={(event) =>
-                                setStoreProductForm((current) => ({ ...current, productId: event.target.value }))
-                              }
-                              disabled={storeProductBusy}
-                              required
-                            />
-                          </div>
-                          <div className={styles.group}>
-                            <label htmlFor="store-variant-id">Variant ID</label>
-                            <input
-                              id="store-variant-id"
-                              type="number"
-                              min="1"
-                              step="1"
-                              placeholder="1376598"
-                              value={storeProductForm.variantId}
-                              onChange={(event) =>
-                                setStoreProductForm((current) => ({ ...current, variantId: event.target.value }))
-                              }
-                              disabled={storeProductBusy}
-                              required
-                            />
-                          </div>
-                        </div>
-
-                        <p className={styles.appImageHint}>
-                          Product ID and Variant ID come from SellAuth Dashboard when editing a product.
-                        </p>
-
-                        <div
-                          className={`${styles.message} ${storeProductMessage.type ? styles[`message${storeProductMessage.type}`] : ""}`}
-                        >
-                          {storeProductMessage.text}
-                        </div>
-                        <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={() => setStoreProductFormOpen(false)}
-                            disabled={storeProductBusy}
-                          >
-                            Cancel
-                          </button>
-                          <button className={styles.primaryButton} type="submit" disabled={storeProductBusy}>
-                            {storeProductBusy
-                              ? "Saving…"
-                              : storeProductEditing
-                                ? "Save Product"
-                                : "Add Product"}
                           </button>
                         </div>
                       </form>
@@ -11352,7 +10002,7 @@ export default function AdminPage() {
                   >
                     <div className={styles.tableHeader}>
                       <h2 className={styles.noSpaceBottom}>
-                        {depositVariantEditing ? "Edit deposit variant" : "Add deposit variant"}
+                        {depositVariantEditing ? "Edit deposit plan" : "Add deposit plan"}
                       </h2>
                       <button
                         className={styles.closeButton}
@@ -11475,20 +10125,12 @@ export default function AdminPage() {
                           {depositVariantMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={() => setDepositVariantFormOpen(false)}
-                            disabled={depositVariantBusy}
-                          >
-                            Cancel
-                          </button>
                           <button className={styles.primaryButton} type="submit" disabled={depositVariantBusy}>
                             {depositVariantBusy
                               ? "Saving…"
                               : depositVariantEditing
-                                ? "Save variant"
-                                : "Add variant"}
+                                ? "Save plan"
+                                : "Add plan"}
                           </button>
                         </div>
                       </form>
@@ -11510,7 +10152,7 @@ export default function AdminPage() {
                   >
                     <div className={styles.tableHeader}>
                       <h2 className={styles.noSpaceBottom}>
-                        {couponsKind === "deposit" ? "Deposit Coupons" : "Bundle Coupons"} · {couponsProduct.name}
+                        Deposit Coupons · {couponsProduct.name}
                       </h2>
                       <button
                         className={styles.closeButton}
@@ -11534,7 +10176,7 @@ export default function AdminPage() {
                             id="bundle-coupons-bulk"
                             className={styles.couponBulkTextarea}
                             rows={14}
-                            placeholder={"COUPON-Bv9q\nCOUPON-x7Km\n..."}
+                            placeholder={"DEPOSIT-Bv9q\nDEPOSIT-x7Km\n..."}
                             value={couponsText}
                             onChange={(event) => setCouponsText(event.target.value)}
                             disabled={couponsBusy}
@@ -11551,13 +10193,13 @@ export default function AdminPage() {
                             <input
                               id="coupon-format"
                               type="text"
-                              placeholder="COUPON-****"
+                              placeholder="DEPOSIT-****"
                               value={couponFormat}
                               onChange={(event) => setCouponFormat(event.target.value)}
                               disabled={couponsBusy}
                             />
                             <p className={styles.appImageHint}>
-                              Each <code>*</code> becomes a random character (e.g. COUPON-**** → COUPON-Bv9q).
+                              Each <code>*</code> becomes a random character (e.g. DEPOSIT-**** → DEPOSIT-Bv9q).
                             </p>
                           </div>
                           <div className={styles.group}>
@@ -11593,14 +10235,6 @@ export default function AdminPage() {
                         </div>
 
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            disabled={couponsBusy}
-                            onClick={() => setCouponsDrawerOpen(false)}
-                          >
-                            Close
-                          </button>
                           <button className={styles.primaryButton} type="submit" disabled={couponsBusy}>
                             {couponsBusy ? "Saving…" : "Save Coupons"}
                           </button>
@@ -11675,16 +10309,6 @@ export default function AdminPage() {
                           </div>
                         </div>
                         <div className={styles.group}>
-                          <label htmlFor="app-webhook">Webhook</label>
-                          <input
-                            id="app-webhook"
-                            type="text"
-                            placeholder="Optional webhook URL"
-                            value={appForm.webhook}
-                            onChange={(event) => setAppForm((value) => ({ ...value, webhook: event.target.value }))}
-                          />
-                        </div>
-                        <div className={styles.group}>
                           <label>Main image</label>
                           <div className={styles.appImageEditor}>
                             <div className={styles.appImagePreview}>
@@ -11726,16 +10350,6 @@ export default function AdminPage() {
                           {createAppMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={() => {
-                              resetCreateImageState();
-                              setCreateModalOpen(false);
-                            }}
-                          >
-                            Cancel
-                          </button>
                           <button className={styles.primaryButton} type="submit" disabled={createImageBusy}>
                             Create Application
                           </button>
@@ -11795,15 +10409,6 @@ export default function AdminPage() {
                           </div>
                         </div>
                         <div className={styles.group}>
-                          <label htmlFor="edit-webhook">Webhook</label>
-                          <input
-                            id="edit-webhook"
-                            type="text"
-                            value={editForm.webhook}
-                            onChange={(event) => setEditForm((value) => ({ ...value, webhook: event.target.value }))}
-                          />
-                        </div>
-                        <div className={styles.group}>
                           <label>Main image</label>
                           <div className={styles.appImageEditor}>
                             <div className={styles.appImagePreview}>
@@ -11852,9 +10457,6 @@ export default function AdminPage() {
                           >
                             Edit Variants
                           </button>
-                          <button className={styles.secondaryButton} type="button" onClick={() => setEditModalOpen(false)}>
-                            Cancel
-                          </button>
                           <button className={styles.primaryButton} type="submit">
                             Save
                           </button>
@@ -11896,7 +10498,7 @@ export default function AdminPage() {
 
                         <div className={styles.variantList}>
                           {variantsBusy && !variantsList.length ? (
-                            <div className={styles.emptyState}>Loading variants…</div>
+                            [0, 1, 2].map((item) => <SkeletonBlock key={item} style={{ height: 62 }} />)
                           ) : variantsList.length ? (
                             variantsList.map((variant) => (
                               <div className={styles.variantListItem} key={variant.id}>
@@ -12015,16 +10617,7 @@ export default function AdminPage() {
                               >
                                 Cancel edit
                               </button>
-                            ) : (
-                              <button
-                                className={styles.secondaryButton}
-                                type="button"
-                                disabled={variantsBusy}
-                                onClick={() => setVariantsDrawerOpen(false)}
-                              >
-                                Close
-                              </button>
-                            )}
+                            ) : null}
                             <button className={styles.primaryButton} type="submit" disabled={variantsBusy}>
                               {variantsBusy
                                 ? "Saving…"
@@ -12051,24 +10644,14 @@ export default function AdminPage() {
                     </div>
                     <div className={styles.tableContent}>
                       <form className={styles.formPad} onSubmit={handleUploadPackage}>
-                        <div className={styles.twoCols}>
-                          <div className={styles.group}>
-                            <label htmlFor="package-version">Version</label>
-                            <input
-                              id="package-version"
-                              type="text"
-                              value={packageForm.version}
-                              onChange={(event) => setPackageForm((value) => ({ ...value, version: event.target.value }))}
-                            />
-                          </div>
-                          <div className={styles.group}>
-                            <label>Status</label>
-                            <AdminSelect
-                              options={APP_STATUS_OPTIONS}
-                              value={packageForm.status}
-                              onChange={(status) => setPackageForm((value) => ({ ...value, status }))}
-                            />
-                          </div>
+                        <div className={styles.group}>
+                          <label htmlFor="package-version">Version</label>
+                          <input
+                            id="package-version"
+                            type="text"
+                            value={packageForm.version}
+                            onChange={(event) => setPackageForm({ version: event.target.value })}
+                          />
                         </div>
                         <div
                           className={`${styles.uploadDropZone}${packageDragActive ? ` ${styles.uploadDropZoneActive}` : ""}${
@@ -12162,14 +10745,6 @@ export default function AdminPage() {
                           {packageMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            disabled={packageUploading || packageDeleting}
-                            onClick={() => setPackageModalOpen(false)}
-                          >
-                            Close
-                          </button>
                           <button
                             className={styles.primaryButton}
                             type="submit"
@@ -12276,12 +10851,32 @@ export default function AdminPage() {
                               { value: "remove", label: "Remove Time" },
                             ]}
                             value={extendForm.action || "add"}
-                            onChange={(action) => setExtendForm((value) => ({ ...value, action }))}
+                            onChange={(action) =>
+                              setExtendForm((value) => ({
+                                ...value,
+                                action,
+                                durationUnit: action === "remove" && value.durationUnit === "unlimited" ? "days" : value.durationUnit,
+                              }))
+                            }
                           />
                         </div>
-                        <div className={styles.twoCols}>
+                        <div className={styles.group}>
+                          <label>Length</label>
+                          <LengthChoice
+                            options={
+                              extendForm.action === "remove"
+                                ? EXTEND_LENGTHS.filter((length) => length.value !== "unlimited")
+                                : EXTEND_LENGTHS
+                            }
+                            value={extendForm.durationUnit}
+                            onChange={(durationUnit) => setExtendForm((value) => ({ ...value, durationUnit }))}
+                          />
+                        </div>
+                        {extendForm.durationUnit !== "unlimited" ? (
                           <div className={styles.group}>
-                            <label htmlFor="extend-value">Duration Value</label>
+                            <label htmlFor="extend-value">
+                              {extendForm.durationUnit === "minutes" ? "Minutes" : "Days"}
+                            </label>
                             <input
                               id="extend-value"
                               type="number"
@@ -12292,22 +10887,11 @@ export default function AdminPage() {
                               }
                             />
                           </div>
-                          <div className={styles.group}>
-                            <label>Duration Unit</label>
-                            <AdminSelect
-                              options={DURATION_UNIT_OPTIONS}
-                              value={extendForm.durationUnit}
-                              onChange={(durationUnit) => setExtendForm((value) => ({ ...value, durationUnit }))}
-                            />
-                          </div>
-                        </div>
+                        ) : null}
                         <div className={`${styles.message} ${extendMessage.type ? styles[`message${extendMessage.type}`] : ""}`}>
                           {extendMessage.text}
                         </div>
                         <div className={styles.formActions}>
-                          <button className={styles.secondaryButton} type="button" onClick={() => setExtendModalOpen(false)}>
-                            Cancel
-                          </button>
                           <button className={styles.primaryButton} type="submit">
                             Save
                           </button>
@@ -12351,9 +10935,9 @@ export default function AdminPage() {
                         />
                       </div>
                       <div className={styles.group}>
-                        <label>Duration Unit</label>
-                        <AdminSelect
-                          options={DURATION_UNIT_OPTIONS}
+                        <label>Length</label>
+                        <LengthChoice
+                          options={LICENSE_LENGTHS}
                           value={licenseForm.durationUnit}
                           onChange={(durationUnit) => setLicenseForm((value) => ({ ...value, durationUnit }))}
                         />
@@ -12361,7 +10945,7 @@ export default function AdminPage() {
                     </div>
                     {licenseForm.durationUnit !== "unlimited" ? (
                       <div className={styles.group}>
-                        <label htmlFor="license-duration">Duration Value</label>
+                        <label htmlFor="license-duration">Days</label>
                         <input
                           id="license-duration"
                           type="number"
@@ -12377,9 +10961,6 @@ export default function AdminPage() {
                       {generateMessage.text}
                     </div>
                     <div className={styles.formActions}>
-                      <button className={styles.secondaryButton} type="button" onClick={() => setLicenseDrawerOpen(false)}>
-                        Cancel
-                      </button>
                       <button className={styles.primaryButton} type="submit">
                         <KeyRound size={16} />
                         Generate

@@ -11,8 +11,6 @@ import {
   KeyRound,
   Layers3,
   Monitor,
-  Palette,
-  PanelsTopLeft,
   Settings,
   Sparkles,
   Store,
@@ -30,6 +28,7 @@ import { useEffect, useRef, useState } from "react";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
 import { DEPOSIT_DISCOUNT_LEGEND, discountUnlockedByDepositPayAmount } from "../../lib/deposit-discount-tiers";
 import { PageChrome } from "./Site";
+import { GateSkeleton } from "./Skeleton";
 import styles from "./ResellProgramPage.module.css";
 
 const STEPS = [
@@ -65,9 +64,9 @@ const STEPS = [
   },
   {
     n: "06",
-    icon: Palette,
-    title: "Brand & grow",
-    text: "Add team staff, rebrand the loader and menus, customize key format, or hook Discord bot auth from the reseller store.",
+    icon: Users,
+    title: "Grow your team",
+    text: "Add staff with their own permissions and set a license key format that matches your shop.",
   },
 ];
 
@@ -76,15 +75,12 @@ const DASHBOARD_TOOLS = [
   { icon: HelpCircle, title: "FAQ", text: "Built-in answers for deposits, keys, HWID, freeze status, and support." },
   { icon: Layers3, title: "Applications", text: "Only the products assigned to you. Pick an app, then jump into its licenses." },
   { icon: KeyRound, title: "Licenses", text: "Generate, inspect, ban, or delete keys. Deleted keys do not refund balance." },
-  { icon: ArrowLeftRight, title: "Transactions", text: "Live ledger for deposits, license buys, and store charges." },
+  { icon: ArrowLeftRight, title: "Transactions", text: "Live ledger for deposits, license buys, and other charges." },
   { icon: Bell, title: "Notifications", text: "Team announcements and panel updates from Phantom." },
   { icon: Wallet, title: "Deposit", text: "Packages, checkout, and the redeem field for coupon codes." },
-  { icon: Store, title: "Store", text: "White-label add-ons — loader rebrand, menus, bots, custom key format." },
-  { icon: Ticket, title: "Redeem", text: "Paste deposit or store coupon codes to credit balance or unlock extras." },
-  { icon: Monitor, title: "Loader", text: "Your branded web loader — logo, colors, Discord, and customer launch link." },
-  { icon: PanelsTopLeft, title: "Menu(s)", text: "Cheat menu rebrand slots so in-game UI matches your shop." },
+  { icon: Ticket, title: "Redeem", text: "Paste coupon codes to credit balance or unlock extras." },
   { icon: Users, title: "Team", text: "Invite staff by Discord user ID with scoped permissions. You stay responsible." },
-  { icon: Settings, title: "Settings", text: "Theme, sounds, compact mode, sessions, and Discord notification webhook." },
+  { icon: Settings, title: "Settings", text: "Theme, sounds, compact mode, license key format, and sessions." },
   { icon: BookOpen, title: "Guides", text: "Opens the public install / product guides your customers will use." },
 ];
 
@@ -113,14 +109,6 @@ const DEPOSIT_PACKS = [
   { name: "Pro", payAmount: 250, bonusPercent: 15, popular: false, creditAmount: 287.5 },
   { name: "VIP Guy", payAmount: 1000, bonusPercent: 10, popular: false, creditAmount: 1100 },
 ].map(formatDepositPack);
-
-const ADDONS = [
-  { name: "Loader Rebrand", price: "$149.99", text: "White-label web loader with only the products you resell." },
-  { name: "Cheat Menu Rebrand", price: "$249.99", text: "Custom in-game menu branding for a single product." },
-  { name: "Bundle Rebrand VIP", price: "$699.99", text: "Custom loader plus three menu rebrands in one pack." },
-  { name: "Custom License Format", price: "$29.99", text: "Prefixes, segments, and separators that match your shop." },
-  { name: "Discord Bot Auth", price: "$74.99", text: "Generate keys from Discord and let staff deliver from tickets." },
-];
 
 function DottedBackdrop({ wide = false }) {
   return <div className={`${styles.dotField}${wide ? ` ${styles.dotFieldWide}` : ""}`} aria-hidden="true" />;
@@ -169,8 +157,7 @@ function SandboxEmbedWindow() {
       >
         {!loaded ? (
           <div className={styles.embedLoading} aria-hidden="true">
-            <span className={styles.embedSpinner} />
-            <span>Loading sandbox…</span>
+            <GateSkeleton />
           </div>
         ) : null}
         <iframe
@@ -225,7 +212,7 @@ export function ResellProgramPage() {
                 <span> on our stack.</span>
               </h1>
               <p>
-                Instant keys, live deposits, branded loaders, and a real dashboard. Start free — appeal on Discord,
+                Instant keys, live deposits, and a real dashboard. Start free — appeal on Discord,
                 then try every tab in the sandbox below.
               </p>
               <div className={`${styles.heroActions} ${styles.heroActionsWide}`}>
@@ -422,31 +409,6 @@ export function ResellProgramPage() {
                   </article>
                 );
               })}
-            </div>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <DottedBackdrop />
-          <div className="container">
-            <div className={styles.sectionHead} data-reveal>
-              <span className={styles.kicker}>
-                <Store size={13} />
-                Add-ons
-              </span>
-              <h2>Optional tools in the reseller store</h2>
-              <p>Pay from balance or checkout. After purchase, follow the product steps or redeem any included code.</p>
-            </div>
-            <div className={styles.addonGrid}>
-              {ADDONS.map((item) => (
-                <article key={item.name} className={styles.addonCard} data-reveal>
-                  <div className={styles.addonTop}>
-                    <h3>{item.name}</h3>
-                    <strong>{item.price}</strong>
-                  </div>
-                  <p>{item.text}</p>
-                </article>
-              ))}
             </div>
           </div>
         </section>

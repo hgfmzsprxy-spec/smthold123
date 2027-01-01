@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Copy, Eye, EyeOff, KeyRound, Package, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
 import { showHolidayCalendar, showPackDrop } from "../../lib/pack-events";
 import { readMuted, saveMuted } from "../../lib/pack-sounds";
@@ -14,6 +14,7 @@ import { getPurchaseStatus } from "../../lib/purchase-status";
 import { requestJson } from "../../lib/request-json";
 import { useAuthUser, useIsClient, useSignOut } from "../../lib/use-auth-user";
 import { readProfile } from "../../lib/user-profile";
+import { NavGlide, useViewMotion } from "./motion";
 import styles from "./AccountPage.module.css";
 import { formatTimeLeft } from "./PackDrop";
 import PurchaseDetails, { formatGateway, formatItem, formatMoney, ItemName } from "./PurchaseDetails";
@@ -170,7 +171,7 @@ function useAccountData(userId) {
 
 /** A grey shape in the place of something that is still loading. */
 function Bone({ width, className = "" }) {
-  return <span className={`${styles.bone} ${className}`} style={width ? { width } : undefined} aria-hidden="true" />;
+  return <span className={`skeleton-block ${styles.bone} ${className}`} style={width ? { width } : undefined} aria-hidden="true" />;
 }
 
 function Sidebar({ profile, keyCount }) {
@@ -221,21 +222,36 @@ function Sidebar({ profile, keyCount }) {
         <button type="button" className={`${styles.item} ${styles.signOut}`} onClick={signOut}>
           Sign out
         </button>
+        <NavGlide
+          items={`.${styles.item}`}
+          active={`.${styles.item}[aria-current]`}
+          current={pathname}
+          memory="account"
+          activeClass={styles.marker}
+          hoverClass={styles.hover}
+        />
       </nav>
     </aside>
   );
 }
 
+const PAGE_ORDER = MENU.flatMap((group) => group.items.map((item) => item.href));
+
 function SignedInShell({ user, children }) {
   const data = useAccountData(user.id);
   const profile = useMemo(() => readProfile(user), [user]);
   const value = { ...data, profile };
+  const pathname = usePathname();
+  const contentRef = useRef(null);
+  useViewMotion(contentRef, pathname, { order: PAGE_ORDER, ready: data.purchases !== undefined && data.keys !== undefined });
 
   return (
     <AccountContext.Provider value={value}>
       <div className={styles.layout}>
         <Sidebar profile={profile} keyCount={data.keys === null ? "–" : data.keys?.items.length} />
-        <div className={styles.content}>{children}</div>
+        <div className={styles.content} ref={contentRef}>
+          {children}
+        </div>
       </div>
     </AccountContext.Provider>
   );

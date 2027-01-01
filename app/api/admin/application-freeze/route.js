@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission } from "../../../../lib/panel-permissions";
+import { assertAppAccess, assertPermission } from "../../../../lib/panel-permissions";
 import { appendProductEvents } from "../../../../lib/application-changelogs";
 import {
   buildFreezeLicensePatch,
@@ -83,6 +83,8 @@ export async function POST(request) {
     if (!applicationId) {
       return NextResponse.json({ error: "applicationId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
     if (!["freeze", "unfreeze", "toggle"].includes(requestedAction)) {
       return NextResponse.json({ error: "action must be freeze, unfreeze, or toggle." }, { status: 400 });
     }

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
 import { useAuthUser, useIsClient } from "../../lib/use-auth-user";
 import HolidayCalendar from "./HolidayCalendar";
+import { NavGlide } from "./motion";
 import styles from "./TopBar.module.css";
 import UserMenu, { UserMenuPreview } from "./UserMenu";
 
@@ -29,7 +30,7 @@ export default function TopBar({ active, cartCount }) {
   useEffect(() => setIsMenuOpen(false), [pathname]);
 
   return (
-    <header className={styles.wrap}>
+    <header className={styles.wrap} data-topbar>
       <div className={`container ${styles.container}`}>
         <nav className={styles.bar} data-edge={pathname.startsWith("/product/") || undefined} aria-label="Main">
           <Link className={styles.logo} href="/" aria-label="phantom-cheats.com home">
@@ -48,6 +49,15 @@ export default function TopBar({ active, cartCount }) {
                 </Link>
               </li>
             ))}
+            <NavGlide
+              as="li"
+              items={`.${styles.links} a`}
+              active={`.${styles.links} a[aria-current]`}
+              current={active}
+              memory="topbar"
+              activeClass={styles.marker}
+              hoverClass={styles.hover}
+            />
           </ul>
 
           <ul className={styles.actions}>
@@ -55,7 +65,9 @@ export default function TopBar({ active, cartCount }) {
             <li>
               <Link className={styles.cart} href="/cart" aria-label={`Cart with ${cartCount} products`}>
                 <ShoppingCart size={18} strokeWidth={2} aria-hidden="true" />
-                <span>{cartCount}</span>
+                <span key={cartCount} className={styles.count}>
+                  {cartCount}
+                </span>
               </Link>
             </li>
             {!isClient ? (

@@ -1,4 +1,5 @@
 import { requireAdmin } from "../../../../lib/admin-auth";
+import { assertPermission } from "../../../../lib/panel-permissions";
 import { readResellersStore } from "../../../../lib/resellers";
 import {
   enrichTransactionsWithStaffProfiles,
@@ -12,6 +13,8 @@ export async function GET(request) {
   try {
     const auth = await requireAdmin(request);
     if (auth.error) return auth.error;
+    const denied = assertPermission(auth.permissions, "transactions.read");
+    if (denied) return denied;
 
     const { searchParams } = new URL(request.url);
     const limit = Number(searchParams.get("limit") || 500);

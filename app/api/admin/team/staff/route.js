@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 
 function requireTeamManage(auth) {
   if (auth.actor === "admin" && auth.isMainAdmin) return null;
-  // Full allowlist admins can manage; staff need view.team + implicit manage via actor admin
+  // Only admins from the allowlist change the staff; members of the staff can at most see it.
   if (auth.actor === "admin") return null;
-  return assertPermission(auth.permissions, "view.team");
+  return assertPermission(auth.permissions, "team.view");
 }
 
 export async function GET(request) {

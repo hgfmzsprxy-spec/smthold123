@@ -17,38 +17,30 @@ import {
   Globe,
   HelpCircle,
   House,
-  ImageIcon,
   Info,
   KeyRound,
   Layers3,
   Link2,
-  PanelsTopLeft,
   Loader,
   Lock,
   LogOut,
   Menu,
   Monitor,
   Moon,
-  Palette,
   Plus,
   RefreshCw,
   Save,
-  Sparkles,
-  Zap,
   ScrollText,
   Search,
   Settings,
   ShieldCheck,
   Smartphone,
   Snowflake,
-  Star,
-  Store,
   Sun,
   Ticket,
   ArrowLeftRight,
   Trash2,
   Unplug,
-  Upload,
   Users,
   Wallet,
   Bitcoin,
@@ -60,12 +52,10 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DISCORD_INVITE_URL } from "../../lib/discord";
-import { LOGIN_GUEST_FAQ_ITEMS } from "../../lib/login-faq";
 import { formatLicenseExpiresLabel, isBannedLicense } from "../../lib/license-freeze";
 import { DEPOSIT_DISCOUNT_LEGEND } from "../../lib/deposit-discount-tiers";
 import { formatApplicationProductStatus, formatDisplayDateTime, isApplicationFrozenRecord, LOADER_APP_IDS } from "../../lib/loader-redeem";
-import { LoaderPreview } from "./Site";
-import { NOTIFICATION_BADGE_COLORS } from "../../lib/panel-notification-badges";
+import NotificationFeed from "./NotificationFeed";
 import {
   openSellAuthEmbedCheckout,
 } from "../../lib/sellauth";
@@ -80,16 +70,35 @@ import { resolveOAuthReturnSession } from "../../lib/supabase-oauth";
 import { supabase } from "../../lib/supabase";
 import { useAuthUser, useIsClient } from "../../lib/use-auth-user";
 import { getProductGuideHref } from "../../lib/guide-links";
-import styles from "./AdminPage.module.css";
+import {
+  PanelHeading,
+  ApplicationActivity,
+  PanelUserMenu,
+  SidebarBrand,
+  SidebarToggle,
+  LicenseMetrics,
+  TransactionMetrics,
+  useSidebarCollapsed,
+  Pager,
+  PanelGlide,
+  usePages,
+} from "./PanelWidgets";
+import { LiveText, Still } from "./LiveParts";
+import { useViewMotion } from "./motion";
+import { PanelBootSkeleton, SkeletonBell, SkeletonNotes, SkeletonRows, SkeletonTable, useRememberedCounts } from "./PanelSkeleton";
+import { SkeletonBlock } from "./Skeleton";
+import styles from "./PanelTheme.module.css";
 import { ProductCheckoutModal } from "./ProductCheckoutModal";
-import { CloudflareTurnstileWidget } from "./CloudflareTurnstileWidget";
-import { DiscordNotificationWebhookPanel } from "./DiscordNotificationWebhookPanel";
+import { PanelSignIn, SignInDenied, SignInForm } from "./PanelSignIn";
 import { runAccessChecks } from "../../lib/site-access";
 import {
+  loadAfterWrites,
+  panelFetch,
   readBootstrapCache,
   resellBootstrapCacheKey,
   slimBootstrapForCache,
   writeBootstrapCache,
+  writeMark,
 } from "../../lib/panel-bootstrap-cache";
 import {
   getSandboxDepositVariants,
@@ -115,20 +124,16 @@ import {
 
 const LOGIN_CF_VERIFY_MS = 1800;
 
-function PanelLoadingSpinner({ className = "" }) {
-  return <div className={`${styles.panelLoadingSpinner}${className ? ` ${className}` : ""}`} aria-hidden="true" />;
-}
-
 function SessionsLoadingSkeleton() {
   return (
     <div className={styles.sessionLoadingList} aria-busy="true" aria-label="Loading sessions">
       <div className={styles.sessionLoadingItem}>
-        <span className={styles.sessionLoadingIcon} />
+        <SkeletonBlock className={styles.sessionLoadingIcon} />
         <div className={styles.sessionLoadingLines}>
-          <span className={`${styles.sessionLoadingLine} ${styles.sessionLoadingLineLong}`} />
-          <span className={`${styles.sessionLoadingLine} ${styles.sessionLoadingLineShort}`} />
+          <SkeletonBlock className={`${styles.sessionLoadingLine} ${styles.sessionLoadingLineLong}`} />
+          <SkeletonBlock className={`${styles.sessionLoadingLine} ${styles.sessionLoadingLineShort}`} />
         </div>
-        <span className={styles.sessionLoadingAction} />
+        <SkeletonBlock className={styles.sessionLoadingAction} />
       </div>
     </div>
   );
@@ -150,7 +155,6 @@ const RESELL_SESSION_ACTIVE_KEY = "phantom-cheat.resell-panel.sessionActive";
 const RESELL_SETTINGS_VIEW_KEY = "phantom-cheat.resell-panel.view";
 const RESELL_SANDBOX_SETTINGS_VIEW_KEY = "phantom-cheat.resell-panel-sandbox.view";
 const RESELL_CACHE_DEPOSIT_COUNT = "phantom-cheat.resell-panel.depositCount";
-const RESELL_CACHE_STORE_COUNT = "phantom-cheat.resell-panel.storeCount";
 const RESELL_CACHE_REDEEMED_COUNT = "phantom-cheat.resell-panel.redeemedCount";
 const RESELL_CACHE_RESELLER_KEY = "phantom-cheat.resell-panel.reseller";
 const RESELL_NOTIF_READ_KEY = "phantom-cheat.resell-panel.notifications.readThrough";
@@ -158,9 +162,6 @@ const RESELL_TX_READ_KEY = "phantom-cheat.resell-panel.transactions.readThrough"
 /** Topbar bell only — seen item ids, updated only when the bell button is opened. */
 const RESELL_TOPBAR_SEEN_IDS_KEY = "phantom-cheat.resell-panel.topbarActivity.seenIds";
 const RESELL_TOPBAR_SEEN_INIT_KEY = "phantom-cheat.resell-panel.topbarActivity.seenInitialized";
-const RESELL_LOADER_BRAND_KEY = "phantom-cheat.resell-panel.loaderBrand";
-const RESELL_ADDONS_PROMO_SNOOZE_KEY = "phantom-cheat.resell-panel.addonsPromo.snoozeUntil";
-const ADDONS_PROMO_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const NOTIFICATION_BELL_SOUND_SRC = "/sounds/notification-bell.mp3";
 
 function topbarActivityItemId(kind, entry) {
@@ -329,18 +330,6 @@ function writeCachedCount(key, count) {
   }
 }
 
-const LOADER_BRAND_DEFAULT = {
-  color: "#9783d1",
-  brandName: "",
-  logo: "",
-  discordLink: "",
-  autoLogoSize: true,
-  removeLoaderFaq: false,
-  removeGuides: false,
-};
-
-const LOADER_REBRAND_SLUG = "loader-rebrand";
-
 const LICENSE_FORMAT_DEFAULT = {
   pattern: "PREFIX-********",
   specialChars: false,
@@ -351,79 +340,6 @@ const LICENSE_FORMAT_OOPS = {
   code: "ERR_CUSTOM_FORMAT_REQUIRED",
   text: "You need Custom License(s) Format purchased before a custom key pattern can be saved.",
 };
-
-const LOADER_BENEFIT_BADGES = [
-  { label: "Instant Generate", Icon: Zap },
-  { label: "Custom Link", Icon: Link2 },
-  { label: "Custom Appearance", Icon: Palette },
-  { label: "Instant Changes", Icon: RefreshCw },
-  { label: "Fully Compatible", Icon: CircleCheck },
-  { label: "Clean & Fast response", Icon: Sparkles },
-  { label: "Live Preview", Icon: Eye },
-  { label: "2 Minutes Setup", Icon: Clock3 },
-];
-
-const LOADER_GENERATE_OOPS = {
-  code: "ERR_REBRAND_REQUIRED",
-  text: "You need Loader Rebrand purchased before a custom loader can be generated.",
-};
-
-function readLoaderBrand() {
-  if (typeof window === "undefined") return { ...LOADER_BRAND_DEFAULT };
-  try {
-    const raw = window.localStorage.getItem(RESELL_LOADER_BRAND_KEY);
-    if (!raw) return { ...LOADER_BRAND_DEFAULT };
-    const parsed = JSON.parse(raw);
-    return {
-      color: typeof parsed.color === "string" && parsed.color ? parsed.color : LOADER_BRAND_DEFAULT.color,
-      brandName: typeof parsed.brandName === "string" ? parsed.brandName : "",
-      logo: typeof parsed.logo === "string" ? parsed.logo : "",
-      discordLink: typeof parsed.discordLink === "string" ? parsed.discordLink : "",
-      autoLogoSize: typeof parsed.autoLogoSize === "boolean" ? parsed.autoLogoSize : LOADER_BRAND_DEFAULT.autoLogoSize,
-      removeLoaderFaq: Boolean(parsed.removeLoaderFaq),
-      removeGuides: Boolean(parsed.removeGuides),
-    };
-  } catch {
-    return { ...LOADER_BRAND_DEFAULT };
-  }
-}
-
-function writeLoaderBrand(brand) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(RESELL_LOADER_BRAND_KEY, JSON.stringify(brand));
-  } catch {
-    // ignore
-  }
-}
-
-function isValidHexColor(value) {
-  const v = String(value || "").trim();
-  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v);
-}
-
-function normalizeHex(value) {
-  const v = String(value || "").trim();
-  if (!v) return "";
-  if (isValidHexColor(v)) return v.toLowerCase();
-  if (/^([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v)) return `#${v}`.toLowerCase();
-  return "";
-}
-
-function getLoaderBrandValidationError(brand) {
-  const brandName = String(brand?.brandName || "").trim();
-  const logo = String(brand?.logo || "").trim();
-  const discordLink = String(brand?.discordLink || "").trim();
-  const color = normalizeHex(brand?.color);
-
-  if (!brandName) return "Brand name is required.";
-  if (!logo) return "Logo is required.";
-  if (!color) return "A valid brand color is required.";
-  if (discordLink && !/^https?:\/\//i.test(discordLink)) {
-    return "Discord link must start with http:// or https://";
-  }
-  return "";
-}
 
 function areSoundEffectsDisabled() {
   return readResellSetting(RESELL_SETTINGS_DISABLE_SOUNDS_KEY, "0") === "1";
@@ -471,14 +387,14 @@ function DepositCardSkeletons({ count }) {
       {Array.from({ length: n }, (_, index) => (
         <article key={`deposit-skel-${index}`} className={`${styles.depositCard} ${styles.catalogCardSkeleton}`}>
           <div className={styles.depositCardTop}>
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineTitle}`} />
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLinePrice}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineTitle}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLinePrice}`} />
           </div>
           <div className={styles.depositMeta}>
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMeta}`} />
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMetaWide}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMeta}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMetaWide}`} />
           </div>
-          <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineButton}`} />
+          <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineButton}`} />
         </article>
       ))}
     </div>
@@ -493,20 +409,22 @@ function StoreCardSkeletons({ count }) {
       {Array.from({ length: n }, (_, index) => (
         <article key={`store-skel-${index}`} className={`${styles.storeCard} ${styles.catalogCardSkeleton}`}>
           <div className={styles.storeCardTop}>
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineTitle}`} />
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLinePrice}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineTitle}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLinePrice}`} />
           </div>
-          <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineBody}`} />
-          <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineBody}`} />
+          <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineBody}`} />
+          <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineBody}`} />
           <div className={styles.storeCardFooter}>
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMeta}`} />
-            <span className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineButton}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineMeta}`} />
+            <SkeletonBlock className={`${styles.catalogSkeletonLine} ${styles.catalogSkeletonLineButton}`} />
           </div>
         </article>
       ))}
     </div>
   );
 }
+const LIST_PAGE_SIZE = 20;
+
 const RESELL_VIEWS = [
   "welcome",
   "faq",
@@ -515,13 +433,35 @@ const RESELL_VIEWS = [
   "licenses",
   "transactions",
   "deposit",
-  "store",
   "redeem",
   "team",
   "settings",
-  "loader",
-  "menu-ui",
 ];
+
+const RESELL_VIEW_TITLES = {
+  applications: "Applications",
+  licenses: "Licenses",
+  transactions: "Transactions",
+  notifications: "Notifications",
+  deposit: "Deposit",
+  redeem: "Redeem",
+  team: "Team",
+  faq: "FAQ",
+  settings: "Settings",
+};
+
+// Groups of the menu, for the path under the title.
+const RESELL_VIEW_GROUPS = {
+  faq: "Getting Started",
+  applications: "General",
+  licenses: "General",
+  transactions: "General",
+  notifications: "General",
+  deposit: "Other",
+  redeem: "Other",
+  team: "Technical",
+  settings: "Technical",
+};
 
 const RESELL_VIEW_PERM = {
   welcome: "view.welcome",
@@ -530,10 +470,7 @@ const RESELL_VIEW_PERM = {
   transactions: "view.transactions",
   notifications: "view.notifications",
   deposit: "view.deposit",
-  store: "view.store",
   redeem: "view.redeem",
-  loader: "view.loader",
-  "menu-ui": "view.menu",
   team: "view.team",
   settings: "view.settings",
 };
@@ -626,37 +563,6 @@ function writeResellSetting(key, value) {
   } catch {
     // ignore quota / private mode
   }
-}
-
-function addonsPromoSnoozeStorageKey(resellerId = "") {
-  const id = String(resellerId || "").trim() || "global";
-  return `${RESELL_ADDONS_PROMO_SNOOZE_KEY}.${id}`;
-}
-
-function readAddonsPromoSnoozeUntil(resellerId) {
-  if (typeof window === "undefined") return 0;
-  try {
-    const raw = Number(window.localStorage.getItem(addonsPromoSnoozeStorageKey(resellerId)) || "0");
-    return Number.isFinite(raw) ? raw : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function snoozeAddonsPromo(resellerId) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(
-      addonsPromoSnoozeStorageKey(resellerId),
-      String(Date.now() + ADDONS_PROMO_INTERVAL_MS)
-    );
-  } catch {
-    // ignore
-  }
-}
-
-function shouldShowAddonsPromo(resellerId) {
-  return Date.now() >= readAddonsPromoSnoozeUntil(resellerId);
 }
 
 function loadResellPreferenceState(setters) {
@@ -895,9 +801,9 @@ function ResponseChart({ history, theme = "dark" }) {
           </text>
         </g>
       ))}
-      <path d={areaPath} fill="rgba(151,131,209,0.18)" />
-      <path d={linePath} fill="none" stroke="#9783d1" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(history.length - 1)} cy={y(last.ms)} r="3" fill={pointFill} stroke="#9783d1" strokeWidth="1.5" />
+      <path d={areaPath} fill="rgba(70,95,255,0.18)" />
+      <path d={linePath} fill="none" stroke="#465fff" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(history.length - 1)} cy={y(last.ms)} r="3" fill={pointFill} stroke="#465fff" strokeWidth="1.5" />
       <text x={width - pad.r} y={height - 6} textAnchor="end" fontSize="9" fill={labelFill}>
         now
       </text>
@@ -1104,11 +1010,11 @@ function mergeResellerProfile(current, next) {
 
 function getStatusTone(status) {
   const normalized = String(status || "").toLowerCase();
-  if (normalized === "undetected" || normalized === "active" || normalized === "activated") return "red";
+  if (normalized === "undetected" || normalized === "active" || normalized === "activated") return "green";
   if (normalized === "maintenance" || normalized === "paused" || normalized === "freezed" || normalized === "frozen") {
     return "yellow";
   }
-  if (normalized === "detected" || normalized === "banned" || normalized === "revoked") return "white";
+  if (normalized === "detected" || normalized === "banned" || normalized === "revoked") return "red";
   if (normalized === "not activated" || normalized === "inactive") return "gray";
   return "gray";
 }
@@ -1316,9 +1222,8 @@ function ResellFaqView({ onNavigate }) {
             <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("redeem")}>
               Redeem
             </button>{" "}
-            is where you enter <strong>coupon / deposit codes</strong> to add balance or apply store credits. Deposit
-            packages deliver a code you redeem once. Store purchases may also give redeemable codes depending on the
-            product. Wrong or already-used codes will show an error — double-check spelling and try again.
+            is where you enter <strong>coupon / deposit codes</strong> to add balance or unlock a product. Deposit
+            packages deliver a code you redeem once. Wrong or already-used codes will show an error — double-check spelling and try again.
           </>
         ),
       },
@@ -1357,21 +1262,6 @@ function ResellFaqView({ onNavigate }) {
         ),
       },
       {
-        tag: "Store",
-        icon: Store,
-        q: "What is the Store page?",
-        a: (
-          <>
-            The{" "}
-            <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("store")}>
-              Store
-            </button>{" "}
-            sells reseller add-ons (rebrands, bots, extras). Pay with balance or checkout methods shown on the product.
-            After purchase, follow the product instructions or redeem any included code.
-          </>
-        ),
-      },
-      {
         tag: "Status",
         icon: Snowflake,
         q: "Why is an application Freezed / Maintenance?",
@@ -1393,7 +1283,7 @@ function ResellFaqView({ onNavigate }) {
             <button type="button" className={styles.faqInlineLink} onClick={() => onNavigate("transactions")}>
               Transactions
             </button>{" "}
-            for deposits, license purchases, and store activity. History can take a few seconds to refresh after a
+            for deposits and purchases. History can take a few seconds to refresh after a
             balance change.
           </>
         ),
@@ -1524,7 +1414,7 @@ function ResellTeamFaq({ onNavigate }) {
         a: (
           <>
             Team access is <strong>Discord-bound</strong> and permission-scoped. Staff only get the tabs and actions you
-            grant — Team, Loader, and Menu branding stay owner-only. Permissions are enforced on both the UI and the API,
+            grant — the Team tab stays owner-only. Permissions are enforced on both the UI and the API,
             so denied actions stay blocked even if someone tries to call them directly.
           </>
         ),
@@ -1595,241 +1485,32 @@ function ResellTeamFaq({ onNavigate }) {
   );
 }
 
-function PanelLoginFaqCard({ items = LOGIN_GUEST_FAQ_ITEMS }) {
-  const [openIndex, setOpenIndex] = useState(0);
-
-  return (
-    <section className={styles.loginGateFaqCard}>
-      <div className={styles.loginGateFaqHead}>
-        <h2>FAQ</h2>
-        <p>Common questions about Discord login.</p>
-      </div>
-      <div className={styles.loginGateFaqList}>
-        {items.map((item, index) => {
-          const open = openIndex === index;
-          return (
-            <div className={`${styles.loginGateFaqItem}${open ? ` ${styles.loginGateFaqItemOpen}` : ""}`} key={item.q}>
-              <button
-                type="button"
-                className={styles.loginGateFaqQuestion}
-                aria-expanded={open}
-                onClick={() => setOpenIndex(open ? -1 : index)}
-              >
-                <span>{item.q}</span>
-                <ChevronDown size={16} className={styles.loginGateFaqChevron} aria-hidden="true" />
-              </button>
-              <div className={`${styles.loginGateFaqAnswerPanel}${open ? ` ${styles.loginGateFaqAnswerPanelOpen}` : ""}`}>
-                <p className={styles.loginGateFaqAnswer}>{item.a}</p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function PanelLoginGate({
-  theme = "dark",
-  brand = "Reseller Panel",
-  description = "Sign in with the Discord account linked to your reseller email.",
-  children,
-}) {
-  return (
-    <main className={`${styles.page}${theme === "light" ? ` ${styles.themeLight}` : ""}`}>
-      <div className={styles.loginGate}>
-        <header className={styles.loginGateHero}>
-          <img className={styles.loginGateLogo} src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
-          <h1 className={styles.loginGateBrand}>{brand}</h1>
-          <p className={styles.loginGateDesc}>{description}</p>
-        </header>
-
-        <div className={styles.loginGateLayout}>
-          <PanelLoginFaqCard />
-          <div className={styles.loginGateSeparator} aria-hidden="true" />
-          <div className={styles.loginGateCardSlot}>{children}</div>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function ResellLoginCard({
-  title,
-  kicker = "Reseller Access",
-  description,
-  error = "",
-  primaryLabel,
-  onPrimary,
-  primaryBusy = false,
-  secondaryLabel,
-  onSecondary,
-  showAuthOptions = false,
-  termsAccepted = false,
-  onTermsChange,
-  rememberMe = true,
-  onRememberChange,
-  theme = "dark",
-  onThemeToggle,
-}) {
+/** The login form with its own state for the check whether someone is human. */
+function ResellSignIn({ error, isBusy, isTermsAccepted, onTermsChange, isRemembered, onRememberChange, onLogin }) {
   const [cfStatus, setCfStatus] = useState("idle");
   const verifyTimeoutRef = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      if (verifyTimeoutRef.current) {
-        window.clearTimeout(verifyTimeoutRef.current);
-        verifyTimeoutRef.current = null;
-      }
-    };
-  }, []);
+  useEffect(() => () => window.clearTimeout(verifyTimeoutRef.current), []);
 
   function startCloudflareVerify() {
-    if (cfStatus !== "idle" || primaryBusy) return;
+    if (cfStatus !== "idle" || isBusy) return;
     setCfStatus("verifying");
-    verifyTimeoutRef.current = window.setTimeout(() => {
-      if (!runAccessChecks()) {
-        setCfStatus("idle");
-        return;
-      }
-      setCfStatus("success");
-    }, LOGIN_CF_VERIFY_MS);
-  }
-
-  const loginDisabled =
-    primaryBusy || (showAuthOptions && (!termsAccepted || cfStatus !== "success"));
-
-  function handlePrimaryClick() {
-    if (showAuthOptions && !termsAccepted) return;
-    if (showAuthOptions && cfStatus !== "success") return;
-    onPrimary?.();
+    verifyTimeoutRef.current = window.setTimeout(() => setCfStatus(runAccessChecks() ? "success" : "idle"), LOGIN_CF_VERIFY_MS);
   }
 
   return (
-    <div className={`redeem-panel resell-login-panel ${styles.loginAuthPanel}`}>
-      <div className={styles.loginGateFaqHead}>
-        <h2>{title}</h2>
-        {description ? <p>{description}</p> : kicker ? <p>{kicker}</p> : null}
-      </div>
-      <div className="redeem-panel-body">
-        <div className="redeem-section">
-          {showAuthOptions ? (
-            <div className={styles.loginThemeRow}>
-              <div className={styles.themeSwitchCopy}>
-                <strong>Appearance</strong>
-                <span>Choose light or dark theme for the panel.</span>
-              </div>
-              <div
-                className={`${styles.themeSwitch}${theme === "light" ? ` ${styles.themeSwitchLight}` : ""}`}
-                role="group"
-                aria-label="Theme"
-              >
-                <span className={styles.themeSwitchThumb} aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`${styles.themeSwitchOption}${theme === "dark" ? ` ${styles.themeSwitchOptionActive}` : ""}`}
-                  aria-pressed={theme === "dark"}
-                  disabled={primaryBusy}
-                  onClick={() => onThemeToggle?.(false)}
-                >
-                  <Moon size={14} />
-                  Dark
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.themeSwitchOption}${theme === "light" ? ` ${styles.themeSwitchOptionActive}` : ""}`}
-                  aria-pressed={theme === "light"}
-                  disabled={primaryBusy}
-                  onClick={() => onThemeToggle?.(true)}
-                >
-                  <Sun size={14} />
-                  Light
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          {primaryLabel ? (
-            <div className="redeem-actions">
-              <button
-                className="redeem-button redeem-button-primary"
-                type="button"
-                disabled={loginDisabled}
-                onClick={handlePrimaryClick}
-                title={
-                  showAuthOptions && !termsAccepted
-                    ? "Accept Terms of Service to continue"
-                    : showAuthOptions && cfStatus !== "success"
-                      ? "Complete Cloudflare verification to continue"
-                      : undefined
-                }
-              >
-                {primaryBusy ? (
-                  "Connecting…"
-                ) : (
-                  <>
-                    <DiscordIcon size={15} />
-                    {primaryLabel}
-                  </>
-                )}
-              </button>
-            </div>
-          ) : null}
-
-          {showAuthOptions ? (
-            <div className={styles.loginAuthOptions}>
-              <CloudflareTurnstileWidget
-                status={cfStatus}
-                onStart={startCloudflareVerify}
-                disabled={primaryBusy}
-                className="checkout-turnstile"
-              />
-
-              <label className={`checkout-terms${termsAccepted ? " is-checked" : ""} ${styles.loginAuthCheck}`}>
-                <input
-                  type="checkbox"
-                  checked={termsAccepted}
-                  disabled={primaryBusy}
-                  onChange={(event) => onTermsChange?.(event.target.checked)}
-                />
-                <span className="checkout-terms-box" aria-hidden="true">
-                  {termsAccepted ? <Check size={14} strokeWidth={3} /> : null}
-                </span>
-                <span className="checkout-terms-text">
-                  I agree to the{" "}
-                  <Link href="/terms" target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
-                    Terms of Service
-                  </Link>
-                </span>
-              </label>
-
-              <label className={`checkout-terms${rememberMe ? " is-checked" : ""} ${styles.loginAuthCheck}`}>
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  disabled={primaryBusy}
-                  onChange={(event) => onRememberChange?.(event.target.checked)}
-                />
-                <span className="checkout-terms-box" aria-hidden="true">
-                  {rememberMe ? <Check size={14} strokeWidth={3} /> : null}
-                </span>
-                <span className="checkout-terms-text">Remember me on this device</span>
-              </label>
-            </div>
-          ) : null}
-
-          {secondaryLabel ? (
-            <div className="redeem-actions">
-              <button className="redeem-link-button" type="button" onClick={onSecondary}>
-                <LogOut size={14} />
-                {secondaryLabel}
-              </button>
-            </div>
-          ) : null}
-          <div className={`redeem-message${error ? " is-error" : ""}`}>{error}</div>
-        </div>
-      </div>
-    </div>
+    <SignInForm
+      description="Use the Discord account linked to your reseller email."
+      busyLabel={isBusy ? "Connecting…" : ""}
+      verifyStatus={cfStatus}
+      onVerify={startCloudflareVerify}
+      isTermsAccepted={isTermsAccepted}
+      onTermsChange={onTermsChange}
+      isRemembered={isRemembered}
+      onRememberChange={onRememberChange}
+      onLogin={onLogin}
+      error={error}
+    />
   );
 }
 
@@ -1838,6 +1519,8 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [applications, setApplications] = useState([]);
   const [licenses, setLicenses] = useState([]);
+  const dashboardPayloadRef = useRef(null);
+  const [dashboardLoaded, setDashboardLoaded] = useState(false);
   const [metrics, setMetrics] = useState({ total: 0, active: 0, expired: 0, banned: 0 });
   const [profile, setProfile] = useState(reseller);
   const [permissionDeniedMessage, setPermissionDeniedMessage] = useState("");
@@ -1854,6 +1537,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
   const [teamDraftPerms, setTeamDraftPerms] = useState(() => defaultDraftPermissions("reseller"));
   const [teamDrawerError, setTeamDrawerError] = useState("");
   const [teamLoaded, setTeamLoaded] = useState(false);
+  const [sidebarCollapsed, toggleSidebarCollapsed] = useSidebarCollapsed("phantom-cheat.resell-panel.sidebarCollapsed");
   const [displayBalance, setDisplayBalance] = useState(() => Number(reseller?.balance) || 0);
   const [balanceDropActive, setBalanceDropActive] = useState(false);
   const displayBalanceRef = useRef(Number(reseller?.balance) || 0);
@@ -1880,7 +1564,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     quantity: 1,
     variantId: "",
   });
-  const [expiresTick, setExpiresTick] = useState(0);
   const [copiedLicenseId, setCopiedLicenseId] = useState("");
   const copiedLicenseTimerRef = useRef(null);
   const [autoCopyKeys, setAutoCopyKeys] = useState(false);
@@ -1900,30 +1583,14 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
   const [licenseFormatInfoOpen, setLicenseFormatInfoOpen] = useState(false);
   const [licenseFormatOopsOpen, setLicenseFormatOopsOpen] = useState(false);
   const [licenseFormatOops, setLicenseFormatOops] = useState(null);
-  const [loaderBrand, setLoaderBrand] = useState(() => readLoaderBrand());
-  const [loaderLogoBusy, setLoaderLogoBusy] = useState(false);
-  const [loaderMessage, setLoaderMessage] = useState({ text: "", type: "" });
-  const [loaderSaving, setLoaderSaving] = useState(false);
-  const [loaderBrandLink, setLoaderBrandLink] = useState("");
-  const [loaderLinkCopied, setLoaderLinkCopied] = useState(false);
-  const [loaderBrandBlocked, setLoaderBrandBlocked] = useState(false);
-  const [loaderOptionHelp, setLoaderOptionHelp] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [sessionsBusy, setSessionsBusy] = useState(false);
   const [sessionsMessage, setSessionsMessage] = useState({ text: "", type: "" });
   const [sessionActionId, setSessionActionId] = useState("");
   const [storeCheckoutProduct, setStoreCheckoutProduct] = useState(null);
   const [storeCheckoutPreferredMethod, setStoreCheckoutPreferredMethod] = useState("crypto");
-  const [addonsPromoOpen, setAddonsPromoOpen] = useState(false);
-  const [loaderGatePhase, setLoaderGatePhase] = useState("idle"); // idle | generating | oops | success
-  const [loaderGenerateProgress, setLoaderGenerateProgress] = useState(0);
-  const [loaderOops, setLoaderOops] = useState(null);
-  const [loaderGenerateSuccessLink, setLoaderGenerateSuccessLink] = useState("");
-  const loaderGenerateTimerRef = useRef(null);
   const [storeProducts, setStoreProducts] = useState([]);
   const [storeProductsBusy, setStoreProductsBusy] = useState(false);
-  const [storeMessage, setStoreMessage] = useState({ text: "", type: "" });
-  const [storeCountHint, setStoreCountHint] = useState(() => readCachedCount(RESELL_CACHE_STORE_COUNT, 2));
   const [depositVariants, setDepositVariants] = useState(() => (sandbox ? getSandboxDepositVariants() : []));
   const [depositBusy, setDepositBusy] = useState(false);
   const [depositMessage, setDepositMessage] = useState({ text: "", type: "" });
@@ -2151,7 +1818,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     // Always available for every reseller account (owner + staff).
     if (viewName === "faq" || viewName === "welcome" || viewName === "settings") return true;
     // Reseller team staff can never open Team / Loader / Menu(s).
-    if (isTeamStaff && (viewName === "team" || viewName === "loader" || viewName === "menu-ui")) {
+    if (isTeamStaff && viewName === "team") {
       return false;
     }
     const key = RESELL_VIEW_PERM[viewName];
@@ -2180,7 +1847,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
 
   function requestView(viewName) {
     if (!canView(viewName)) {
-      if (isTeamStaff && (viewName === "team" || viewName === "loader" || viewName === "menu-ui")) {
+      if (isTeamStaff && viewName === "team") {
         denyPermission("Team staff cannot access this tab.");
         return;
       }
@@ -2246,7 +1913,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       try {
         const token = await getAccessToken();
         if (!token || cancelled) return;
-        const response = await fetch("/api/resell-panel/team", {
+        const response = await panelFetch("/api/resell-panel/team", {
           headers: { Authorization: `Bearer ${token}` },
           cache: "no-store",
         });
@@ -2496,7 +2163,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
   }, [licenses, selectedApp, selectedAppHasAccess]);
 
   const visibleLicenses = useMemo(() => {
-    void expiresTick;
     const query = licenseSearch.trim().toLowerCase();
     return selectedLicenses.filter((license) => {
       if (hideExpiredLicenses && isLicenseExpired(license)) return false;
@@ -2505,7 +2171,13 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       const user = String(license.discord_username || "").toLowerCase();
       return key.includes(query) || user.includes(query);
     });
-  }, [selectedLicenses, licenseSearch, hideExpiredLicenses, expiresTick]);
+  }, [selectedLicenses, licenseSearch, hideExpiredLicenses]);
+  // New licenses are on top, so they also lead back to the first page.
+  const licensePages = usePages(visibleLicenses, LIST_PAGE_SIZE, `${selectedApp?.id || ""} ${licenseSearch} ${hideExpiredLicenses} ${selectedLicenses[0]?.id || ""}`);
+  const transactionPages = usePages(transactions, LIST_PAGE_SIZE);
+  // Rows are not drawn again with the page, so they reach what a click does through this.
+  const rowActions = useRef(null);
+  rowActions.current = { handleCopyLicenseKey, handleResetHwid, openLicenseInfo, handleToggleBan, handleDeleteLicense };
 
   function findAppForLicense(license) {
     if (!license) return null;
@@ -2700,7 +2372,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
       const isEdit = teamDrawerMode === "edit";
-      const response = await fetch("/api/resell-panel/team", {
+      const response = await panelFetch("/api/resell-panel/team", {
         method: isEdit ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -2734,7 +2406,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/team", {
+      const response = await panelFetch("/api/resell-panel/team", {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ memberId: member.id }),
@@ -2804,7 +2476,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/licenses", {
+      const response = await panelFetch("/api/resell-panel/licenses", {
         method: "PATCH",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ id: licenseId, action: "reset_hwid" }),
@@ -2845,7 +2517,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/licenses", {
+      const response = await panelFetch("/api/resell-panel/licenses", {
         method: "PATCH",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ id: licenseId, action: "toggle_ban" }),
@@ -2894,7 +2566,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       await resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/licenses", {
+      const response = await panelFetch("/api/resell-panel/licenses", {
         method: "DELETE",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ id: licenseId }),
@@ -3000,112 +2672,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     writeResellSetting(RESELL_SETTINGS_THEME_KEY, nextTheme);
   }
 
-  useEffect(() => {
-    setLoaderBrand(readLoaderBrand());
-  }, []);
-
-  function handleLoaderColorChange(nextColor) {
-    const normalized = normalizeHex(nextColor) || nextColor;
-    setLoaderBrand((current) => ({ ...current, color: normalized }));
-  }
-
-  function handleLoaderLogoUpload(file) {
-    if (!file) return;
-    if (!/^image\/(png|jpeg|jpg)$/.test(file.type || "")) {
-      setLoaderMessage({ text: "Only PNG or JPG images are allowed.", type: "error" });
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setLoaderMessage({ text: "Logo must be smaller than 2 MB.", type: "error" });
-      return;
-    }
-    setLoaderLogoBusy(true);
-    setLoaderMessage({ text: "", type: "" });
-    const reader = new FileReader();
-    reader.onload = () => {
-      setLoaderBrand((current) => ({ ...current, logo: String(reader.result || "") }));
-      setLoaderLogoBusy(false);
-    };
-    reader.onerror = () => {
-      setLoaderLogoBusy(false);
-      setLoaderMessage({ text: "Failed to read the selected file.", type: "error" });
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function handleLoaderLogoRemove() {
-    setLoaderBrand((current) => ({ ...current, logo: "" }));
-  }
-
-  async function handleLoaderSave({ quiet = false } = {}) {
-    const brand = {
-      color: normalizeHex(loaderBrand.color) || LOADER_BRAND_DEFAULT.color,
-      brandName: String(loaderBrand.brandName || "").trim(),
-      logo: String(loaderBrand.logo || ""),
-      discordLink: String(loaderBrand.discordLink || "").trim(),
-      autoLogoSize: Boolean(loaderBrand.autoLogoSize),
-      removeLoaderFaq: Boolean(loaderBrand.removeLoaderFaq),
-      removeGuides: Boolean(loaderBrand.removeGuides),
-    };
-    if (loaderBrandBlocked) {
-      const text = "Your custom loader has been blocked by an administrator.";
-      if (!quiet) setLoaderMessage({ text, type: "error" });
-      return { ok: false, error: text };
-    }
-    const validationError = getLoaderBrandValidationError(brand);
-    if (validationError) {
-      if (!quiet) setLoaderMessage({ text: validationError, type: "error" });
-      return { ok: false, error: validationError };
-    }
-    setLoaderBrand(brand);
-    writeLoaderBrand(brand);
-    if (!quiet) setLoaderMessage({ text: "", type: "" });
-    setLoaderSaving(true);
-    try {
-      const token = await getAccessToken();
-      if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/loader-brand", {
-        method: "PUT",
-        headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
-        body: JSON.stringify(brand),
-        cache: "no-store",
-      });
-      const result = await response.json().catch(() => ({}));
-      if (await handleRevokedResponse(response, result, onLogout)) {
-        return { ok: false, error: "Session revoked." };
-      }
-      if (!response.ok) throw new Error(result.error || "Failed to save branding.");
-      const link = String(result.link || "");
-      setLoaderBrandLink(link);
-      if (!quiet) {
-        setLoaderMessage({
-          text: loaderBrandLink
-            ? "Loader branding saved."
-            : "Loader generated. Your custom link is ready.",
-          type: "success",
-        });
-      }
-      return { ok: true, link };
-    } catch (error) {
-      const text = error?.message || String(error);
-      if (!quiet) setLoaderMessage({ text, type: "error" });
-      return { ok: false, error: text };
-    } finally {
-      setLoaderSaving(false);
-    }
-  }
-
-  async function handleCopyLoaderLink() {
-    if (!loaderBrandLink) return;
-    try {
-      await navigator.clipboard.writeText(loaderBrandLink);
-      setLoaderLinkCopied(true);
-      window.setTimeout(() => setLoaderLinkCopied(false), 1400);
-    } catch {
-      setLoaderMessage({ text: "Could not copy link.", type: "error" });
-    }
-  }
-
   async function loadSessions() {
     setSessionsBusy(true);
     setSessionsMessage({ text: "", type: "" });
@@ -3113,7 +2679,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       await resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/sessions", {
+      const response = await panelFetch("/api/resell-panel/sessions", {
         headers: resellAuthHeaders(token),
         cache: "no-store",
       });
@@ -3133,7 +2699,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     setSessionsMessage({ text: "", type: "" });
     try {
       const token = await getAccessToken();
-      const response = await fetch("/api/resell-panel/sessions", {
+      const response = await panelFetch("/api/resell-panel/sessions", {
         method: "DELETE",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ sessionId }),
@@ -3162,7 +2728,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
 
   function assertStorePurchase() {
     if (canAct("store.purchase")) return true;
-    denyPermission("You do not have permission to purchase store products.");
+    denyPermission("You do not have permission to buy this product.");
     return false;
   }
 
@@ -3180,10 +2746,10 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
 
   async function handleStoreCheckout({ product, paymentMethod }) {
     if (!assertStorePurchase()) return;
-    setStoreMessage({ text: "", type: "" });
+    setLicenseFormatMessage({ text: "", type: "" });
 
     if (sandbox && paymentMethod !== "balance") {
-      setStoreMessage({
+      setLicenseFormatMessage({
         text: "Crypto checkout is disabled in sandbox preview. Use balance instead.",
         type: "error",
       });
@@ -3194,7 +2760,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
 
-      const response = await fetch("/api/resell-panel/store-purchase", {
+      const response = await panelFetch("/api/resell-panel/store-purchase", {
         method: "POST",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ productId: product.id }),
@@ -3250,7 +2816,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       });
 
       const code = String(result.deliveryCode || "").trim();
-      setStoreMessage({
+      setLicenseFormatMessage({
         text: code
           ? `Purchased ${product.name} with balance. Delivery code: ${code}`
           : `Purchased ${product.name} with balance.`,
@@ -3270,24 +2836,20 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
 
   async function loadStoreProducts() {
     setStoreProductsBusy(true);
-    setStoreMessage({ text: "", type: "" });
     try {
       await resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/store-products", {
+      const response = await panelFetch("/api/resell-panel/store-products", {
         headers: resellAuthHeaders(token),
         cache: "no-store",
       });
       const result = await response.json().catch(() => ({}));
       if (await handleRevokedResponse(response, result, onLogout)) return;
       if (!response.ok) throw new Error(result.error || "Failed to load store products.");
-      const products = Array.isArray(result.products) ? result.products : [];
-      setStoreProducts(products);
-      setStoreCountHint(products.length);
-      writeCachedCount(RESELL_CACHE_STORE_COUNT, products.length);
-    } catch (error) {
-      setStoreMessage({ text: error?.message || String(error), type: "error" });
+      setStoreProducts(Array.isArray(result.products) ? result.products : []);
+    } catch {
+      // The built-in product list is used until this works.
     } finally {
       setStoreProductsBusy(false);
     }
@@ -3301,7 +2863,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     const token = await getAccessToken();
     if (!token) throw new Error("Not signed in.");
 
-    const response = await fetch("/api/resell-panel/store-redeem", {
+    const response = await panelFetch("/api/resell-panel/store-redeem", {
       method: "POST",
       headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
       body: JSON.stringify({ code }),
@@ -3313,7 +2875,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     if (!response.ok) throw new Error(result.error || "Failed to redeem coupon.");
 
     if (expectKind === "deposit" && result.kind !== "deposit") {
-      throw new Error("This coupon is not a deposit package. Use the Redeem tab for store products.");
+      throw new Error("This coupon is not a deposit package. Use the Redeem tab instead.");
     }
 
     const productSnapshot = result.product
@@ -3387,7 +2949,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       try {
         const token = await getAccessToken();
         if (!token) return;
-        const response = await fetch("/api/resell-panel/transactions?limit=500", {
+        const response = await panelFetch("/api/resell-panel/transactions?limit=500", {
           headers: resellAuthHeaders(token),
           cache: "no-store",
         });
@@ -3484,7 +3046,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       await resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/transactions?limit=500", {
+      const response = await panelFetch("/api/resell-panel/transactions?limit=500", {
         headers: resellAuthHeaders(token),
         cache: "no-store",
       });
@@ -3518,7 +3080,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       await resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/deposit-variants", {
+      const response = await panelFetch("/api/resell-panel/deposit-variants", {
         headers: resellAuthHeaders(token),
         cache: "no-store",
       });
@@ -3565,7 +3127,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       void resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/notifications", {
+      const response = await panelFetch("/api/resell-panel/notifications", {
         headers: resellAuthHeaders(token),
         cache: "no-store",
       });
@@ -3580,34 +3142,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     }
   }
 
-  function patchBootstrapDiscordWebhookCache(webhookValue, brandingValue, updatedAt = "") {
-    const cacheUserId =
-      reseller?.discord_auth_user_id || profile?.discord_auth_user_id || reseller?.id || profile?.id || "";
-    const cacheKey = resellBootstrapCacheKey(cacheUserId);
-    const cached = readBootstrapCache(cacheKey);
-    if (!cached?.data || typeof cached.data !== "object") return;
-    writeBootstrapCache(
-      cacheKey,
-      slimBootstrapForCache({
-        ...cached.data,
-        reseller: {
-          ...(cached.data.reseller || {}),
-          discord_notification_webhook: webhookValue || null,
-          discord_notification_branding: brandingValue,
-          updated_at: updatedAt || cached.data.reseller?.updated_at || new Date().toISOString(),
-        },
-      })
-    );
-  }
-
   const promoCatalogProducts = useMemo(
     () => (storeProducts.length ? storeProducts : DEFAULT_RESELLER_STORE_PRODUCTS),
     [storeProducts]
-  );
-
-  const loaderRebrandProduct = useMemo(
-    () => promoCatalogProducts.find((product) => String(product.slug || "") === LOADER_REBRAND_SLUG) || null,
-    [promoCatalogProducts]
   );
 
   const customLicenseFormatProduct = useMemo(
@@ -3615,41 +3152,12 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     [promoCatalogProducts]
   );
 
-  const unpurchasedStoreProducts = useMemo(() => {
-    const purchasedIds = new Set(
-      (profile?.purchased_store_product_ids || []).map((entry) => String(entry || "").trim()).filter(Boolean)
-    );
-    (profile?.purchased_store_products || []).forEach((entry) => {
-      const id = String(entry?.id || "").trim();
-      if (id) purchasedIds.add(id);
-    });
-    return promoCatalogProducts.filter((product) => !purchasedIds.has(String(product.id || "").trim()));
-  }, [promoCatalogProducts, profile?.purchased_store_product_ids, profile?.purchased_store_products]);
-
-  const addonsPromoListProducts = useMemo(
-    () => (unpurchasedStoreProducts.length ? unpurchasedStoreProducts : promoCatalogProducts),
-    [unpurchasedStoreProducts, promoCatalogProducts]
-  );
-
-  const resellerPromoScopeId = String(profile?.id || profile?.discord_auth_user_id || "").trim();
-
-  const ownsLoaderRebrand = useMemo(() => {
-    if (!loaderRebrandProduct?.id) return false;
-    const id = String(loaderRebrandProduct.id);
-    if ((profile?.purchased_store_product_ids || []).some((entry) => String(entry) === id)) return true;
-    return (profile?.purchased_store_products || []).some((entry) => String(entry?.id) === id);
-  }, [loaderRebrandProduct, profile?.purchased_store_product_ids, profile?.purchased_store_products]);
-
   const ownsCustomLicenseFormat = useMemo(() => {
     if (!customLicenseFormatProduct?.id) return false;
     const id = String(customLicenseFormatProduct.id);
     if ((profile?.purchased_store_product_ids || []).some((entry) => String(entry) === id)) return true;
     return (profile?.purchased_store_products || []).some((entry) => String(entry?.id) === id);
   }, [customLicenseFormatProduct, profile?.purchased_store_product_ids, profile?.purchased_store_products]);
-
-  const hasCreatedLoader = Boolean(loaderBrandLink);
-  const ownsLoaderRebrandRef = useRef(ownsLoaderRebrand);
-  ownsLoaderRebrandRef.current = ownsLoaderRebrand;
 
   useEffect(() => {
     if (ownsCustomLicenseFormat && licenseFormatOopsOpen) {
@@ -3659,40 +3167,10 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
   }, [ownsCustomLicenseFormat, licenseFormatOopsOpen]);
 
   useEffect(() => {
-    if (sandbox || busy || !resellerPromoScopeId) return undefined;
-
-    const timer = window.setTimeout(() => {
-      if (!shouldShowAddonsPromo(resellerPromoScopeId)) return;
-      setAddonsPromoOpen(true);
-    }, 800);
-
-    return () => window.clearTimeout(timer);
-  }, [busy, resellerPromoScopeId, sandbox]);
-
-  useEffect(() => {
     if (busy || storeProducts.length || storeProductsBusy) return;
     void loadStoreProducts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busy, storeProducts.length, storeProductsBusy]);
-
-  function dismissAddonsPromo() {
-    if (resellerPromoScopeId) snoozeAddonsPromo(resellerPromoScopeId);
-    setAddonsPromoOpen(false);
-  }
-
-  function closeAddonsPromo() {
-    setAddonsPromoOpen(false);
-  }
-
-  function openAddonsPromoStore() {
-    setAddonsPromoOpen(false);
-    changeView("store");
-  }
-
-  function openAddonsPromoCustomizer() {
-    setAddonsPromoOpen(false);
-    requestView("loader");
-  }
 
   function refreshLicenseFormatExample(nextForm = licenseFormatForm) {
     const pattern = String(nextForm?.pattern || "").trim() || LICENSE_FORMAT_DEFAULT.pattern;
@@ -3718,7 +3196,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       });
       return;
     }
-    setStoreMessage({ text: "", type: "" });
+    setLicenseFormatMessage({ text: "", type: "" });
     setStoreCheckoutPreferredMethod(method === "balance" ? "balance" : "crypto");
     setStoreCheckoutProduct(customLicenseFormatProduct);
   }
@@ -3743,7 +3221,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     try {
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/license-format", {
+      const response = await panelFetch("/api/resell-panel/license-format", {
         method: "PUT",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -3790,135 +3268,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       setLicenseFormatSaving(false);
     }
   }
-  const loaderGenerateOpen =
-    loaderGatePhase === "generating" || loaderGatePhase === "oops" || loaderGatePhase === "success";
-
-  useEffect(() => {
-    if (ownsLoaderRebrand && loaderGatePhase === "oops") {
-      setLoaderGatePhase("idle");
-      setLoaderOops(null);
-    }
-  }, [ownsLoaderRebrand, loaderGatePhase]);
-
-  useEffect(() => {
-    return () => {
-      if (loaderGenerateTimerRef.current) {
-        window.cancelAnimationFrame(loaderGenerateTimerRef.current);
-        loaderGenerateTimerRef.current = null;
-      }
-    };
-  }, []);
-
-  function closeLoaderGenerateModal() {
-    if (loaderGatePhase === "generating") return;
-    if (loaderGenerateTimerRef.current) {
-      window.cancelAnimationFrame(loaderGenerateTimerRef.current);
-      loaderGenerateTimerRef.current = null;
-    }
-    setLoaderGatePhase("idle");
-    setLoaderGenerateProgress(0);
-    setLoaderOops(null);
-    setLoaderGenerateSuccessLink("");
-  }
-
-  function startLoaderGenerateProgress(onComplete) {
-    setLoaderGatePhase("generating");
-    setLoaderGenerateProgress(0);
-    setLoaderOops(null);
-    setLoaderGenerateSuccessLink("");
-
-    const durationMs = 4000;
-    const startedAt = performance.now();
-    let progress = 0;
-    let pausedUntil = 0;
-
-    const tick = (now) => {
-      if (now < pausedUntil) {
-        loaderGenerateTimerRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-
-      if (progress > 8 && progress < 94 && Math.random() < 0.1) {
-        pausedUntil = now + 160 + Math.random() * 480;
-        loaderGenerateTimerRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-
-      const elapsed = now - startedAt;
-      const target = Math.min(100, (elapsed / durationMs) * 100);
-      progress = Math.min(100, Math.max(progress + 0.35, progress + (target - progress) * 0.12 + Math.random() * 1.4));
-      setLoaderGenerateProgress(progress);
-
-      if (progress >= 100 || elapsed >= durationMs + 900) {
-        setLoaderGenerateProgress(100);
-        loaderGenerateTimerRef.current = null;
-        onComplete?.();
-        return;
-      }
-
-      loaderGenerateTimerRef.current = window.requestAnimationFrame(tick);
-    };
-
-    loaderGenerateTimerRef.current = window.requestAnimationFrame(tick);
-  }
-
-  function handleGenerateLoader() {
-    if (loaderGatePhase === "generating" || loaderSaving) return;
-
-    if (loaderBrandBlocked) {
-      setLoaderMessage({
-        text: "Your custom loader has been blocked by an administrator.",
-        type: "error",
-      });
-      return;
-    }
-
-    if (loaderLogoBusy) {
-      setLoaderMessage({ text: "Please wait until the logo upload finishes.", type: "error" });
-      return;
-    }
-
-    const validationError = getLoaderBrandValidationError(loaderBrand);
-    if (validationError) {
-      setLoaderMessage({ text: validationError, type: "error" });
-      return;
-    }
-
-    setLoaderMessage({ text: "", type: "" });
-
-    startLoaderGenerateProgress(() => {
-      if (!ownsLoaderRebrandRef.current) {
-        setLoaderOops(LOADER_GENERATE_OOPS);
-        setLoaderGatePhase("oops");
-        return;
-      }
-
-      void handleLoaderSave({ quiet: true }).then((result) => {
-        if (result?.ok && result.link) {
-          setLoaderGenerateSuccessLink(result.link);
-          setLoaderGatePhase("success");
-          playCashCreditSound();
-          return;
-        }
-        setLoaderGatePhase("idle");
-        setLoaderMessage({
-          text: result?.error || "Failed to generate loader.",
-          type: "error",
-        });
-      });
-    });
-  }
-
-  function openLoaderRebrandCheckout(method) {
-    if (!loaderRebrandProduct) {
-      setLoaderMessage({ text: "Loader Rebrand product is unavailable right now.", type: "error" });
-      return;
-    }
-    setStoreMessage({ text: "", type: "" });
-    setStoreCheckoutPreferredMethod(method === "balance" ? "balance" : "crypto");
-    setStoreCheckoutProduct(loaderRebrandProduct);
-  }
-
   const redeemedProducts = useMemo(() => {
     const snapshots = Array.isArray(profile?.purchased_store_products) ? profile.purchased_store_products : [];
     if (snapshots.length) {
@@ -3970,7 +3319,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     setSessionsMessage({ text: "", type: "" });
     try {
       const token = await getAccessToken();
-      const response = await fetch("/api/resell-panel/sessions", {
+      const response = await panelFetch("/api/resell-panel/sessions", {
         method: "DELETE",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({ all: true }),
@@ -4003,7 +3352,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
         await resolvePublicNetworkIp();
         const token = await getAccessToken();
         if (!token || cancelled) return;
-        const response = await fetch("/api/resell-panel/sessions", {
+        const response = await panelFetch("/api/resell-panel/sessions", {
           headers: resellAuthHeaders(token),
           cache: "no-store",
         });
@@ -4039,21 +3388,17 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       void resolvePublicNetworkIp();
       const token = await getAccessToken();
       if (!token) throw new Error("Not signed in.");
-      const response = await fetch("/api/resell-panel/bootstrap", {
-        headers: resellAuthHeaders(token),
-        cache: "no-store",
+      const { response, result } = await loadAfterWrites(async () => {
+        const answer = await panelFetch("/api/resell-panel/bootstrap", {
+          headers: resellAuthHeaders(token),
+          cache: "no-store",
+        });
+        return { response: answer, result: await answer.json().catch(() => ({})) };
       });
-      const result = await response.json().catch(() => ({}));
       if (await handleRevokedResponse(response, result, onLogout)) return;
       if (!response.ok) throw new Error(result.error || "Failed to load dashboard.");
 
       applyResellBootstrapPayload(result);
-      if (!sandbox) {
-        writeBootstrapCache(
-          resellBootstrapCacheKey(reseller?.discord_auth_user_id || reseller?.id || ""),
-          slimBootstrapForCache(result)
-        );
-      }
     } catch (error) {
       setMessage({ text: error?.message || String(error), type: "error" });
     } finally {
@@ -4061,8 +3406,31 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     }
   }
 
+  // Keeps the copy a reload starts from equal to what is on the screen, with every change made since the last load.
+  useEffect(() => {
+    if (sandbox || !dashboardLoaded) return;
+    writeBootstrapCache(
+      resellBootstrapCacheKey(reseller?.discord_auth_user_id || reseller?.id || ""),
+      slimBootstrapForCache({
+        ...dashboardPayloadRef.current,
+        reseller: profile,
+        applications,
+        licenses,
+        metrics,
+        storeProducts,
+        depositVariants,
+        notifications,
+        transactions,
+      })
+    );
+    writeCachedReseller(profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashboardLoaded, profile, applications, licenses, metrics, storeProducts, depositVariants, notifications, transactions]);
+
   function applyResellBootstrapPayload(result) {
     if (!result || typeof result !== "object") return;
+    dashboardPayloadRef.current = result;
+    setDashboardLoaded(true);
 
     const apps = Array.isArray(result.applications) ? result.applications : [];
     const keys = Array.isArray(result.licenses) ? result.licenses : [];
@@ -4070,31 +3438,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     setLicenses(keys);
     setMetrics(result.metrics || { total: 0, active: 0, expired: 0, banned: 0 });
     if (result.reseller) setProfile((current) => mergeResellerProfile(current, result.reseller));
-
-    if (result.reseller?.loader_brand) {
-      const lb = result.reseller.loader_brand;
-      setLoaderBrandBlocked(Boolean(lb.blocked));
-      setLoaderBrand((current) => ({
-        color: lb.color || current.color || LOADER_BRAND_DEFAULT.color,
-        brandName: lb.brand_name || current.brandName || "",
-        logo: lb.logo || current.logo || "",
-        discordLink: lb.discord_link || current.discordLink || "",
-        autoLogoSize: lb.auto_logo_size !== undefined ? Boolean(lb.auto_logo_size) : current.autoLogoSize,
-        removeLoaderFaq: Boolean(lb.remove_loader_faq),
-        removeGuides: Boolean(lb.remove_guides),
-      }));
-      if (lb.slug) {
-        const origin = String(process.env.NEXT_PUBLIC_SITE_URL || "").trim() || window.location.origin;
-        setLoaderBrandLink(`${origin.replace(/\/$/, "")}/loader?${lb.slug}`);
-      } else {
-        setLoaderBrandLink("");
-      }
-    } else {
-      setLoaderBrandBlocked(false);
-      setLoaderBrand({ ...LOADER_BRAND_DEFAULT });
-      setLoaderBrandLink("");
-      writeLoaderBrand({ ...LOADER_BRAND_DEFAULT });
-    }
 
     if (result.reseller?.license_format?.pattern) {
       const lf = result.reseller.license_format;
@@ -4116,8 +3459,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     if (Array.isArray(result.storeProducts)) {
       setStoreProducts(result.storeProducts);
       setStoreProductsBusy(false);
-      writeCachedCount(RESELL_CACHE_STORE_COUNT, result.storeProducts.length);
-      setStoreCountHint(result.storeProducts.length || 0);
     }
     if (Array.isArray(result.depositVariants)) {
       setDepositVariants(result.depositVariants);
@@ -4168,14 +3509,16 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       try {
         const token = await getAccessToken();
         if (!token || cancelled) return;
-        const response = await fetch("/api/resell-panel/dashboard", {
+        const mark = writeMark();
+        const response = await panelFetch("/api/resell-panel/dashboard", {
           headers: resellAuthHeaders(token),
           cache: "no-store",
         });
         const result = await response.json().catch(() => ({}));
         if (cancelled) return;
         if (await handleRevokedResponse(response, result, onLogout)) return;
-        if (!response.ok) return;
+        // An answer from before a change that was just made would take it off the screen. The next round brings it.
+        if (!response.ok || mark === null || mark !== writeMark()) return;
 
         if (Array.isArray(result.applications)) setApplications(result.applications);
         if (Array.isArray(result.licenses)) setLicenses(result.licenses);
@@ -4198,12 +3541,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
       if (copiedLicenseTimerRef.current) window.clearTimeout(copiedLicenseTimerRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!selectedLicenses.length) return undefined;
-    const timerId = window.setInterval(() => setExpiresTick((value) => value + 1), 1000);
-    return () => window.clearInterval(timerId);
-  }, [selectedLicenses.length]);
 
   async function handleGenerateKeys(event) {
     event.preventDefault();
@@ -4232,7 +3569,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     setGenerateMessage({ text: "", type: "" });
     try {
       const token = await getAccessToken();
-      const response = await fetch("/api/resell-panel/licenses", {
+      const response = await panelFetch("/api/resell-panel/licenses", {
         method: "POST",
         headers: resellAuthHeaders(token, { "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -4339,77 +3676,56 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
     }
   }
 
-  function renderNotificationCard(entry) {
-    const badges = Array.isArray(entry.badges)
-      ? entry.badges
-      : entry.badge_label
-        ? [{ label: entry.badge_label, color: entry.badge_color }]
-        : [];
-    const isNew = isEntryUnread(entry, notificationsReadThrough);
-    return (
-      <article key={entry.id} className={styles.notificationCard}>
-        <div className={styles.notificationCardBody}>
-          <div className={styles.notificationCardHeading}>
-            <h3 className={styles.notificationCardTitle}>{entry.title}</h3>
-            {isNew ? <span className={styles.feedItemNewBadge}>NEW</span> : null}
-            {badges.length ? (
-              <div className={styles.notificationBadgeRow}>
-                {badges.map((badge, index) => (
-                  <span
-                    key={`${entry.id}-badge-${index}`}
-                    className={styles.notificationBadge}
-                    style={{ background: badge.color || NOTIFICATION_BADGE_COLORS[0].value }}
-                  >
-                    {badge.label}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          <p className={styles.notificationCardDesc}>{entry.description}</p>
-          <div className={styles.notificationCardMeta}>
-            {entry.created_by ? (
-              <>
-                <span className={styles.notificationAuthorChip}>
-                  {entry.created_by_avatar_url ? (
-                    <img
-                      className={styles.notificationAuthorAvatar}
-                      src={entry.created_by_avatar_url}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span
-                      className={`${styles.notificationAuthorAvatar} ${styles.notificationAuthorAvatarFallback}`}
-                      aria-hidden="true"
-                    >
-                      <DiscordIcon size={11} />
-                    </span>
-                  )}
-                  <span className={styles.notificationAuthorName}>{entry.created_by}</span>
-                </span>
-                <span className={styles.notificationCardMetaSep} aria-hidden="true">
-                  ·
-                </span>
-              </>
-            ) : null}
-            <span>{formatDisplayDateTime(entry.created_at)}</span>
-          </div>
-        </div>
-      </article>
-    );
-  }
+  const isFirstLoad = busy && !applications.length && !licenses.length;
+  const dashboardRef = useRef(null);
+  useViewMotion(dashboardRef, view, { order: RESELL_VIEWS, ready: !isFirstLoad });
+  useRememberedCounts(
+    "resell",
+    {
+      applications: applications.length,
+      licenses: licenses.length,
+      transactions: transactions.length,
+      notifications: notifications.length,
+      members: teamMembers.length,
+    },
+    !busy && !sandbox
+  );
 
   const discordUsername = profile.discord_username || profile.username || profile.email || "-";
   const discordUserId = profile.discord_user_id || "-";
   const longIdentifier = profile.discord_auth_user_id || profile.id || "-";
+
+  const userMenu = {
+    name: profile.discord_username || profile.username || profile.email || "Reseller",
+    detail: (
+      <>
+        Balance:{" "}
+        <span
+          className={`${styles.sidebarUserBalanceValue}${
+            balanceDropActive ? ` ${styles.sidebarUserBalanceValueDrop}` : ""
+          }`}
+        >
+          {formatMoney(displayBalance)}
+        </span>
+      </>
+    ),
+    note: isTeamStaff ? "Support assistance" : "",
+    avatarUrl: profile.discord_avatar_url,
+    items: [
+      { label: "Settings", icon: Settings, onClick: () => requestView("settings") },
+      { label: "Website", icon: Globe, href: "https://phantom-cheats.com" },
+      { label: "Discord", icon: DiscordIcon, href: DISCORD_INVITE_URL },
+      { label: "Support", icon: HelpCircle, href: DISCORD_INVITE_URL },
+    ],
+    onSignOut: onLogout,
+  };
 
   return (
     <main className={`${styles.page}${theme === "light" ? ` ${styles.themeLight}` : ""}`}>
       <div
         className={`${styles.adminLayout}${compactMode ? ` ${styles.compactMode}` : ""}${
           mobileNavOpen ? ` ${styles.adminLayoutMobileNavOpen}` : ""
-        }${sandbox ? ` ${styles.adminLayoutSandbox}` : ""}`}
+        }${sandbox ? ` ${styles.adminLayoutSandbox}` : ""}${sidebarCollapsed ? ` ${styles.sidebarCollapsed}` : ""}`}
       >
       {sandbox ? (
         <div className={styles.sandboxBanner}>
@@ -4433,6 +3749,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
         >
           {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
+        <SidebarToggle collapsed={sidebarCollapsed} onToggle={toggleSidebarCollapsed} />
         <a href="/" className={styles.adminTopbarBrand}>
           <img src="/images/phantom-cheats-header.png" alt="phantom-cheats.com" />
         </a>
@@ -4624,15 +3941,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
           )}
         </div>
         <nav className={styles.adminTopbarNav}>
-          <a href="https://phantom-cheats.com" target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-            <Globe size={13} /> <span className={styles.adminTopbarLinkLabel}>Website</span>
-          </a>
-          <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-            <DiscordIcon size={14} /> <span className={styles.adminTopbarLinkLabel}>Discord</span>
-          </a>
-          <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className={styles.adminTopbarLink}>
-            <HelpCircle size={13} /> <span className={styles.adminTopbarLinkLabel}>Support</span>
-          </a>
           {!hideResponseTime ? <ResellerResponseMonitor configUrl={SUPABASE_URL} theme={theme} /> : null}
           {!hideTopbarNotifications ? (
           <div className={styles.topbarNotifWrap} ref={notifMenuRef}>
@@ -4663,7 +3971,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                 </div>
                 <div className={styles.topbarNotifList}>
                   {notificationsBusy && transactionsBusy && !topbarActivityFeed.length ? (
-                    <div className={styles.topbarNotifEmpty}>Loading…</div>
+                    <SkeletonBell />
                   ) : topbarActivityFeed.length ? (
                     topbarActivityFeed.map((item) => {
                       const Icon = item.kind === "transaction" ? Wallet : Bell;
@@ -4751,9 +4059,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
           >
             {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
           </button>
-          <button type="button" className={styles.adminTopbarSignOut} aria-label="Sign out" onClick={onLogout}>
-            <LogOut size={15} />
-          </button>
+          <PanelUserMenu {...userMenu} />
         </nav>
       </header>
 
@@ -4770,6 +4076,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
           id="resell-sidebar-nav"
           className={`${styles.adminSidebar}${mobileNavOpen ? ` ${styles.adminSidebarOpen}` : ""}`}
         >
+          <SidebarBrand />
           <div className={styles.adminSidebarScroll}>
             <div className={styles.adminNavSection}>
               <div className={styles.adminNavSectionLabel}>Getting Started</div>
@@ -4854,50 +4161,11 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                 </button>
                 <button
                   type="button"
-                  className={gatedNavClass("store", view === "store")}
-                  onClick={() => requestView("store")}
-                >
-                  <Store size={14} />
-                  <span className={styles.adminNavItemLabel}>Store</span>
-                </button>
-                <button
-                  type="button"
                   className={gatedNavClass("redeem", view === "redeem")}
                   onClick={() => requestView("redeem")}
                 >
                   <Ticket size={14} />
                   <span className={styles.adminNavItemLabel}>Redeem</span>
-                </button>
-              </div>
-            </div>
-
-            <div className={styles.adminNavSection}>
-              <div className={styles.adminNavSectionLabel}>Branding</div>
-              <div className={styles.adminNavItems}>
-                <button
-                  type="button"
-                  className={gatedNavClass("loader", view === "loader")}
-                  onClick={() => requestView("loader")}
-                >
-                  <Monitor size={14} />
-                  <span className={styles.adminNavItemLabel}>Loader</span>
-                  <span className={styles.adminNavNewBadge}>
-                    <img
-                      className={styles.adminNavNewBadgeIcon}
-                      src="https://cdn.discordapp.com/emojis/1429040489503395881.webp?size=96&animated=true"
-                      alt=""
-                      draggable={false}
-                    />
-                    NEW
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={gatedNavClass("menu-ui", view === "menu-ui")}
-                  onClick={() => requestView("menu-ui")}
-                >
-                  <PanelsTopLeft size={14} />
-                  <span className={styles.adminNavItemLabel}>Menu(s)</span>
                 </button>
               </div>
             </div>
@@ -4940,58 +4208,18 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                 </button>
               </div>
             </div>
+              <PanelGlide view={view} />
             </div>
             <div className={styles.adminSidebarFooter}>
               <PermissionDeniedToast message={permissionDeniedMessage} />
-              <div className={styles.sidebarUserStack}>
-                <div className={styles.sidebarUserCard}>
-                  {profile.discord_avatar_url ? (
-                    <img
-                      className={styles.sidebarUserAvatar}
-                      src={profile.discord_avatar_url}
-                      alt=""
-                    />
-                  ) : (
-                    <span className={styles.sidebarUserAvatarFallback} aria-hidden="true">
-                      <DiscordIcon size={16} />
-                    </span>
-                  )}
-                  <div className={styles.sidebarUserMeta}>
-                    <strong className={styles.sidebarUserName}>
-                      {profile.discord_username || profile.username || profile.email || "Reseller"}
-                    </strong>
-                    <span className={styles.sidebarUserBalance}>
-                      Balance:{" "}
-                      <span
-                        className={`${styles.sidebarUserBalanceValue}${
-                          balanceDropActive ? ` ${styles.sidebarUserBalanceValueDrop}` : ""
-                        }`}
-                      >
-                        {formatMoney(displayBalance)}
-                      </span>
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className={`${styles.adminTopbarSignOut} ${styles.sidebarUserLogout}`}
-                    aria-label="Sign out"
-                    onClick={onLogout}
-                  >
-                    <LogOut size={15} />
-                  </button>
-                </div>
-                {isTeamStaff ? (
-                  <div className={styles.sidebarStaffRibbon} aria-label="Support assistance">
-                    SUPPORT ASSISTANCE
-                  </div>
-                ) : null}
-              </div>
+              <PanelUserMenu {...userMenu} inSidebar />
             </div>
           </aside>
 
           <div className={styles.adminMain}>
           <div className={styles.adminContent}>
-            <div className={styles.dashboard}>
+            <div className={styles.dashboard} ref={dashboardRef}>
+              <PanelHeading root="Reseller" group={RESELL_VIEW_GROUPS[view]} title={RESELL_VIEW_TITLES[view]} onHome={() => requestView("welcome")} />
               {view === "welcome" ? (
                 <section className={styles.welcomeHub}>
                   <div className={styles.welcomeHero}>
@@ -5068,13 +4296,13 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
-                      <button type="button" className={styles.welcomeQuickCard} onClick={() => changeView("store")}>
+                      <button type="button" className={styles.welcomeQuickCard} onClick={() => changeView("redeem")}>
                         <span className={styles.welcomeQuickIcon}>
-                          <Store size={18} />
+                          <Ticket size={18} />
                         </span>
                         <span className={styles.welcomeQuickCopy}>
-                          <strong>Store</strong>
-                          <span>Rebrands, bots, and add-ons</span>
+                          <strong>Redeem</strong>
+                          <span>Use a coupon code</span>
                         </span>
                         <ArrowRight size={16} className={styles.welcomeQuickArrow} />
                       </button>
@@ -5168,7 +4396,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       </span>
                       <div className={styles.metricContent}>
                         <span className={styles.metricLabel}>Applications</span>
-                        <strong className={styles.metricValue}>{metricValue(accessibleApplications.length)}</strong>
+                        <strong className={styles.metricValue}>
+                          {isFirstLoad ? <SkeletonBlock className={styles.skeletonMetricValue} /> : metricValue(accessibleApplications.length)}
+                        </strong>
                       </div>
                     </div>
                     <div className={styles.metricCard}>
@@ -5177,7 +4407,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       </span>
                       <div className={styles.metricContent}>
                         <span className={styles.metricLabel}>Your Licenses</span>
-                        <strong className={styles.metricValue}>{metricValue(metrics.total)}</strong>
+                        <strong className={styles.metricValue}>
+                          {isFirstLoad ? <SkeletonBlock className={styles.skeletonMetricValue} /> : metricValue(metrics.total)}
+                        </strong>
                       </div>
                     </div>
                     <div className={styles.metricCard}>
@@ -5214,53 +4446,21 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                     </div>
                   ) : null}
 
-                  <DiscordNotificationWebhookPanel
-                    canEdit={canAct("notifications.edit_discord")}
-                    notifications={notifications}
-                    apiPath="/api/resell-panel/notification-webhook"
-                    persistId={String(profile?.id || reseller?.id || "")}
-                    initialWebhook={
-                      profile?.discord_notification_webhook ||
-                      reseller?.discord_notification_webhook ||
-                      ""
-                    }
-                    initialBranding={
-                      profile?.discord_notification_branding ||
-                      reseller?.discord_notification_branding ||
-                      null
-                    }
-                    initialUpdatedAt={profile?.updated_at || reseller?.updated_at || ""}
-                    getAccessToken={getAccessToken}
-                    authHeaders={resellAuthHeaders}
-                    onRevokedResponse={(response, result) =>
-                      handleRevokedResponse(response, result, onLogout)
-                    }
-                    onLogout={onLogout}
-                    idPrefix="resell"
-                    readOnlyHint="You do not have permission to edit Discord notifications."
-                    onSaved={(savedWebhook, savedBranding, savedAt) => {
-                      patchBootstrapDiscordWebhookCache(savedWebhook, savedBranding, savedAt);
-                      setProfile((current) =>
-                        mergeResellerProfile(current, {
-                          discord_notification_webhook: savedWebhook || null,
-                          discord_notification_branding: savedBranding,
-                          updated_at: savedAt,
-                        })
-                      );
-                    }}
-                  />
-
-
                   {notificationsBusy && !notifications.length ? (
-                    <div className={styles.emptyState}>Loading notifications…</div>
+                    <SkeletonNotes panel="resell" />
                   ) : notifications.length ? (
-                    notifications.map((entry) => renderNotificationCard(entry))
+                    <NotificationFeed
+                      title="News"
+                      entries={notifications}
+                      isNew={(entry) => isEntryUnread(entry, notificationsReadThrough)}
+                    />
                   ) : (
                     <div className={styles.emptyState}>No notifications yet.</div>
                   )}
                 </section>
               ) : view === "transactions" ? (
                 <div className={styles.transactionsView}>
+                  <TransactionMetrics transactions={transactions} />
                   <div className={styles.transactionsAnnounce} role="status">
                     <p>
                       Transaction history may take a few seconds to refresh after balance changes or purchases.
@@ -5271,7 +4471,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       <div>
                         <h2 className={styles.noSpaceBottom}>Transactions</h2>
                         <p className={styles.tableHeaderHint}>
-                          Balance changes, license purchases, and store activity on your account.
+                          Balance changes and purchases on your account.
                         </p>
                       </div>
                       <button
@@ -5303,9 +4503,11 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                           <div>Balance</div>
                         </div>
                         {transactionsBusy && !transactions.length ? (
-                          <div className={styles.emptyState}>Loading transactions…</div>
+                          <SkeletonRows panel="resell" of="transactions" />
                         ) : transactions.length ? (
-                          transactions.map((entry) => {
+                          transactionPages.shown.map((entry) => (
+                            <Still key={entry.id} watch={[entry, isEntryUnread(entry, transactionsReadThrough)]}>
+                              {() => {
                             const amount = Number(entry.amount) || 0;
                             const amountClass =
                               amount > 0
@@ -5318,7 +4520,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                             return (
                               <div
                                 className={`${styles.licenseTableRow} ${styles.transactionsColumns}`}
-                                key={entry.id}
                               >
                                 <div>{formatDisplayDateTime(entry.created_at)}</div>
                                 <div className={styles.transactionTypeCell}>
@@ -5346,33 +4547,24 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                 </div>
                               </div>
                             );
-                          })
+                              }}
+                            </Still>
+                          ))
                         ) : (
                           <div className={styles.emptyState}>No transactions yet.</div>
                         )}
                       </div>
+                      <Pager {...transactionPages.pager} name="transactions" />
                     </div>
                   </section>
                 </div>
               ) : view === "redeem" ? (
                 <div className={styles.transactionsView}>
-                  <div className={styles.transactionsAnnounce} role="status">
-                    <p>
-                      This page is only for redeeming store product coupons.{" "}
-                      <button
-                        type="button"
-                        className={styles.announceInlineLink}
-                        onClick={() => changeView("store")}
-                      >
-                        Store
-                      </button>
-                    </p>
-                  </div>
                   <section className={styles.storePanel}>
                     <div className={styles.storeHeader}>
                       <div>
                         <h2>Redeem coupon</h2>
-                        <p>Enter a store coupon from the admin dashboard to unlock its product.</p>
+                        <p>Enter a coupon you received to unlock its product or add balance.</p>
                       </div>
                     </div>
                     {redeemMessage.text ? (
@@ -5409,7 +4601,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       {redeemBusy ? "Checking…" : "Redeem"}
                     </button>
                     <p className={styles.redeemCouponHint}>
-                      Store coupons unlock products. Deposit coupons add balance (including bonus credit) to your
+                      Product coupons unlock products. Deposit coupons add balance (including bonus credit) to your
                       account.
                     </p>
                   </form>
@@ -5422,13 +4614,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       </div>
                     </div>
                     {storeProductsBusy && !redeemedProducts.length ? (
-                      redeemedCountHint > 0 ? (
-                        <StoreCardSkeletons count={redeemedCountHint} />
-                      ) : (
-                        <div className={styles.storePanelLoading} aria-busy="true" aria-label="Loading products">
-                          <PanelLoadingSpinner />
-                        </div>
-                      )
+                      <StoreCardSkeletons count={redeemedCountHint || 2} />
                     ) : redeemedProducts.length ? (
                       <div className={styles.storeGrid}>
                         {redeemedProducts.map((product) => (
@@ -5676,73 +4862,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                   </div>
                 </div>
                 </div>
-              ) : view === "store" ? (
-                <section className={styles.storePanel}>
-                  <div className={styles.storeHeader}>
-                    <div>
-                      <h2>Reseller Store</h2>
-                      <p>White-label tools and add-ons — pay securely via SellAuth.</p>
-                    </div>
-                  </div>
-                  {storeMessage.text ? (
-                    <div
-                      className={`${styles.message} ${storeMessage.type ? styles[`message${storeMessage.type}`] : ""}`}
-                    >
-                      {storeMessage.text}
-                    </div>
-                  ) : null}
-                  {storeProductsBusy && !storeProducts.length ? (
-                    <StoreCardSkeletons count={storeCountHint || 2} />
-                  ) : storeProducts.length ? (
-                    <div className={styles.storeGrid}>
-                      {storeProducts.map((product) => {
-                        const purchased = (profile?.purchased_store_product_ids || []).includes(
-                          String(product.id)
-                        );
-                        return (
-                          <article
-                            key={product.id || product.slug}
-                            className={`${styles.storeCard}${purchased ? ` ${styles.storeCardPurchased}` : ""}`}
-                          >
-                            <div className={styles.storeCardTop}>
-                              <h3>{product.name}</h3>
-                              <strong className={styles.storePrice}>
-                                {product.priceLabel || `$${Number(product.price || 0).toFixed(2)}`}
-                              </strong>
-                            </div>
-                            <p className={styles.storeDescription}>{product.description}</p>
-                            <div className={styles.storeCardFooter}>
-                              <span className={styles.storeVariant}>{product.variantLabel || "One-Time"}</span>
-                              {purchased ? (
-                                <button type="button" className={styles.storePurchasedBadge} disabled>
-                                  <CircleCheck size={14} />
-                                  Purchased
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className={`${styles.primaryButton}${actionDeniedClass(
-                                    canAct("store.purchase"),
-                                    "primary"
-                                  )}`}
-                                  onClick={() => {
-                                    setStoreMessage({ text: "", type: "" });
-                                    if (!assertStorePurchase()) return;
-                                    setStoreCheckoutProduct(product);
-                                  }}
-                                >
-                                  Buy now
-                                </button>
-                              )}
-                            </div>
-                          </article>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className={styles.emptyState}>No store products available.</div>
-                  )}
-                </section>
               ) : view === "team" ? (
                 <section className={styles.tableModule}>
                   <div className={styles.tableHeader}>
@@ -5774,7 +4893,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       />
                     </div>
                     {!teamLoaded ? (
-                      <div className={styles.emptyState}>Loading team…</div>
+                      <SkeletonTable panel="resell" of="members" rows={2} />
                     ) : (
                       <TeamMembersTable
                         members={teamMembers}
@@ -6314,42 +5433,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                     </div>
                   ) : null}
 
-                  <DiscordNotificationWebhookPanel
-                    canEdit={canAct("notifications.edit_discord")}
-                    notifications={notifications}
-                    apiPath="/api/resell-panel/notification-webhook"
-                    persistId={String(profile?.id || reseller?.id || "")}
-                    initialWebhook={
-                      profile?.discord_notification_webhook ||
-                      reseller?.discord_notification_webhook ||
-                      ""
-                    }
-                    initialBranding={
-                      profile?.discord_notification_branding ||
-                      reseller?.discord_notification_branding ||
-                      null
-                    }
-                    initialUpdatedAt={profile?.updated_at || reseller?.updated_at || ""}
-                    getAccessToken={getAccessToken}
-                    authHeaders={resellAuthHeaders}
-                    onRevokedResponse={(response, result) =>
-                      handleRevokedResponse(response, result, onLogout)
-                    }
-                    onLogout={onLogout}
-                    idPrefix="resell-settings"
-                    readOnlyHint="You do not have permission to edit Discord notifications."
-                    onSaved={(savedWebhook, savedBranding, savedAt) => {
-                      patchBootstrapDiscordWebhookCache(savedWebhook, savedBranding, savedAt);
-                      setProfile((current) =>
-                        mergeResellerProfile(current, {
-                          discord_notification_webhook: savedWebhook || null,
-                          discord_notification_branding: savedBranding,
-                          updated_at: savedAt,
-                        })
-                      );
-                    }}
-                  />
-
                   <div className={styles.settingsCard}>
                     <div className={styles.settingsCardHeader}>
                       <div className={styles.settingsCardHeaderRow}>
@@ -6431,611 +5514,11 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                     </div>
                   </div>
                 </section>
-              ) : view === "loader" ? (
-                <section className={styles.settingsPanel}>
-                  <div className={styles.settingsCard}>
-                    <div className={styles.settingsCardHeader}>
-                      <h2>Loader branding</h2>
-                      <p>Customize the look of your loader — brand color, name, logo and Discord link.</p>
-                    </div>
-                    <div className={styles.settingsCardBody}>
-                      {loaderBrandBlocked ? (
-                        <div className={styles.loaderBrandBlockedAnnounce} role="alert">
-                          <Ban size={18} className={styles.loaderBrandBlockedAnnounceIcon} aria-hidden="true" />
-                          <div className={styles.loaderBrandBlockedAnnounceBody}>
-                            <strong className={styles.loaderBrandBlockedAnnounceTitle}>
-                              Custom loader blocked
-                            </strong>
-                            <p>
-                              An administrator has blocked your custom loader page. Editing and the public link
-                              are disabled until the block is removed.
-                            </p>
-                          </div>
-                        </div>
-                      ) : null}
-                      <div className={styles.loaderBenefitBadges} aria-label="Loader branding benefits">
-                        {LOADER_BENEFIT_BADGES.map(({ label, Icon }) => (
-                          <span key={label} className={styles.loaderBenefitBadge}>
-                            <Icon size={13} strokeWidth={2.2} aria-hidden="true" />
-                            {label}
-                          </span>
-                        ))}
-                      </div>
-                      <div
-                        className={`${styles.loaderCustomizer}${
-                          loaderBrandBlocked ? ` ${styles.loaderCustomizerBlocked}` : ""
-                        }`}
-                        aria-disabled={loaderBrandBlocked || undefined}
-                      >
-                        <fieldset className={styles.loaderCustomizerForm} disabled={loaderBrandBlocked}>
-                          <div className={styles.loaderIdentityCard}>
-                            <div
-                              className={styles.loaderIdentityAccent}
-                              style={{
-                                background: isValidHexColor(loaderBrand.color) ? loaderBrand.color : "#9783d1",
-                              }}
-                              aria-hidden="true"
-                            />
-                            <div className={styles.loaderIdentityMain}>
-                              <div className={styles.loaderIdentityLogo}>
-                                {loaderBrand.logo ? (
-                                  <img src={loaderBrand.logo} alt="" />
-                                ) : (
-                                  <ImageIcon size={18} />
-                                )}
-                              </div>
-                              <div className={styles.loaderIdentityCopy}>
-                                <strong>{loaderBrand.brandName?.trim() || "Your brand"}</strong>
-                                <span>{loaderBrandLink ? "Custom loader ready" : "Draft branding"}</span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <section className={styles.loaderFormSection}>
-                            <div className={styles.loaderFormSectionHead}>
-                              <span>Appearance</span>
-                            </div>
-
-                            <div className={styles.loaderField}>
-                              <label className={styles.loaderFieldLabel} htmlFor="loader-brand-name">
-                                Brand name <span className={styles.loaderFieldRequired}>*</span>
-                              </label>
-                              <input
-                                id="loader-brand-name"
-                                type="text"
-                                className={styles.loaderTextInput}
-                                value={loaderBrand.brandName}
-                                onChange={(event) =>
-                                  setLoaderBrand((current) => ({ ...current, brandName: event.target.value }))
-                                }
-                                placeholder="Your brand name"
-                                maxLength={48}
-                                required
-                              />
-                            </div>
-
-                            <div className={styles.loaderField}>
-                              <div className={styles.loaderFieldTop}>
-                                <span className={styles.loaderFieldLabel}>
-                                  Logo <span className={styles.loaderFieldRequired}>*</span>
-                                </span>
-                                {loaderBrand.logo ? (
-                                  <button
-                                    type="button"
-                                    className={styles.loaderLogoRemoveLink}
-                                    onClick={handleLoaderLogoRemove}
-                                  >
-                                    <Trash2 size={13} />
-                                    Remove
-                                  </button>
-                                ) : null}
-                              </div>
-                              <label className={styles.loaderLogoDropzone}>
-                                {loaderBrand.logo ? (
-                                  <img
-                                    className={styles.loaderLogoDropzoneImg}
-                                    src={loaderBrand.logo}
-                                    alt="Logo preview"
-                                  />
-                                ) : (
-                                  <span className={styles.loaderLogoDropzoneEmpty}>
-                                    <Upload size={18} />
-                                    <strong>Upload logo</strong>
-                                    <span>PNG or JPG</span>
-                                  </span>
-                                )}
-                                <input
-                                  type="file"
-                                  accept="image/png,image/jpeg"
-                                  onChange={(event) => handleLoaderLogoUpload(event.target.files?.[0])}
-                                  disabled={loaderLogoBusy || loaderBrandBlocked}
-                                  hidden
-                                />
-                              </label>
-                              <label
-                                className={`checkout-terms${
-                                  loaderBrand.autoLogoSize ? " is-checked" : ""
-                                } ${styles.loaderAutoSizeCheck}`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(loaderBrand.autoLogoSize)}
-                                  onChange={(event) =>
-                                    setLoaderBrand((current) => ({
-                                      ...current,
-                                      autoLogoSize: event.target.checked,
-                                    }))
-                                  }
-                                />
-                                <span className="checkout-terms-box" aria-hidden="true">
-                                  {loaderBrand.autoLogoSize ? <Check size={14} strokeWidth={3} /> : null}
-                                </span>
-                                <span className="checkout-terms-text">Automatic logo size</span>
-                              </label>
-                            </div>
-
-                            <div className={styles.loaderField}>
-                              <span className={styles.loaderFieldLabel}>
-                                Color <span className={styles.loaderFieldRequired}>*</span>
-                              </span>
-                              <div className={styles.loaderColorControl}>
-                                <label
-                                  className={styles.loaderColorSwatch}
-                                  style={{
-                                    "--loader-swatch": isValidHexColor(loaderBrand.color)
-                                      ? loaderBrand.color
-                                      : "#9783d1",
-                                  }}
-                                  title="Pick brand color"
-                                >
-                                  <span className={styles.loaderColorSwatchFill} aria-hidden="true" />
-                                  <input
-                                    type="color"
-                                    className={styles.loaderColorPicker}
-                                    value={isValidHexColor(loaderBrand.color) ? loaderBrand.color : "#9783d1"}
-                                    onChange={(event) => handleLoaderColorChange(event.target.value)}
-                                    aria-label="Pick brand color"
-                                  />
-                                </label>
-                                <div className={styles.loaderColorHexWrap}>
-                                  <span className={styles.loaderColorHexPrefix} aria-hidden="true">
-                                    #
-                                  </span>
-                                  <input
-                                    id="loader-brand-color"
-                                    type="text"
-                                    className={styles.loaderColorInput}
-                                    value={String(loaderBrand.color || "").replace(/^#/, "")}
-                                    onChange={(event) => {
-                                      const raw = event.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
-                                      handleLoaderColorChange(raw ? `#${raw}` : "#");
-                                    }}
-                                    placeholder="a32e3b"
-                                    maxLength={6}
-                                    spellCheck={false}
-                                    aria-label="Brand color hex code"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </section>
-
-                          <section className={`${styles.loaderFormSection} ${styles.loaderFormSectionOptions}`}>
-                            <div className={styles.loaderFormSectionHead}>
-                              <span>Options</span>
-                            </div>
-
-                            <label
-                              className={`checkout-terms${
-                                loaderBrand.removeLoaderFaq ? " is-checked" : ""
-                              } ${styles.loaderAutoSizeCheck}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={Boolean(loaderBrand.removeLoaderFaq)}
-                                onChange={(event) =>
-                                  setLoaderBrand((current) => ({
-                                    ...current,
-                                    removeLoaderFaq: event.target.checked,
-                                  }))
-                                }
-                              />
-                              <span className="checkout-terms-box" aria-hidden="true">
-                                {loaderBrand.removeLoaderFaq ? <Check size={14} strokeWidth={3} /> : null}
-                              </span>
-                              <span className={`checkout-terms-text ${styles.settingsOptionLabelWithHelp}`}>
-                                Remove Loader FAQ
-                                <button
-                                  type="button"
-                                  className={styles.settingsHelpTip}
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    setLoaderOptionHelp("faq");
-                                  }}
-                                  aria-label="What does Remove Loader FAQ do?"
-                                >
-                                  <HelpCircle size={14} />
-                                </button>
-                              </span>
-                            </label>
-
-                            <label
-                              className={`checkout-terms${
-                                loaderBrand.removeGuides ? " is-checked" : ""
-                              } ${styles.loaderAutoSizeCheck}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={Boolean(loaderBrand.removeGuides)}
-                                onChange={(event) =>
-                                  setLoaderBrand((current) => ({
-                                    ...current,
-                                    removeGuides: event.target.checked,
-                                  }))
-                                }
-                              />
-                              <span className="checkout-terms-box" aria-hidden="true">
-                                {loaderBrand.removeGuides ? <Check size={14} strokeWidth={3} /> : null}
-                              </span>
-                              <span className={`checkout-terms-text ${styles.settingsOptionLabelWithHelp}`}>
-                                Remove Guides
-                                <button
-                                  type="button"
-                                  className={styles.settingsHelpTip}
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    setLoaderOptionHelp("guides");
-                                  }}
-                                  aria-label="What does Remove Guides do?"
-                                >
-                                  <HelpCircle size={14} />
-                                </button>
-                              </span>
-                            </label>
-                          </section>
-
-                          <section className={styles.loaderFormSection}>
-                            <div className={styles.loaderFormSectionHead}>
-                              <span>Links</span>
-                            </div>
-
-                            <div className={styles.loaderField}>
-                              <label className={styles.loaderFieldLabel} htmlFor="loader-discord-link">
-                                Discord
-                              </label>
-                              <input
-                                id="loader-discord-link"
-                                type="url"
-                                className={styles.loaderTextInput}
-                                value={loaderBrand.discordLink}
-                                onChange={(event) =>
-                                  setLoaderBrand((current) => ({ ...current, discordLink: event.target.value }))
-                                }
-                                placeholder="https://discord.gg/your-server"
-                                spellCheck={false}
-                              />
-                            </div>
-                          </section>
-
-                          <section className={`${styles.loaderFormSection} ${styles.loaderFormSectionGenerate}`}>
-                            <div className={styles.loaderFormSectionHead}>
-                              <span>{hasCreatedLoader ? "Link" : "Generation"}</span>
-                            </div>
-
-                            {hasCreatedLoader ? (
-                              <>
-                                <div className={styles.loaderField}>
-                                  <span className={styles.loaderFieldLabel}>Public loader link</span>
-                                  <div className={styles.loaderBrandLinkWrap}>
-                                    <input
-                                      type="text"
-                                      readOnly
-                                      value={loaderBrandLink}
-                                      className={styles.loaderBrandLinkInput}
-                                      onFocus={(event) => event.target.select()}
-                                    />
-                                    <button
-                                      type="button"
-                                      className={styles.loaderBrandLinkCopy}
-                                      onClick={handleCopyLoaderLink}
-                                      title={loaderLinkCopied ? "Copied" : "Copy link"}
-                                      aria-label={loaderLinkCopied ? "Copied" : "Copy link"}
-                                    >
-                                      {loaderLinkCopied ? <Check size={14} /> : <Copy size={14} />}
-                                    </button>
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className={`${styles.primaryButton} ${styles.loaderSaveButton}`}
-                                  onClick={() => void handleLoaderSave()}
-                                  disabled={loaderSaving || loaderBrandBlocked}
-                                >
-                                  <Save size={16} />
-                                  {loaderSaving ? "Saving…" : "Save branding"}
-                                </button>
-                              </>
-                            ) : (
-                              <button
-                                type="button"
-                                className={`${styles.primaryButton} ${styles.loaderSaveButton}`}
-                                onClick={handleGenerateLoader}
-                                disabled={loaderSaving || loaderGatePhase === "generating"}
-                              >
-                                <Loader size={16} />
-                                {loaderSaving ? "Generating…" : "Generate Loader"}
-                              </button>
-                            )}
-
-                            {loaderMessage.text ? (
-                              <div
-                                className={`${styles.message} ${styles.loaderGenerateMessage} ${
-                                  loaderMessage.type ? styles[`message${loaderMessage.type}`] : ""
-                                }`}
-                              >
-                                {loaderMessage.text}
-                              </div>
-                            ) : null}
-                          </section>
-                        </fieldset>
-
-                        <div className={styles.loaderPreviewWrap}>
-                          <span className={styles.loaderPreviewLabel}>
-                            <Eye size={13} strokeWidth={2.2} aria-hidden="true" />
-                            Live preview
-                          </span>
-                          <div className={styles.loaderPreviewStage}>
-                            <LoaderPreview
-                              brand={{
-                                color: loaderBrand.color,
-                                brandName: loaderBrand.brandName,
-                                logo: loaderBrand.logo,
-                                discordLink: loaderBrand.discordLink,
-                                autoLogoSize: loaderBrand.autoLogoSize,
-                                removeLoaderFaq: loaderBrand.removeLoaderFaq,
-                                removeGuides: loaderBrand.removeGuides,
-                                productSlugs: accessibleLoaderSlugs,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  {loaderOptionHelp
-                    ? createPortal(
-                        <div
-                          className={`${styles.adminModal}${theme === "light" ? ` ${styles.themeLight}` : ""}`}
-                          onClick={() => setLoaderOptionHelp(null)}
-                        >
-                          <div
-                            className={`redeem-panel ${styles.adminResponsePanel}`}
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <div className="redeem-panel-header">
-                              <div>
-                                <div className="redeem-panel-kicker">Loader branding</div>
-                                <h3>
-                                  {loaderOptionHelp === "faq" ? "Remove Loader FAQ" : "Remove Guides"}
-                                </h3>
-                              </div>
-                              <button
-                                type="button"
-                                className="redeem-close"
-                                aria-label="Close"
-                                onClick={() => setLoaderOptionHelp(null)}
-                              >
-                                <X size={18} />
-                              </button>
-                            </div>
-                            <div className="redeem-panel-body">
-                              <p className={styles.loaderOptionHelpText}>
-                                {loaderOptionHelp === "faq"
-                                  ? "Hides the Actions button “How to launch loader” on your custom loader page. That button opens Loader FAQ / setup pages on phantom-cheats.com."
-                                  : "Hides the Actions button “Initialization guide” on your custom loader page. That button opens product Guides on phantom-cheats.com."}
-                              </p>
-                              <div className={styles.loaderOptionHelpImageWrap}>
-                                <img
-                                  className={styles.loaderOptionHelpImage}
-                                  src="/images/loader-actions-help.png"
-                                  alt="Actions card showing How to launch loader, Initialization guide, and Contact support"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        </div>,
-                        document.body
-                      )
-                    : null}
-                  {loaderGenerateOpen
-                    ? createPortal(
-                        <div
-                          className={`${styles.adminModal}${theme === "light" ? ` ${styles.themeLight}` : ""}`}
-                          onClick={() => {
-                            if (loaderGatePhase !== "generating") closeLoaderGenerateModal();
-                          }}
-                        >
-                          <div
-                            className={`redeem-panel ${styles.adminResponsePanel} ${styles.loaderGeneratePanel}`}
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <div className="redeem-panel-header">
-                              <div>
-                                <div className="redeem-panel-kicker">Loader branding</div>
-                                <h3>
-                                  {loaderGatePhase === "oops"
-                                    ? "Generation failed"
-                                    : loaderGatePhase === "success"
-                                      ? "Loader ready"
-                                      : "Generate Loader"}
-                                </h3>
-                              </div>
-                              <button
-                                type="button"
-                                className="redeem-close"
-                                aria-label="Close"
-                                disabled={loaderGatePhase === "generating"}
-                                onClick={closeLoaderGenerateModal}
-                              >
-                                <X size={18} />
-                              </button>
-                            </div>
-                            <div className="redeem-panel-body">
-                              {loaderGatePhase === "generating" ? (
-                                <div className={styles.loaderGenerateProgressBlock}>
-                                  <div className={styles.loaderGenerateProgressMeta}>
-                                    <Loader2 size={15} className={styles.loaderGenerateSpinner} />
-                                    <span>Generating loader…</span>
-                                    <strong>{Math.round(loaderGenerateProgress)}%</strong>
-                                  </div>
-                                  <div className={styles.loaderGenerateTrack} aria-hidden="true">
-                                    <div
-                                      className={styles.loaderGenerateFill}
-                                      style={{ width: `${Math.min(100, loaderGenerateProgress)}%` }}
-                                    />
-                                  </div>
-                                  <p className={styles.loaderGenerateFootnote}>
-                                    Building your branded loader page from the customizer settings.
-                                  </p>
-                                </div>
-                              ) : loaderGatePhase === "success" ? (
-                                <div className={styles.loaderGenerateSuccess}>
-                                  <div className={styles.loaderGenerateSuccessIcon} aria-hidden="true">
-                                    <CircleCheck size={34} />
-                                  </div>
-                                  <div className={styles.loaderGenerateSuccessCopy}>
-                                    <h3>Success</h3>
-                                    <p>Your custom loader is ready. The public link stays permanent.</p>
-                                  </div>
-                                  <div className={styles.loaderField}>
-                                    <span className={styles.loaderFieldLabel}>Public loader link</span>
-                                    <div className={styles.loaderBrandLinkWrap}>
-                                      <input
-                                        type="text"
-                                        readOnly
-                                        value={loaderGenerateSuccessLink || loaderBrandLink}
-                                        className={styles.loaderBrandLinkInput}
-                                        onFocus={(event) => event.target.select()}
-                                      />
-                                      <button
-                                        type="button"
-                                        className={styles.loaderBrandLinkCopy}
-                                        onClick={handleCopyLoaderLink}
-                                        title={loaderLinkCopied ? "Copied" : "Copy link"}
-                                        aria-label={loaderLinkCopied ? "Copied" : "Copy link"}
-                                      >
-                                        {loaderLinkCopied ? <Check size={14} /> : <Copy size={14} />}
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className={styles.primaryButton}
-                                    onClick={closeLoaderGenerateModal}
-                                  >
-                                    Done
-                                  </button>
-                                </div>
-                              ) : (
-                                <div className={styles.loaderGenerateOops}>
-                                  <img
-                                    className={styles.loaderGenerateOopsEmoji}
-                                    src="/images/loader-rebrand-oops.webp"
-                                    alt=""
-                                  />
-                                  <div className={styles.loaderGenerateOopsCopy}>
-                                    <h3>Purchase required</h3>
-                                    <code className={styles.loaderGenerateOopsCode}>
-                                      {loaderOops?.code || LOADER_GENERATE_OOPS.code}
-                                    </code>
-                                    <p>
-                                      {loaderOops?.text || LOADER_GENERATE_OOPS.text}
-                                    </p>
-                                  </div>
-                                  <div className={styles.loaderGenerateBuyRow}>
-                                    <button
-                                      type="button"
-                                      className={styles.primaryButton}
-                                      onClick={() => openLoaderRebrandCheckout("balance")}
-                                      disabled={!loaderRebrandProduct}
-                                    >
-                                      <Wallet size={15} />
-                                      Buy with balance
-                                      {loaderRebrandProduct?.priceLabel
-                                        ? ` · ${loaderRebrandProduct.priceLabel}`
-                                        : ""}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className={styles.secondaryButton}
-                                      onClick={() => openLoaderRebrandCheckout("crypto")}
-                                      disabled={!loaderRebrandProduct}
-                                    >
-                                      <Bitcoin size={15} />
-                                      Buy with crypto
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>,
-                        document.body
-                      )
-                    : null}
-                </section>
-              ) : view === "menu-ui" ? (
-                <section className={styles.tableModule}>
-                  <div className={styles.tableContent}>
-                    <div className={styles.emptyState}>
-                      Cheat(s) & Softwares customization menu dashboard - Soon...
-                    </div>
-                  </div>
-                </section>
               ) : (
                 <>
                   {(view === "applications" || view === "licenses") &&
                     !(view === "applications" && featuresApp) && (
-                    <div className={styles.metrics}>
-                      <div className={styles.metricCard}>
-                        <span className={styles.metricIcon} aria-hidden="true">
-                          <KeyRound size={22} />
-                        </span>
-                        <div className={styles.metricContent}>
-                          <span className={styles.metricLabel}>Total Licenses</span>
-                          <strong className={styles.metricValue}>{metricValue(metrics.total)}</strong>
-                        </div>
-                      </div>
-                      <div className={styles.metricCard}>
-                        <span className={styles.metricIcon} aria-hidden="true">
-                          <CircleCheck size={22} />
-                        </span>
-                        <div className={styles.metricContent}>
-                          <span className={styles.metricLabel}>Active</span>
-                          <strong className={styles.metricValue}>{metricValue(metrics.active)}</strong>
-                        </div>
-                      </div>
-                      <div className={styles.metricCard}>
-                        <span className={styles.metricIcon} aria-hidden="true">
-                          <Clock3 size={22} />
-                        </span>
-                        <div className={styles.metricContent}>
-                          <span className={styles.metricLabel}>Expired</span>
-                          <strong className={styles.metricValue}>{metricValue(metrics.expired)}</strong>
-                        </div>
-                      </div>
-                      <div className={styles.metricCard}>
-                        <span className={styles.metricIcon} aria-hidden="true">
-                          <Ban size={22} />
-                        </span>
-                        <div className={styles.metricContent}>
-                          <span className={styles.metricLabel}>Banned</span>
-                          <strong className={styles.metricValue}>{metricValue(metrics.banned)}</strong>
-                        </div>
-                      </div>
-                    </div>
+                    <LicenseMetrics licenses={licenses} metrics={isFirstLoad ? null : metrics} />
                   )}
 
                   <div className={`${styles.message} ${message.type ? styles[`message${message.type}`] : ""}`}>
@@ -7146,7 +5629,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                               <div>Action</div>
                             </div>
                             {busy && !applications.length ? (
-                              <div className={styles.emptyState}>Loading applications…</div>
+                              <SkeletonRows panel="resell" of="applications" />
                             ) : scopedApplications.length ? (
                               scopedApplications.map((app) => {
                                 const locked = app.locked === true || app.has_access === false;
@@ -7251,6 +5734,17 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                           </div>
                         </div>
                       </section>
+                    ) : null}
+
+                    {view === "applications" && !featuresApp ? (
+                      <ApplicationActivity
+                        licenses={licenses}
+                        applications={accessibleApplications}
+                        transactions={transactions}
+                        showTransactions={canView("transactions")}
+                        getAppImage={(app) => getAppImageUrl(app.id)}
+                        onSeeTransactions={() => requestView("transactions")}
+                      />
                     ) : null}
 
                     {view === "licenses" ? (
@@ -7364,15 +5858,16 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                               </div>
 
                               {busy && !licenses.length ? (
-                                <div className={styles.emptyState}>Loading licenses…</div>
+                                <SkeletonRows panel="resell" of="licenses" />
                               ) : selectedLicenses.length ? (
                                 visibleLicenses.length ? (
-                                  visibleLicenses.map((license) => {
-                                    void expiresTick;
+                                  licensePages.shown.map((license) => (
+                                    <Still key={license.id} watch={[license, copiedLicenseId === String(license.id), licenseDeleteBusyId === String(license.id), selectedApp?.name, panelPermissions]}>
+                                      {() => {
                                     const tone = getStatusTone(license.status);
                                     const deleting = licenseDeleteBusyId === String(license.id);
                                     return (
-                                      <div className={styles.licenseTableRow} key={license.id}>
+                                      <div className={styles.licenseTableRow}>
                                         <div className={styles.licenseDiscordUser}>
                                           {license.discord_avatar_url ? (
                                             <img
@@ -7402,7 +5897,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                               canAct("licenses.copy"),
                                               "copy"
                                             )}`}
-                                            onClick={() => void handleCopyLicenseKey(license)}
+                                            onClick={() => void rowActions.current.handleCopyLicenseKey(license)}
                                             title={
                                               copiedLicenseId === String(license.id)
                                                 ? "Copied"
@@ -7438,7 +5933,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                             {formatLicenseStatus(license.status)}
                                           </span>
                                         </div>
-                                        <div>{formatLicenseExpiresLabel(license)}</div>
+                                        <div>
+                                          <LiveText read={() => formatLicenseExpiresLabel(license)} />
+                                        </div>
                                         <div className={styles.tableActionsCell}>
                                           <div className={styles.adminInlineActions}>
                                             <button
@@ -7448,7 +5945,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                               )}`}
                                               title="HWID Reset"
                                               aria-label="HWID Reset"
-                                              onClick={() => void handleResetHwid(license)}
+                                              onClick={() => void rowActions.current.handleResetHwid(license)}
                                               disabled={deleting}
                                             >
                                               <RefreshCw size={15} />
@@ -7460,7 +5957,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                               )}`}
                                               title="License Information"
                                               aria-label="License Information"
-                                              onClick={() => openLicenseInfo(license)}
+                                              onClick={() => rowActions.current.openLicenseInfo(license)}
                                               disabled={deleting}
                                             >
                                               <Info size={15} />
@@ -7472,7 +5969,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                               )}`}
                                               title={isBannedLicense(license) ? "Unban" : "Ban"}
                                               aria-label={isBannedLicense(license) ? "Unban" : "Ban"}
-                                              onClick={() => void handleToggleBan(license)}
+                                              onClick={() => void rowActions.current.handleToggleBan(license)}
                                               disabled={deleting}
                                             >
                                               <Ban size={15} />
@@ -7484,7 +5981,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                               )}`}
                                               title="Delete (no refund)"
                                               aria-label="Delete license"
-                                              onClick={() => void handleDeleteLicense(license)}
+                                              onClick={() => void rowActions.current.handleDeleteLicense(license)}
                                               disabled={deleting}
                                             >
                                               <Trash2 size={15} />
@@ -7493,7 +5990,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                         </div>
                                       </div>
                                     );
-                                  })
+                                      }}
+                                    </Still>
+                                  ))
                                 ) : (
                                   <div className={styles.emptyState}>No licenses match your search.</div>
                                 )
@@ -7507,6 +6006,7 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                                 </div>
                               )}
                             </div>
+                            <Pager {...licensePages.pager} name="licenses" />
                           </div>
                           <div className={styles.tableBottomCaption}>
                             <div>Only licenses generated by your reseller account are shown here.</div>
@@ -7600,9 +6100,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                   {generateMessage.text}
                 </div>
                 <div className={styles.formActions}>
-                  <button className={styles.secondaryButton} type="button" onClick={() => setGenerateOpen(false)}>
-                    Cancel
-                  </button>
                   <button
                     className={styles.primaryButton}
                     type="submit"
@@ -7654,7 +6151,9 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                 </div>
                 <div className={styles.licenseInfoSection}>
                   <h3>Expires</h3>
-                  <p>{formatLicenseExpiresLabel(activeLicenseInfo)}</p>
+                  <p>
+                  <LiveText read={() => formatLicenseExpiresLabel(activeLicenseInfo)} />
+                </p>
                 </div>
 
                 {(() => {
@@ -7785,74 +6284,6 @@ function ResellDashboard({ reseller, onLogout, sandbox = false }) {
                       >
                         <Bitcoin size={15} />
                         Buy with crypto
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
-
-      {addonsPromoOpen
-        ? createPortal(
-            <div
-              className={`${styles.adminModal}${theme === "light" ? ` ${styles.themeLight}` : ""}`}
-              onClick={closeAddonsPromo}
-            >
-              <div
-                className={`redeem-panel ${styles.adminResponsePanel} ${styles.addonsPromoPanel}`}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="redeem-panel-header">
-                  <div>
-                    <div className="redeem-panel-kicker">Reseller add-ons</div>
-                    <h3>Upgrade your toolkit</h3>
-                  </div>
-                  <button
-                    type="button"
-                    className="redeem-close"
-                    aria-label="Close"
-                    onClick={dismissAddonsPromo}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <div className="redeem-panel-body">
-                  <div className={styles.addonsPromoBody}>
-                    <p>
-                      Unlock white-label tools for your brand — start with a{" "}
-                      <strong>Custom Loader</strong>, then explore more add-ons in the reseller store.
-                    </p>
-                    {addonsPromoListProducts.length ? (
-                      <ul className={styles.addonsPromoList}>
-                        {addonsPromoListProducts.map((product) => (
-                          <li key={product.id || product.slug}>
-                            <strong>{product.name}</strong>
-                            <span>{product.priceLabel || `$${Number(product.price || 0).toFixed(2)}`}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                    <div className={styles.addonsPromoActions}>
-                      <div className={styles.addonsPromoPrimaryActions}>
-                        <button type="button" className={styles.primaryButton} onClick={openAddonsPromoStore}>
-                          <Store size={15} />
-                          Purchase
-                        </button>
-                        <button type="button" className={styles.secondaryButton} onClick={openAddonsPromoCustomizer}>
-                          <Palette size={15} />
-                          Customize Your Loader
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        className={`${styles.secondaryButton} ${styles.addonsPromoDeclineButton}`}
-                        onClick={dismissAddonsPromo}
-                      >
-                        <X size={15} />
-                        Decline
                       </button>
                     </div>
                   </div>
@@ -8068,7 +6499,7 @@ function ResellPanelContent({ sandbox = false }) {
           return;
         }
 
-        let response = await fetch("/api/resell-panel/session", {
+        let response = await panelFetch("/api/resell-panel/session", {
           headers: resellAuthHeaders(token),
           cache: "no-store",
         });
@@ -8092,7 +6523,7 @@ function ResellPanelContent({ sandbox = false }) {
           const refreshed = await refreshSessionOnce();
           if (cancelled) return;
           if (refreshed) {
-            response = await fetch("/api/resell-panel/session", {
+            response = await panelFetch("/api/resell-panel/session", {
               headers: resellAuthHeaders(refreshed),
               cache: "no-store",
             });
@@ -8281,59 +6712,48 @@ function ResellPanelContent({ sandbox = false }) {
     return <ResellDashboard reseller={activeReseller} onLogout={() => void handleLogout()} />;
   }
 
-  // Never flash the login FAQ / "Checking access" gate — only a spinner while bootstrapping.
+  // Never flash the login FAQ / "Checking access" gate, only the panel without its data while bootstrapping.
   if (showLoading || (likelySignedIn && accessState.status !== "denied" && accessState.status !== "guest")) {
     return (
       <main
         className={`${styles.page}${theme === "light" ? ` ${styles.themeLight}` : ""}`}
         aria-busy="true"
         aria-label="Loading reseller panel"
+        suppressHydrationWarning
       >
-        <div className={styles.panelBootLoading}>
-          <div className={styles.panelLoadingSpinner} />
-        </div>
+        <PanelBootSkeleton
+          panel="resell"
+          titles={RESELL_VIEW_TITLES}
+          groups={RESELL_VIEW_GROUPS}
+          readView={() => readResellView()}
+          isGuest={() => !readStoredAuthUser() && !new URLSearchParams(window.location.search).has("code")}
+          themeKey={RESELL_SETTINGS_THEME_KEY}
+        />
       </main>
     );
   }
 
-  const authOptionsProps = {
-    showAuthOptions: true,
-    termsAccepted,
-    onTermsChange: setTermsAccepted,
-    rememberMe,
-    onRememberChange: handleRememberChange,
-    theme,
-    onThemeToggle: handleLoginThemeToggle,
-  };
-
   return (
-    <PanelLoginGate
-      theme={theme}
-      brand="Reseller Panel"
-      description="Manage applications, licenses, and balance with your Discord reseller account."
-    >
-      {!user || accessState.status === "guest" ? (
-        <ResellLoginCard
-          title="Login using Discord"
-          description="Sign in with the Discord account linked to your reseller email."
-          error={accessState.error}
-          primaryLabel="Login with Discord"
-          onPrimary={() => void handleDiscordLogin()}
-          primaryBusy={loginBusy}
-          {...authOptionsProps}
-        />
-      ) : (
-        <ResellLoginCard
-          title="Access denied"
-          description={accessState.error || "This Discord account is not registered as a reseller."}
-          secondaryLabel="Logout"
-          onSecondary={() => void handleLogout()}
-          theme={theme}
-          onThemeToggle={handleLoginThemeToggle}
-          showAuthOptions={false}
-        />
-      )}
-    </PanelLoginGate>
+    <main className={`${styles.page}${theme === "light" ? ` ${styles.themeLight}` : ""}`}>
+      <PanelSignIn panel="resell" theme={theme} onThemeToggle={handleLoginThemeToggle}>
+        {!user || accessState.status === "guest" ? (
+          <ResellSignIn
+            error={accessState.error}
+            isBusy={loginBusy}
+            isTermsAccepted={termsAccepted}
+            onTermsChange={setTermsAccepted}
+            isRemembered={rememberMe}
+            onRememberChange={handleRememberChange}
+            onLogin={() => void handleDiscordLogin()}
+          />
+        ) : (
+          <SignInDenied
+            message={accessState.error || "This Discord account is not registered as a reseller."}
+            onLogout={() => void handleLogout()}
+          />
+        )}
+      </PanelSignIn>
+    </main>
   );
 }
 

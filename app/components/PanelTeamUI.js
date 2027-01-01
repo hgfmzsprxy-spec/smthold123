@@ -18,9 +18,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDisplayDateTime } from "../../lib/loader-redeem";
-import styles from "./AdminPage.module.css";
+import AdminPermissionEditor from "./AdminPermissionEditor";
+import styles from "./PanelTheme.module.css";
 import {
-  ADMIN_PERM_GROUPS,
   RESELLER_PERM_GROUPS,
   defaultAdminStaffPermissions,
   defaultResellerStaffPermissions,
@@ -243,7 +243,6 @@ export function PermissionDeniedToast({ message }) {
 }
 
 export function TeamPermissionEditor({ kind = "reseller", value, onChange, applications = [] }) {
-  const groups = kind === "admin" ? ADMIN_PERM_GROUPS : RESELLER_PERM_GROUPS;
   const perms = normalizePermissions(value, kind);
 
   function toggle(key) {
@@ -264,7 +263,8 @@ export function TeamPermissionEditor({ kind = "reseller", value, onChange, appli
 
   return (
     <div className={styles.teamPermEditor}>
-      {groups.map((group) => (
+      {kind === "admin" ? <AdminPermissionEditor value={perms} onChange={onChange} /> : null}
+      {(kind === "admin" ? [] : RESELLER_PERM_GROUPS).map((group) => (
         <div key={group.id} className={styles.teamPermGroup}>
           <strong className={styles.teamPermGroupTitle}>{group.label}</strong>
           <div className={styles.teamPermGrid}>
@@ -320,7 +320,7 @@ export function TeamPermissionEditor({ kind = "reseller", value, onChange, appli
         <strong className={styles.teamPermGroupTitle}>Limits</strong>
         <div className={styles.teamLimitRow}>
           <label>
-            <span>Max generate qty</span>
+            <span>{kind === "admin" ? "Most licenses generated at once" : "Max generate qty"}</span>
             <input
               type="number"
               min="1"
@@ -335,7 +335,8 @@ export function TeamPermissionEditor({ kind = "reseller", value, onChange, appli
               }
             />
           </label>
-          <label>
+          {/* Nothing counts what an admin generated in a day, so it is not offered there. */}
+          {kind === "admin" ? null : <label>
             <span>Generate per day</span>
             <input
               type="number"
@@ -350,7 +351,7 @@ export function TeamPermissionEditor({ kind = "reseller", value, onChange, appli
                 })
               }
             />
-          </label>
+          </label>}
         </div>
       </div>
     </div>
@@ -459,9 +460,6 @@ export function TeamMemberDrawer({
               {displayError ? <div className={`${styles.message} ${styles.messageerror}`}>{displayError}</div> : null}
 
               <div className={styles.formActions}>
-                <button type="button" className={styles.secondaryButton} onClick={handleClose}>
-                  Cancel
-                </button>
                 <button type="submit" className={styles.primaryButton} disabled={busy}>
                   <Plus size={14} />
                   {mode === "add" ? "Add member" : "Save permissions"}

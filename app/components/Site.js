@@ -98,7 +98,8 @@ import Advantages from "./Advantages";
 import { artwork } from "./BestSellersShowcase";
 import { ProductPaymentMethods } from "./ProductPaymentMethods";
 import { PurchaseCountryFlag } from "./PurchaseCountryFlag";
-import { SkeletonBlock, LoaderCardSkeleton } from "./Skeleton";
+import { ChangelogSkeleton, GateSkeleton, LoaderCardSkeleton, ReviewCardSkeleton, SkeletonBlock } from "./Skeleton";
+import { usePageMotion } from "./motion";
 import { LoaderDownloadModal } from "./LoaderDownloadModal";
 import { LoaderRedeemModal } from "./LoaderRedeemModal";
 import HeroStats from "./HeroStats";
@@ -467,12 +468,15 @@ function buildBrandColorVars(color) {
 }
 
 export function PageChrome({ active, children, brand }) {
+  const shellRef = useRef(null);
   useScrollReveal();
+  usePageMotion(shellRef);
 
   const brandVars = brand ? buildBrandColorVars(brand.color) : null;
 
   return (
     <div
+      ref={shellRef}
       className={`site-shell${brand ? " site-shell--branded" : ""}`}
       style={brandVars || undefined}
     >
@@ -3164,7 +3168,7 @@ function ProductShowcaseVideo({ src = "", streamableId = "", chapters = [], id, 
         />
       ) : (
         <div className="product-showcase-pending" role="status">
-          <span>{statusMessage}</span>
+          {mediaStatus === "loading" ? <SkeletonBlock className="skeleton-fill" /> : <span>{statusMessage}</span>}
         </div>
       )}
       {centerAction ? (
@@ -4296,7 +4300,11 @@ function ReviewsContent({ reviews: initialReviews = [], onReviewsMetaChange }) {
     <section className="section reviews-section" data-scroll-target ref={reviewsSectionRef}>
       <div className="container">
         {loading ? (
-          <p className="reviews-empty">Loading reviews...</p>
+          <div className="reviews-grid" role="status" aria-label="Loading reviews">
+            {Array.from({ length: pageSize }, (_, index) => (
+              <ReviewCardSkeleton key={index} index={index} />
+            ))}
+          </div>
         ) : reviews.length ? (
           <>
             <ReviewsPagination key={`reviews-pagination-top-${page}`} page={page} totalPages={totalPages} onPageChange={handlePageChange} />
@@ -5960,12 +5968,7 @@ function LoaderDetailContent({
               </div>
               <div className="loader-changelog-body">
                 {!changelogReady ? (
-                  <div className="loader-subscription-empty">
-                    <div>
-                      <h3>Loading changelog…</h3>
-                      <p>Fetching the latest release notes.</p>
-                    </div>
-                  </div>
+                  <ChangelogSkeleton />
                 ) : changelog.length ? (
                   <>
                     <ol className="loader-changelog-list">
@@ -6448,10 +6451,11 @@ function LoginContent() {
     return (
       <section className="section login-section fade-up">
         <div className="container">
-          <div className="login-card">
-            <div className="login-card-head">
-              <h2>Checking login</h2>
-              <p>We are checking your Discord session and account details.</p>
+          <div className="login-success-layout">
+            <Faq items={guestFaqItems} />
+            <div className="login-layout-separator" aria-hidden="true" />
+            <div className="login-card">
+              <GateSkeleton className="sk-gate--card" label="Checking login" />
             </div>
           </div>
         </div>
@@ -6855,12 +6859,13 @@ function LoaderSplash({ brand, ready }) {
             <img src={brand.logo} alt="" />
           </div>
         ) : (
-          <div className="loader-splash-spinner" aria-hidden="true" />
+          <SkeletonBlock className="sk-gate-picture" />
         )}
         {brand?.brandName ? (
           <strong className="loader-splash-name">{brand.brandName}</strong>
         ) : null}
-        <span className="loader-splash-loading">Loading</span>
+        <SkeletonBlock style={{ width: 220, height: 16 }} />
+        <SkeletonBlock style={{ width: 320, maxWidth: "80vw", height: 13 }} />
       </div>
     </div>
   );

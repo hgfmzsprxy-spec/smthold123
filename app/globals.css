@@ -125,30 +125,6 @@ body.site-protected [contenteditable="true"] {
   background: var(--bg);
 }
 
-.site-access-spinner {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 3px solid rgba(var(--primary-rgb), 0.18);
-  border-top-color: var(--primary);
-  animation: site-access-spin 0.85s linear infinite;
-}
-
-.site-access-label {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.46);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-@keyframes site-access-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .loader-cf-page-blur {
   filter: blur(5px);
   pointer-events: none;
@@ -584,21 +560,6 @@ img {
   height: 100%;
 }
 
-.loader-splash-spinner {
-  width: 44px;
-  height: 44px;
-  border: 3px solid rgba(255, 255, 255, 0.12);
-  border-top-color: rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-  animation: loader-splash-spin 0.9s linear infinite;
-}
-
-@keyframes loader-splash-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes loader-splash-pulse {
   0%, 100% {
     transform: scale(1);
@@ -615,14 +576,6 @@ img {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: #ffffff;
-}
-
-.loader-splash-loading {
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #5a5a5a;
 }
 
 .branded-toolbar {
@@ -3606,7 +3559,7 @@ a.hero-stat-item--link:hover {
   position: relative;
   overflow: hidden;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--sk-base, rgba(255, 255, 255, 0.06));
 }
 
 .skeleton-block::after {
@@ -3615,11 +3568,61 @@ a.hero-stat-item--link:hover {
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.1) 50%,
-    rgba(255, 255, 255, 0) 100%
+    transparent 0%,
+    var(--sk-shine, rgba(255, 255, 255, 0.1)) 50%,
+    transparent 100%
   );
   animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block::after {
+    animation: none;
+  }
+}
+
+/* GateSkeleton: a screen that is still being decided */
+.sk-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: min(892px, 100% - 48px);
+  margin: 0 auto;
+  padding: 14vh 0 40px;
+}
+
+.sk-gate--card {
+  width: 100%;
+  padding: 8px 0 0;
+}
+
+.sk-gate-picture {
+  width: 66px;
+  height: 66px;
+}
+
+.sk-gate-field,
+.sk-gate-row {
+  width: 100%;
+  height: 65px;
+}
+
+.sk-gate-field {
+  margin-top: 26px;
+}
+
+.sk-gate-row {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 16px;
+}
+
+.sk-gate-note {
+  align-self: flex-start;
+  width: 76%;
+  height: 19px;
 }
 
 .skeleton-fill {

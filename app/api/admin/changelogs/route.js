@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission } from "../../../../lib/panel-permissions";
+import { assertAppAccess, assertPermission } from "../../../../lib/panel-permissions";
 import {
   findApplicationById,
   normalizeChangelogEntry,
@@ -41,6 +41,8 @@ export async function GET(request) {
     if (!applicationId) {
       return NextResponse.json({ error: "applicationId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     const app = await findApplicationById(applicationId, admin);
@@ -76,6 +78,8 @@ export async function POST(request) {
     if (!applicationId) {
       return NextResponse.json({ error: "applicationId is required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
     if (!title) {
       return NextResponse.json({ error: "Title is required." }, { status: 400 });
     }
@@ -131,6 +135,8 @@ export async function PATCH(request) {
     if (!applicationId || !entryId) {
       return NextResponse.json({ error: "applicationId and id are required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
     if (!title) {
       return NextResponse.json({ error: "Title is required." }, { status: 400 });
     }
@@ -179,6 +185,8 @@ export async function DELETE(request) {
     if (!applicationId || !entryId) {
       return NextResponse.json({ error: "applicationId and id are required." }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, applicationId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     const store = await readChangelogStore(applicationId, admin);

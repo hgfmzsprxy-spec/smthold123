@@ -48,6 +48,15 @@ function computeLicenseMetrics(licenses) {
   };
 }
 
+async function fetchVariants(applicationIds, admin) {
+  try {
+    return await listVariantsForApplications(applicationIds, admin, { activeOnly: true });
+  } catch (error) {
+    if (error?.code !== "TABLE_MISSING") throw error;
+    return [];
+  }
+}
+
 async function fetchAllApplications(admin) {
   const { data, error } = await admin
     .from("applications")
@@ -64,15 +73,12 @@ export async function GET(request) {
 
     const authHeader = request.headers.get("authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    const touched = await touchResellerSession({
+    const sessionTouch = touchResellerSession({
       authUserId: auth.user.id,
       accessToken: token,
       request,
       admin: auth.admin,
     });
-    if (touched?.revoked) {
-      return Response.json({ error: "Session revoked.", revoked: true }, { status: 401 });
-    }
 
     const accessIds = Array.isArray(auth.reseller.application_access)
       ? auth.reseller.application_access.map((id) => String(id))
@@ -82,17 +88,15 @@ export async function GET(request) {
       ? auth.reseller.generated_license_ids
       : [];
 
-    const [allApplications, licenses] = await Promise.all([
+    const [touched, variants, allApplications, licenses] = await Promise.all([
+      sessionTouch,
+      fetchVariants(accessIds, auth.admin),
       fetchAllApplications(auth.admin),
       fetchResellLicensesByIds(auth.admin, licenseIds),
     ]);
 
-    let variants = [];
-    try {
-      variants = await listVariantsForApplications(accessIds, auth.admin, { activeOnly: true });
-    } catch (error) {
-      if (error?.code !== "TABLE_MISSING") throw error;
-      variants = [];
+    if (touched?.revoked) {
+      return Response.json({ error: "Session revoked.", revoked: true }, { status: 401 });
     }
 
     const variantsByApp = {};

@@ -53,6 +53,7 @@ import GuideProductSection, {
 } from "./GuideProductSection";
 import GuideSystemSection from "./GuideSystemSection";
 import GuideTempSpooferSection, { TEMP_SPOOFER_VIEW } from "./GuideTempSpooferSection";
+import { NavGlide, useViewMotion } from "./motion";
 import styles from "./AdminPage.module.css";
 
 const GUIDE_THEME_KEY = "phantom-cheat.guide.theme";
@@ -162,6 +163,8 @@ const DEFENDER_TOGGLES = [
   "Automatic sample submission",
   "Tamper protection",
 ];
+
+const GUIDE_VIEW_ORDER = GUIDE_NAV.flatMap((section) => section.items.flatMap((item) => [item.id, ...(item.children || []).map((child) => child.id)]));
 
 function findGuideNavItem(viewId) {
   for (const section of GUIDE_NAV) {
@@ -526,6 +529,8 @@ export default function GuidePage({ initialView }) {
   // Loader installation can be shown as the guide video (default) or as the step-by-step instruction.
   const [loaderGuideMode, setLoaderGuideMode] = useState("video");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const dashboardRef = useRef(null);
+  useViewMotion(dashboardRef, view, { order: GUIDE_VIEW_ORDER });
   const [expandedNav, setExpandedNav] = useState(() => getExpandedNavForView(startView));
   const [scrollProgress, setScrollProgress] = useState(0);
   const [antivirusStep, setAntivirusStep] = useState(1);
@@ -853,6 +858,14 @@ export default function GuidePage({ initialView }) {
                   </div>
                 </div>
               ))}
+              <NavGlide
+                items={`.${styles.adminNavItem}:not([tabindex="-1"])`}
+                active={`.${styles.adminNavItemActive}:not(.${styles.guideNavParent}, [tabindex="-1"])`}
+                current={`${view} ${[...expandedNav]}`}
+                memory="guide"
+                activeClass={styles.navMarker}
+                hoverClass={styles.navHover}
+              />
             </div>
             <div className={styles.adminSidebarFooter}>
               <div className={styles.sidebarUserCard}>
@@ -869,7 +882,7 @@ export default function GuidePage({ initialView }) {
 
           <div className={styles.adminMain}>
             <div className={styles.adminContent} ref={contentRef}>
-              <div className={`${styles.dashboard}${showGuideChapter ? ` ${styles.guideDashboard}` : ""}`}>
+              <div className={`${styles.dashboard}${showGuideChapter ? ` ${styles.guideDashboard}` : ""}`} ref={dashboardRef}>
                 {showAntivirus ? (
                   <AntivirusGuide
                     activeStep={antivirusStep}

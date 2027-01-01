@@ -5,7 +5,8 @@ import { assertPermission } from "../../../../lib/panel-permissions";
 import {
   buildResellerProfileFromAuthUser,
   computeResellerMetrics,
-  findAuthUserByEmail,
+  findAuthUserByDiscordId,
+  getResellerDisplayName,
   normalizeReseller,
   normalizeResellerDiscount,
   normalizeResellerRole,
@@ -63,15 +64,19 @@ export async function POST(request) {
     if (denied) return denied;
 
     const body = await request.json().catch(() => ({}));
-    const email = String(body?.email || "").trim().toLowerCase();
-    if (!email || !email.includes("@")) {
-      return NextResponse.json({ error: "A valid Discord-linked email is required." }, { status: 400 });
+    const discordUserId = String(body?.discord_user_id || body?.discordUserId || "").trim();
+    if (!/^\d{17,20}$/.test(discordUserId)) {
+      return NextResponse.json({ error: "Enter a valid Discord User ID, 17 to 20 digits." }, { status: 400 });
     }
 
     const applicationAccess = parseApplicationAccess(body?.application_access || body?.applicationAccess);
     const startingBalance = parseMoney(body?.balance ?? body?.startingBalance ?? 0);
     if (startingBalance == null || startingBalance < 0) {
       return NextResponse.json({ error: "Starting balance must be a valid non-negative number." }, { status: 400 });
+    }
+    if (startingBalance > 0) {
+      const balanceDenied = assertPermission(auth.permissions, "resellers.balance");
+      if (balanceDenied) return balanceDenied;
     }
 
     const rolePayload = parseRolePayload(body, "reseller", 0);
@@ -84,11 +89,12 @@ export async function POST(request) {
 
     const admin = getSupabaseAdmin();
     const store = await readResellersStore(admin);
-    if (store.resellers.some((entry) => entry.email === email)) {
-      return NextResponse.json({ error: "This email is already registered as a reseller." }, { status: 409 });
+    const authUser = await findAuthUserByDiscordId(discordUserId, admin);
+    const email = String(authUser?.email || "").trim().toLowerCase();
+    // Resellers from before may be known by their e-mail only.
+    if (store.resellers.some((entry) => entry.discord_user_id === discordUserId || (email && entry.email === email))) {
+      return NextResponse.json({ error: "This Discord user is already a reseller." }, { status: 409 });
     }
-
-    const authUser = await findAuthUserByEmail(email, admin);
     const profile = buildResellerProfileFromAuthUser(authUser);
     const now = new Date().toISOString();
 
@@ -96,6 +102,7 @@ export async function POST(request) {
       id: randomUUID(),
       email,
       ...profile,
+      discord_user_id: discordUserId,
       application_access: applicationAccess,
       role: rolePayload.role,
       discount_percent: rolePayload.discount_percent,
@@ -122,7 +129,7 @@ export async function POST(request) {
               amount: startingBalance,
               balance_before: 0,
               balance_after: startingBalance,
-              description: `Starting balance for ${reseller.email}`,
+              description: `Starting balance for ${getResellerDisplayName(reseller)}`,
               actor: "admin",
               meta: { reason: "reseller_created" },
             },
@@ -159,10 +166,10 @@ export async function PATCH(request) {
 
     const touchesBalance =
       body?.balanceDelta != null || body?.balance_delta != null || body?.balance != null;
-    const denied = assertPermission(
-      auth.permissions,
-      touchesBalance ? "resellers.balance" : "resellers.edit"
-    );
+    const touchesAccess = ["application_access", "applicationAccess", "role", "discount_percent", "discountPercent"].some((key) => body?.[key] != null);
+    const denied =
+      (touchesBalance ? assertPermission(auth.permissions, "resellers.balance") : null) ||
+      (touchesAccess || !touchesBalance ? assertPermission(auth.permissions, "resellers.edit") : null);
     if (denied) return denied;
 
     const admin = getSupabaseAdmin();

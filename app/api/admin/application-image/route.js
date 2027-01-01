@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission } from "../../../../lib/panel-permissions";
+import { assertAppAccess, assertPermission } from "../../../../lib/panel-permissions";
 import { APPLICATION_IMAGE_BUCKET, getApplicationImagePublicUrl, getSupabaseAdmin } from "../../../../lib/supabase-admin";
 
 async function ensureBucket(admin) {
@@ -35,6 +35,8 @@ export async function POST(request) {
     if (!appId || !base64) {
       return NextResponse.json({ error: "appId and base64 are required" }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, appId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     await ensureBucket(admin);
@@ -80,6 +82,8 @@ export async function DELETE(request) {
     if (!appId) {
       return NextResponse.json({ error: "appId is required" }, { status: 400 });
     }
+    const appDenied = assertAppAccess(auth.permissions, appId);
+    if (appDenied) return appDenied;
 
     const admin = getSupabaseAdmin();
     await ensureBucket(admin);

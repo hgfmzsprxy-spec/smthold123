@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "../../../../lib/admin-auth";
-import { assertPermission, hasPermission } from "../../../../lib/panel-permissions";
+import { assertPermission, canAccessApp, permissionDeniedResponse } from "../../../../lib/panel-permissions";
 import { getSupabaseAdmin } from "../../../../lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -24,30 +24,57 @@ function isBanTogglePayload(payload) {
   );
 }
 
-function gateAdminDataAction(auth, table, action, payload = null) {
-  if (hasPermission(auth.permissions, "__full") || auth.permissions?.__full) return null;
-  const isWrite = action === "insert" || action === "post" || action === "update" || action === "patch" || action === "delete";
+const APP_METADATA_FIELDS = new Set(["app_name", "app_version"]);
+const PACKAGE_FIELDS = new Set(["version"]);
+
+const onlyHas = (payload, isAllowed) =>
+  Boolean(payload) && typeof payload === "object" && !Array.isArray(payload) && Object.keys(payload).length > 0 && Object.keys(payload).every(isAllowed);
+
+/** The permission a request needs. */
+function neededPermission(table, action, payload) {
+  const isInsert = action === "insert" || action === "post";
+  const isUpdate = action === "update" || action === "patch";
+  const isDelete = action === "delete";
   if (table === "licenses") {
-    if (!isWrite) return assertPermission(auth.permissions, "licenses.view");
-    if (action === "insert" || action === "post") return assertPermission(auth.permissions, "licenses.generate");
-    if (action === "delete") return assertPermission(auth.permissions, "licenses.delete");
-    if (isHwidResetOnlyPayload(payload)) {
-      if (hasPermission(auth.permissions, "licenses.reset_hwid")) return null;
-      return assertPermission(auth.permissions, "licenses.reset_hwid");
-    }
-    if (isBanTogglePayload(payload)) {
-      if (hasPermission(auth.permissions, "licenses.ban")) return null;
-      return assertPermission(auth.permissions, "licenses.ban");
-    }
-    return assertPermission(auth.permissions, "licenses.edit");
+    if (isInsert) return "licenses.generate";
+    if (isDelete) return "licenses.delete";
+    if (!isUpdate) return "licenses.view";
+    // Renaming an application also renames it on its licenses.
+    if (onlyHas(payload, (key) => APP_METADATA_FIELDS.has(key))) return "apps.edit";
+    if (isHwidResetOnlyPayload(payload)) return "licenses.reset_hwid";
+    if (isBanTogglePayload(payload)) return "licenses.ban";
+    return "licenses.edit";
   }
   if (table === "applications" || table === "application_variants") {
-    if (!isWrite) return assertPermission(auth.permissions, "apps.view");
-    return assertPermission(auth.permissions, "apps.edit");
+    if (isDelete && table === "applications") return "apps.delete";
+    // The last step of a package upload.
+    if (isUpdate && table === "applications" && onlyHas(payload, (key) => PACKAGE_FIELDS.has(key) || key.startsWith("download_"))) return "apps.package";
+    return isInsert || isUpdate || isDelete ? "apps.edit" : "apps.view";
   }
-  if (table === "reseller_store_products") {
-    if (!isWrite) return assertPermission(auth.permissions, "products.view");
-    return assertPermission(auth.permissions, "products.edit");
+  return isInsert || isUpdate || isDelete ? "products.edit" : "products.view";
+}
+
+/** The column that ties a table to an application, for admins who only get some of them. */
+const APP_COLUMN = { licenses: "application_id", applications: "id", application_variants: "application_id" };
+
+function gateAdminDataAction(auth, table, action, payload = null) {
+  const { permissions } = auth;
+  if (permissions?.__full === true) return null;
+  const denied = assertPermission(permissions, neededPermission(table, action, payload));
+  if (denied) return denied;
+
+  if (action === "insert" || action === "post") {
+    const rows = Array.isArray(payload) ? payload : [payload];
+    const maximum = permissions["limits.generate_max_qty"];
+    if (table === "licenses" && maximum != null && rows.length > maximum) {
+      return permissionDeniedResponse(`You can generate ${maximum} licenses at once at most.`);
+    }
+    if (APP_COLUMN[table] && !permissions["apps.all"]) {
+      if (table === "applications") return permissionDeniedResponse("Only admins with access to all applications can add one.");
+      if (!rows.every((row) => canAccessApp(permissions, row?.[APP_COLUMN[table]]))) {
+        return permissionDeniedResponse("You do not have access to this application.");
+      }
+    }
   }
   return null;
 }
@@ -77,6 +104,12 @@ function applyFilters(query, filters) {
     } else next = next.eq(column, operand);
   }
   return next;
+}
+
+/** Keeps a query to the applications this admin was given. */
+function limitToApps(query, permissions, table) {
+  if (permissions?.__full === true || permissions?.["apps.all"] || !APP_COLUMN[table]) return query;
+  return query.in(APP_COLUMN[table], permissions?.["apps.ids"] || []);
 }
 
 export async function POST(request) {
@@ -138,6 +171,7 @@ export async function POST(request) {
       return NextResponse.json({ error: `Unsupported action "${action}".` }, { status: 400 });
     }
 
+    if (action !== "insert" && action !== "post") query = limitToApps(query, auth.permissions, table);
     const { data, error, count } = await query;
     if (error) {
       return NextResponse.json({ error: error.message || String(error) }, { status: 400 });

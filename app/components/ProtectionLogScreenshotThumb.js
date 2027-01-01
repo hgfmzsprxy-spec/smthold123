@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import styles from "./AdminPage.module.css";
+import styles from "./PanelTheme.module.css";
 
 export function formatScreenshotResolution(shot) {
   const width = Number(shot?.width);

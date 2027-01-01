@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { GateSkeleton } from "../components/Skeleton";
 import { ACCESS_MIN_MS, runAccessChecks, setAccessCookie } from "../../lib/site-access";
 
 function getSafeNextPath(value) {
@@ -48,8 +49,7 @@ export default function SiteAccessGate() {
 
   return (
     <div className="site-access-screen">
-      <div className="site-access-spinner" aria-hidden="true" />
-      <p className="site-access-label">Loading</p>
+      <GateSkeleton />
     </div>
   );
 }
